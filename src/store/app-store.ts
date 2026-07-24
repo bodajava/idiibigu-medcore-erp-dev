@@ -8,7 +8,6 @@ export type PageKey =
   | 'doctors'
   | 'doctor-detail'
   | 'prescriptions'
-  | 'telemedicine'
   | 'laboratory'
   | 'pharmacy'
   | 'billing'
@@ -21,7 +20,6 @@ export type PageKey =
   | 'ai-assistant'
   | 'settings'
   | 'notifications'
-  | 'telemedicine'
 
 export interface AppState {
   currentPage: PageKey

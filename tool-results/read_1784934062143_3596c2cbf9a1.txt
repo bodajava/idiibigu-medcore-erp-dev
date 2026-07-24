@@ -1,0 +1,606 @@
+     1→'use client'
+     2→
+     3→import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
+     4→import { useAppStore } from '@/store/app-store'
+     5→import { mockAppointments, mockDoctors, type Appointment } from '@/lib/mock-data'
+     6→import { Button } from '@/components/ui/button'
+     7→import { Badge } from '@/components/ui/badge'
+     8→import {
+     9→  Select,
+    10→  SelectContent,
+    11→  SelectItem,
+    12→  SelectTrigger,
+    13→  SelectValue,
+    14→} from '@/components/ui/select'
+    15→import {
+    16→  Tooltip,
+    17→  TooltipContent,
+    18→  TooltipProvider,
+    19→  TooltipTrigger,
+    20→} from '@/components/ui/tooltip'
+    21→import {
+    22→  ChevronLeft,
+    23→  ChevronRight,
+    24→  Plus,
+    25→  CalendarDays,
+    26→  Calendar,
+    27→  Clock,
+    28→  MapPin,
+    29→  User,
+    30→} from 'lucide-react'
+    31→import { motion, AnimatePresence } from 'framer-motion'
+    32→
+    33→type ViewMode = 'week' | 'day'
+    34→
+    35→const HOUR_HEIGHT = 64
+    36→const SLOT_HEIGHT = HOUR_HEIGHT / 2
+    37→const START_HOUR = 8
+    38→const END_HOUR = 18
+    39→const TOTAL_HOURS = END_HOUR - START_HOUR
+    40→const TOTAL_SLOTS = TOTAL_HOURS * 2
+    41→const TOTAL_GRID_HEIGHT = TOTAL_SLOTS * SLOT_HEIGHT
+    42→
+    43→const STATUS_COLORS: Record<string, { bg: string; border: string; text: string; light: string }> = {
+    44→  scheduled: { bg: 'bg-[#038387]', border: 'border-l-[#038387]', text: 'text-[#038387]', light: 'bg-[#038387]/10' },
+    45→  waiting: { bg: 'bg-sky-500', border: 'border-l-sky-500', text: 'text-sky-600', light: 'bg-sky-500/10' },
+    46→  'in-progress': { bg: 'bg-amber-500', border: 'border-l-amber-500', text: 'text-amber-600', light: 'bg-amber-500/10' },
+    47→  completed: { bg: 'bg-emerald-500', border: 'border-l-emerald-500', text: 'text-emerald-600', light: 'bg-emerald-500/10' },
+    48→  cancelled: { bg: 'bg-rose-500', border: 'border-l-rose-500', text: 'text-rose-600', light: 'bg-rose-500/10' },
+    49→  'no-show': { bg: 'bg-gray-400', border: 'border-l-gray-400', text: 'text-gray-500', light: 'bg-gray-400/10' },
+    50→}
+    51→
+    52→const TYPE_LABELS_EN: Record<string, string> = {
+    53→  consultation: 'Consultation',
+    54→  'follow-up': 'Follow-up',
+    55→  emergency: 'Emergency',
+    56→  telemedicine: 'Telemedicine',
+    57→  lab: 'Lab Test',
+    58→  imaging: 'Imaging',
+    59→}
+    60→const TYPE_LABELS_AR: Record<string, string> = {
+    61→  consultation: '\u0627\u0633\u062a\u0634\u0627\u0631\u0629',
+    62→  'follow-up': '\u0645\u062a\u0627\u0628\u0639\u0629',
+    63→  emergency: '\u0637\u0648\u0627\u0631\u0626',
+    64→  telemedicine: '\u0639\u0646 \u0628\u064f\u0639\u062f',
+    65→  lab: '\u0645\u062e\u062a\u0628\u0631',
+    66→  imaging: '\u062a\u0635\u0648\u064a\u0631',
+    67→}
+    68→
+    69→const STATUS_LABELS_EN: Record<string, string> = {
+    70→  scheduled: 'Scheduled',
+    71→  waiting: 'Waiting',
+    72→  'in-progress': 'In Progress',
+    73→  completed: 'Completed',
+    74→  cancelled: 'Cancelled',
+    75→  'no-show': 'No Show',
+    76→}
+    77→const STATUS_LABELS_AR: Record<string, string> = {
+    78→  scheduled: '\u0645\u062c\u062f\u0648\u0644',
+    79→  waiting: '\u0627\u0646\u062a\u0638\u0627\u0631',
+    80→  'in-progress': '\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u0646\u0641\u064a\u0630',
+    81→  completed: '\u0645\u0643\u062a\u0645\u0644',
+    82→  cancelled: '\u0645\u0644\u063a\u064a',
+    83→  'no-show': '\u0644\u0645 \u064a\u062d\u0636\u0631',
+    84→}
+    85→
+    86→const DAY_NAMES_EN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+    87→const DAY_NAMES_AR = ['\u0627\u0644\u0625\u062b\u0646\u064a\u0646','\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621','\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621','\u0627\u0644\u062e\u0645\u064a\u0633','\u0627\u0644\u062c\u0645\u0639\u0629','\u0627\u0644\u0633\u0628\u062a','\u0627\u0644\u0623\u062d\u062f']
+    88→const MONTH_NAMES_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+    89→const MONTH_NAMES_AR = ['\u064a\u0646\u0627\u064a\u0631','\u0641\u0628\u0631\u0627\u064a\u0631','\u0645\u0627\u0631\u0633','\u0623\u0628\u0631\u064a\u0644','\u0645\u0627\u064a\u0648','\u064a\u0648\u0646\u064a\u0648','\u064a\u0648\u0644\u064a\u0648','\u0623\u063a\u0633\u0637\u0633','\u0633\u0628\u062a\u0645\u0628\u0631','\u0623\u0643\u062a\u0648\u0628\u0631','\u0646\u0648\u0641\u0645\u0628\u0631','\u062f\u064a\u0633\u0645\u0628\u0631']
+    90→
+    91→function getMonday(d: Date): Date {
+    92→  const date = new Date(d)
+    93→  const day = date.getDay()
+    94→  const diff = date.getDate() - day + (day === 0 ? -6 : 1)
+    95→  date.setDate(diff)
+    96→  date.setHours(0, 0, 0, 0)
+    97→  return date
+    98→}
+    99→
+   100→function formatDateKey(d: Date): string {
+   101→  const y = d.getFullYear()
+   102→  const m = String(d.getMonth() + 1).padStart(2, '0')
+   103→  const day = String(d.getDate()).padStart(2, '0')
+   104→  return `${y}-${m}-${day}`
+   105→}
+   106→
+   107→function timeToMinutes(time: string): number {
+   108→  const parts = time.split(':').map(Number)
+   109→  return parts[0] * 60 + parts[1]
+   110→}
+   111→
+   112→function formatHour(hour: number, isAr: boolean): string {
+   113→  const h = hour % 12 || 12
+   114→  const period = isAr ? (hour < 12 ? ' \u0635' : ' \u0645') : (hour < 12 ? ' AM' : ' PM')
+   115→  return `${h}:00${period}`
+   116→}
+   117→
+   118→function computeEndTime(time: string, duration: number): string {
+   119→  const startMin = timeToMinutes(time)
+   120→  const totalMin = startMin + duration
+   121→  const endH = Math.floor(totalMin / 60)
+   122→  const endM = totalMin % 60
+   123→  return `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`
+   124→}
+   125→
+   126→function getDefaultWeekStart(): Date {
+   127→  const today = new Date()
+   128→  const todayMonday = getMonday(today)
+   129→  const todaySunday = new Date(todayMonday)
+   130→  todaySunday.setDate(todaySunday.getDate() + 6)
+   131→  const hasAppointmentsThisWeek = mockAppointments.some((a) => {
+   132→    const aptDate = new Date(a.date + 'T00:00:00')
+   133→    return aptDate >= todayMonday && aptDate <= todaySunday
+   134→  })
+   135→  if (hasAppointmentsThisWeek) return todayMonday
+   136→  return getMonday(new Date('2025-01-13'))
+   137→}
+   138→
+   139→function checkIsToday(day: Date): boolean {
+   140→  const today = new Date()
+   141→  return day.getDate() === today.getDate() && day.getMonth() === today.getMonth() && day.getFullYear() === today.getFullYear()
+   142→}
+   143→
+   144→function getDayIndex(day: Date): number {
+   145→  return (day.getDay() + 6) % 7
+   146→}
+   147→
+   148→export function AppointmentCalendar() {
+   149→  const { language, setCurrentPage, setSelectedPatientId, openAppointmentDialog, dir } = useAppStore()
+   150→  const isAr = language === 'ar'
+   151→
+   152→  const [viewMode, setViewMode] = useState<ViewMode>('week')
+   153→  const [weekStart, setWeekStart] = useState<Date>(getDefaultWeekStart)
+   154→  const [selectedDay, setSelectedDay] = useState<Date>(() => new Date(getDefaultWeekStart()))
+   155→  const [currentTime, setCurrentTime] = useState(new Date())
+   156→  const [doctorFilter, setDoctorFilter] = useState<string>('all')
+   157→  const scrollRef = useRef<HTMLDivElement>(null)
+   158→
+   159→  useEffect(() => {
+   160→    const interval = setInterval(() => setCurrentTime(new Date()), 60000)
+   161→    return () => clearInterval(interval)
+   162→  }, [])
+   163→
+   164→  useEffect(() => {
+   165→    const handleResize = () => {
+   166→      if (window.innerWidth < 768 && viewMode === 'week') setViewMode('day')
+   167→    }
+   168→    handleResize()
+   169→    window.addEventListener('resize', handleResize)
+   170→    return () => window.removeEventListener('resize', handleResize)
+   171→  }, [viewMode])
+   172→
+   173→  useEffect(() => {
+   174→    if (!scrollRef.current) return
+   175→    const now = new Date()
+   176→    const currentMin = now.getHours() * 60 + now.getMinutes()
+   177→    const startMin = START_HOUR * 60
+   178→    if (currentMin >= startMin && currentMin <= END_HOUR * 60) {
+   179→      scrollRef.current.scrollTop = ((currentMin - startMin) / 30) * SLOT_HEIGHT - 100
+   180→    } else {
+   181→      scrollRef.current.scrollTop = 0
+   182→    }
+   183→  }, [weekStart, viewMode])
+   184→
+   185→  const weekDays = useMemo(() => {
+   186→    return Array.from({ length: 7 }, (_, i) => {
+   187→      const d = new Date(weekStart)
+   188→      d.setDate(d.getDate() + i)
+   189→      return d
+   190→    })
+   191→  }, [weekStart])
+   192→
+   193→  const appointmentsByDate = useMemo(() => {
+   194→    const map: Record<string, Appointment[]> = {}
+   195→    const filtered = doctorFilter === 'all' ? mockAppointments : mockAppointments.filter((a) => a.doctorId === doctorFilter)
+   196→    filtered.forEach((apt) => {
+   197→      if (!map[apt.date]) map[apt.date] = []
+   198→      map[apt.date].push(apt)
+   199→    })
+   200→    Object.values(map).forEach((apts) => apts.sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time)))
+   201→    return map
+   202→  }, [doctorFilter])
+   203→
+   204→  const currentTimePosition = useMemo(() => {
+   205→    const min = currentTime.getHours() * 60 + currentTime.getMinutes()
+   206→    const startMin = START_HOUR * 60
+   207→    if (min < startMin || min > END_HOUR * 60) return null
+   208→    return ((min - startMin) / 30) * SLOT_HEIGHT
+   209→  }, [currentTime])
+   210→
+   211→  const weekRangeLabel = useMemo(() => {
+   212→    const startDay = weekStart.getDate()
+   213→    const endDay = new Date(weekStart)
+   214→    endDay.setDate(endDay.getDate() + 6)
+   215→    const endDayNum = endDay.getDate()
+   216→    const startMonth = isAr ? MONTH_NAMES_AR[weekStart.getMonth()] : MONTH_NAMES_EN[weekStart.getMonth()]
+   217→    const endMonth = isAr ? MONTH_NAMES_AR[endDay.getMonth()] : MONTH_NAMES_EN[endDay.getMonth()]
+   218→    const year = weekStart.getFullYear()
+   219→    if (startMonth === endMonth) {
+   220→      return isAr ? `${startDay} - ${endDayNum} ${startMonth} ${year}` : `${startMonth} ${startDay} - ${endDayNum}, ${year}`
+   221→    }
+   222→    return isAr ? `${startDay} ${startMonth} - ${endDayNum} ${endMonth} ${year}` : `${startMonth} ${startDay} - ${endMonth} ${endDayNum}, ${year}`
+   223→  }, [weekStart, isAr])
+   224→
+   225→  const goToPrevWeek = useCallback(() => {
+   226→    const s = new Date(weekStart)
+   227→    s.setDate(s.getDate() - 7)
+   228→    setWeekStart(s)
+   229→    setSelectedDay(new Date(s))
+   230→  }, [weekStart])
+   231→
+   232→  const goToNextWeek = useCallback(() => {
+   233→    const s = new Date(weekStart)
+   234→    s.setDate(s.getDate() + 7)
+   235→    setWeekStart(s)
+   236→    setSelectedDay(new Date(s))
+   237→  }, [weekStart])
+   238→
+   239→  const goToToday = useCallback(() => {
+   240→    const today = new Date()
+   241→    setWeekStart(getMonday(today))
+   242→    setSelectedDay(new Date(today))
+   243→  }, [])
+   244→
+   245→  const isCurrentWeek = useMemo(() => {
+   246→    const today = new Date()
+   247→    return formatDateKey(getMonday(today)) === formatDateKey(weekStart)
+   248→  }, [weekStart])
+   249→
+   250→  const handleAppointmentClick = (apt: Appointment) => {
+   251→    setSelectedPatientId(apt.patientId)
+   252→    setCurrentPage('patient-detail')
+   253→  }
+   254→
+   255→  const handleSlotClick = () => {
+   256→    openAppointmentDialog()
+   257→  }
+   258→
+   259→  const timeLabels = useMemo(() => Array.from({ length: TOTAL_HOURS + 1 }, (_, i) => START_HOUR + i), [])
+   260→
+   261→  const renderAppointmentBlock = (apt: Appointment, compact: boolean, idx: number) => {
+   262→    const startMin = timeToMinutes(apt.time)
+   263→    const top = ((startMin - START_HOUR * 60) / 30) * SLOT_HEIGHT
+   264→    const height = (apt.duration / 30) * SLOT_HEIGHT
+   265→    const colors = STATUS_COLORS[apt.status] || STATUS_COLORS.scheduled
+   266→    const typeLabels = isAr ? TYPE_LABELS_AR : TYPE_LABELS_EN
+   267→    const statusLabels = isAr ? STATUS_LABELS_AR : STATUS_LABELS_EN
+   268→    const endTime = computeEndTime(apt.time, apt.duration)
+   269→
+   270→    return (
+   271→      <motion.div
+   272→        key={apt.id}
+   273→        initial={{ opacity: 0, scale: 0.92, y: 4 }}
+   274→        animate={{ opacity: 1, scale: 1, y: 0 }}
+   275→        exit={{ opacity: 0, scale: 0.92 }}
+   276→        transition={{ duration: 0.2, type: 'spring', stiffness: 350, damping: 28, delay: idx * 0.03 }}
+   277→        className={`absolute left-0.5 right-0.5 rounded-lg border-l-[3px] ${colors.border} ${colors.light} overflow-hidden cursor-pointer group hover:shadow-md transition-shadow z-10`}
+   278→        style={{ top: `${top + 1}px`, height: `${Math.max(height - 2, 18)}px` }}
+   279→        onClick={() => handleAppointmentClick(apt)}
+   280→      >
+   281→        <TooltipProvider delayDuration={150}>
+   282→          <Tooltip>
+   283→            <TooltipTrigger asChild>
+   284→              <div className="p-1.5 h-full flex flex-col justify-start">
+   285→                {(!compact || height >= 36) && (
+   286→                  <p className={`text-[10px] font-semibold ${colors.text} leading-tight truncate`}>{apt.patientName}</p>
+   287→                )}
+   288→                {(!compact || height >= 56) && (
+   289→                  <p className="text-[9px] text-muted-foreground leading-tight truncate">{apt.doctorName.replace('Dr. ', '')}</p>
+   290→                )}
+   291→                {(!compact || height >= 72) && (
+   292→                  <p className="text-[9px] text-muted-foreground/70 leading-tight truncate mt-0.5">{apt.time} - {endTime}</p>
+   293→                )}
+   294→                {compact && height < 36 && (
+   295→                  <p className={`text-[9px] font-medium ${colors.text} leading-tight truncate`}>{apt.time}</p>
+   296→                )}
+   297→              </div>
+   298→            </TooltipTrigger>
+   299→            <TooltipContent side={isAr ? 'left' : 'right'} className="max-w-[240px]">
+   300→              <div className="space-y-1.5">
+   301→                <div className="flex items-center justify-between gap-3">
+   302→                  <p className="font-semibold text-sm">{apt.patientName}</p>
+   303→                  <Badge className={`border-0 text-[9px] h-4 px-1.5 ${colors.bg} text-white`}>{statusLabels[apt.status] || apt.status}</Badge>
+   304→                </div>
+   305→                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+   306→                  <User className="w-3 h-3" />{apt.doctorName}
+   307→                </div>
+   308→                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+   309→                  <Clock className="w-3 h-3" />{apt.time} - {endTime} ({apt.duration}min)
+   310→                </div>
+   311→                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+   312→                  <MapPin className="w-3 h-3" />{apt.room}
+   313→                </div>
+   314→                <div className="flex items-center gap-2 mt-1">
+   315→                  <Badge className="border-0 text-[9px] h-4 px-1.5 bg-[#038387]/10 text-[#038387]">{typeLabels[apt.type] || apt.type}</Badge>
+   316→                  <span className="text-[10px] text-muted-foreground">{apt.doctorSpecialty}</span>
+   317→                </div>
+   318→                {apt.notes && <p className="text-[11px] text-muted-foreground/70 italic pt-1 border-t border-border/40">{apt.notes}</p>}
+   319→              </div>
+   320→            </TooltipContent>
+   321→          </Tooltip>
+   322→        </TooltipProvider>
+   323→      </motion.div>
+   324→    )
+   325→  }
+   326→
+   327→  const renderDayColumn = (day: Date, compact: boolean) => {
+   328→    const dateKey = formatDateKey(day)
+   329→    const appointments = appointmentsByDate[dateKey] || []
+   330→    const dayIdx = getDayIndex(day)
+   331→    const dayName = isAr ? DAY_NAMES_AR[dayIdx] : DAY_NAMES_EN[dayIdx]
+   332→    const dayNum = day.getDate()
+   333→    const today = checkIsToday(day)
+   334→    const showCurrentTimeLine = today && currentTimePosition !== null
+   335→
+   336→    return (
+   337→      <div className={`flex flex-col flex-1 min-w-0 border-x border-border/30 ${today ? 'bg-[#038387]/[0.015]' : ''}`}>
+   338→        <div className={`flex flex-col items-center py-2 px-1 border-b border-border/50 shrink-0 transition-colors ${today ? 'bg-[#038387]/8' : 'bg-muted/20'}`}>
+   339→          <span className={`text-[11px] font-medium uppercase tracking-wider ${today ? 'text-[#038387]' : 'text-muted-foreground'}`}>{dayName}</span>
+   340→          <span className={`text-base font-bold leading-tight mt-0.5 rounded-full w-7 h-7 flex items-center justify-center text-sm transition-colors ${today ? 'bg-[#038387] text-white' : 'text-foreground'}`}>{dayNum}</span>
+   341→        </div>
+   342→        <div className="relative flex-1">
+   343→          {Array.from({ length: TOTAL_SLOTS + 1 }, (_, i) => (
+   344→            <div key={`half-${i}`} className={`absolute left-0 right-0 ${i % 2 === 0 ? 'border-t border-border/50' : 'border-t border-border/20'}`} style={{ top: i * SLOT_HEIGHT }} />
+   345→          ))}
+   346→          <AnimatePresence mode="popLayout">
+   347→            {appointments.map((apt, idx) => renderAppointmentBlock(apt, compact, idx))}
+   348→          </AnimatePresence>
+   349→          {showCurrentTimeLine && (
+   350→            <div className="absolute left-0 right-0 z-20 pointer-events-none" style={{ top: `${currentTimePosition}px` }}>
+   351→              <div className="flex items-center">
+   352→                <div className="w-2 h-2 rounded-full bg-rose-500 -ml-1 shrink-0 ring-2 ring-rose-500/30" />
+   353→                <div className="flex-1 h-[2px] bg-rose-500" />
+   354→              </div>
+   355→            </div>
+   356→          )}
+   357→        </div>
+   358→      </div>
+   359→    )
+   360→  }
+   361→
+   362→  const renderDayView = () => {
+   363→    const dateKey = formatDateKey(selectedDay)
+   364→    const appointments = appointmentsByDate[dateKey] || []
+   365→    const today = checkIsToday(selectedDay)
+   366→    const showCurrentTimeLine = today && currentTimePosition !== null
+   367→    const dayIdx = getDayIndex(selectedDay)
+   368→
+   369→    return (
+   370→      <div className="flex flex-col h-[700px]">
+   371→        <div className="border-b border-border/50 bg-muted/20 px-4 py-3 flex items-center justify-between shrink-0">
+   372→          <div className="flex items-center gap-3">
+   373→            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${today ? 'bg-[#038387] text-white' : 'bg-muted text-foreground'}`}>{selectedDay.getDate()}</div>
+   374→            <div>
+   375→              <p className="text-sm font-semibold">
+   376→                {isAr
+   377→                  ? `${DAY_NAMES_AR[dayIdx]}, ${selectedDay.getDate()} ${MONTH_NAMES_AR[selectedDay.getMonth()]} ${selectedDay.getFullYear()}`
+   378→                  : `${DAY_NAMES_EN[dayIdx]}, ${MONTH_NAMES_EN[selectedDay.getMonth()]} ${selectedDay.getDate()}, ${selectedDay.getFullYear()}`}
+   379→              </p>
+   380→              <p className="text-xs text-muted-foreground">{appointments.length} {isAr ? '\u0645\u0648\u0627\u0639\u064a\u062f' : 'appointments'}</p>
+   381→            </div>
+   382→          </div>
+   383→          <div className="hidden sm:flex items-center gap-1">
+   384→            {weekDays.map((day) => {
+   385→              const isSelected = formatDateKey(day) === dateKey
+   386→              const isDayToday = checkIsToday(day)
+   387→              const hasApts = (appointmentsByDate[formatDateKey(day)]?.length || 0) > 0
+   388→              return (
+   389→                <button
+   390→                  key={formatDateKey(day)}
+   391→                  onClick={() => setSelectedDay(new Date(day))}
+   392→                  className={`flex flex-col items-center px-2 py-1.5 rounded-lg text-[10px] font-medium transition-all relative ${isSelected ? 'bg-[#038387] text-white' : isDayToday ? 'text-[#038387] bg-[#038387]/10' : 'text-muted-foreground hover:bg-muted'}`}
+   393→                >
+   394→                  {isAr ? DAY_NAMES_AR[getDayIndex(day)] : DAY_NAMES_EN[getDayIndex(day)]}
+   395→                  <span className="text-xs font-bold mt-0.5">{day.getDate()}</span>
+   396→                  {hasApts && !isSelected && <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#038387]" />}
+   397→                </button>
+   398→              )
+   399→            })}
+   400→          </div>
+   401→        </div>
+   402→        <div className="flex flex-1 min-h-0">
+   403→          <div className="w-16 shrink-0 border-r border-border/50 bg-muted/20">
+   404→            <div className="overflow-y-auto h-full">
+   405→              <div className="relative" style={{ height: `${TOTAL_GRID_HEIGHT}px` }}>
+   406→                {timeLabels.map((hour) => (
+   407→                  <div key={hour} className="absolute text-[11px] text-muted-foreground font-medium -top-2.5 text-right pr-3" style={{ top: `${(hour - START_HOUR) * HOUR_HEIGHT}px` }}>{formatHour(hour, isAr)}</div>
+   408→                ))}
+   409→              </div>
+   410→            </div>
+   411→          </div>
+   412→          <div className="flex-1 min-w-0">
+   413→            <div className="overflow-y-auto h-full" ref={scrollRef}>
+   414→              <div className="relative" style={{ height: `${TOTAL_GRID_HEIGHT}px` }}>
+   415→                {Array.from({ length: TOTAL_SLOTS + 1 }, (_, i) => (
+   416→                  <div key={`dhalf-${i}`} className={`absolute left-0 right-0 ${i % 2 === 0 ? 'border-t border-border/50' : 'border-t border-border/20'}`} style={{ top: i * SLOT_HEIGHT }} />
+   417→                ))}
+   418→                {Array.from({ length: TOTAL_HOURS }, (_, i) => (
+   419→                  <div
+   420→                    key={`slot-${i}`}
+   421→                    className="absolute left-1 right-1 hover:bg-[#038387]/5 transition-colors cursor-pointer rounded-sm"
+   422→                    style={{ top: `${i * HOUR_HEIGHT}px`, height: `${HOUR_HEIGHT}px` }}
+   423→                    onClick={handleSlotClick}
+   424→                  />
+   425→                ))}
+   426→                <AnimatePresence mode="popLayout">
+   427→                  {appointments.map((apt, idx) => {
+   428→                    const startMin = timeToMinutes(apt.time)
+   429→                    const top = ((startMin - START_HOUR * 60) / 30) * SLOT_HEIGHT
+   430→                    const height = (apt.duration / 30) * SLOT_HEIGHT
+   431→                    const colors = STATUS_COLORS[apt.status] || STATUS_COLORS.scheduled
+   432→                    const typeLabels = isAr ? TYPE_LABELS_AR : TYPE_LABELS_EN
+   433→                    const statusLabels = isAr ? STATUS_LABELS_AR : STATUS_LABELS_EN
+   434→                    const endTime = computeEndTime(apt.time, apt.duration)
+   435→
+   436→                    return (
+   437→                      <motion.div
+   438→                        key={apt.id}
+   439→                        initial={{ opacity: 0, scale: 0.95, y: 5 }}
+   440→                        animate={{ opacity: 1, scale: 1, y: 0 }}
+   441→                        exit={{ opacity: 0, scale: 0.95, y: -5 }}
+   442→                        transition={{ duration: 0.2, type: 'spring', stiffness: 300, damping: 25, delay: idx * 0.04 }}
+   443→                        className={`absolute left-1 right-1 rounded-lg border-l-[4px] ${colors.border} ${colors.light} overflow-hidden cursor-pointer group hover:shadow-lg transition-all hover:brightness-105 z-10`}
+   444→                        style={{ top: `${top + 1}px`, height: `${Math.max(height - 2, 22)}px` }}
+   445→                        onClick={() => handleAppointmentClick(apt)}
+   446→                      >
+   447→                        <div className="p-2 h-full flex flex-col justify-start">
+   448→                          <div className="flex items-start justify-between gap-1">
+   449→                            <div className="min-w-0 flex-1">
+   450→                              <p className={`text-xs font-semibold ${colors.text} leading-tight truncate`}>{apt.patientName}</p>
+   451→                              <p className="text-[11px] text-muted-foreground leading-tight truncate mt-0.5">{apt.doctorName}</p>
+   452→                            </div>
+   453→                            <Badge className={`border-0 text-[9px] h-4 px-1.5 shrink-0 ${colors.bg} text-white`}>{statusLabels[apt.status] || apt.status}</Badge>
+   454→                          </div>
+   455→                          {height >= 60 && (
+   456→                            <div className="flex items-center gap-3 mt-1.5 text-[10px] text-muted-foreground">
+   457→                              <span className="flex items-center gap-0.5"><Clock className="w-2.5 h-2.5" />{apt.time} - {endTime}</span>
+   458→                              <span className="flex items-center gap-0.5"><MapPin className="w-2.5 h-2.5" />{apt.room}</span>
+   459→                            </div>
+   460→                          )}
+   461→                          {height >= 80 && (
+   462→                            <div className="flex items-center gap-2 mt-1">
+   463→                              <Badge className="border-0 text-[9px] h-4 px-1.5 bg-[#038387]/10 text-[#038387]">{typeLabels[apt.type] || apt.type}</Badge>
+   464→                              {apt.notes && <p className="text-[10px] text-muted-foreground/60 truncate">{apt.notes}</p>}
+   465→                            </div>
+   466→                          )}
+   467→                        </div>
+   468→                      </motion.div>
+   469→                    )
+   470→                  })}
+   471→                </AnimatePresence>
+   472→                {showCurrentTimeLine && (
+   473→                  <div className="absolute left-0 right-0 z-20 pointer-events-none" style={{ top: `${currentTimePosition}px` }}>
+   474→                    <div className="flex items-center">
+   475→                      <div className="w-2.5 h-2.5 rounded-full bg-rose-500 -ml-1 shrink-0 ring-2 ring-rose-500/30" />
+   476→                      <div className="flex-1 h-[2px] bg-rose-500" />
+   477→                    </div>
+   478→                  </div>
+   479→                )}
+   480→              </div>
+   481→            </div>
+   482→          </div>
+   483→        </div>
+   484→      </div>
+   485→    )
+   486→  }
+   487→
+   488→  const renderWeekView = () => (
+   489→    <div className="flex flex-col h-[700px]">
+   490→      <div className="flex flex-1 min-h-0">
+   491→        <div className="w-14 shrink-0 border-r border-border/50 bg-muted/20">
+   492→          <div className="h-[52px] border-b border-border/50" />
+   493→          <div className="relative" style={{ height: `${TOTAL_GRID_HEIGHT}px` }}>
+   494→            {timeLabels.map((hour) => (
+   495→              <div key={hour} className="absolute text-[10px] text-muted-foreground font-medium -top-2 text-right pr-2" style={{ top: `${(hour - START_HOUR) * HOUR_HEIGHT}px` }}>{formatHour(hour, isAr)}</div>
+   496→            ))}
+   497→          </div>
+   498→        </div>
+   499→        <div className="flex flex-1 min-w-0">
+   500→          <div ref={scrollRef} className="flex flex-1 overflow-y-auto overflow-x-hidden">
+   501→            <div className="flex flex-1" style={{ minHeight: `${TOTAL_GRID_HEIGHT + 52}px` }}>
+   502→              {weekDays.map((day) => renderDayColumn(day, true))}
+   503→            </div>
+   504→          </div>
+   505→        </div>
+   506→      </div>
+   507→    </div>
+   508→  )
+   509→
+   510→  return (
+   511→    <div className="space-y-4">
+   512→      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+   513→        <div className="flex items-center gap-2 flex-wrap">
+   514→          <div className="flex items-center bg-muted/60 rounded-lg p-0.5">
+   515→            <button
+   516→              onClick={() => setViewMode('week')}
+   517→              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'week' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+   518→            >
+   519→              <CalendarDays className="w-3.5 h-3.5" />
+   520→              {isAr ? '\u0623\u0633\u0628\u0648\u0639' : 'Week'}
+   521→            </button>
+   522→            <button
+   523→              onClick={() => setViewMode('day')}
+   524→              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'day' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+   525→            >
+   526→              <Calendar className="w-3.5 h-3.5" />
+   527→              {isAr ? '\u064a\u0648\u0645' : 'Day'}
+   528→            </button>
+   529→          </div>
+   530→          <div className="w-px h-6 bg-border hidden sm:block" />
+   531→          <div className="flex items-center gap-1">
+   532→            <Button variant="outline" size="icon" className="h-7 w-7" onClick={dir === 'rtl' ? goToNextWeek : goToPrevWeek}>
+   533→              <ChevronLeft className="w-4 h-4" />
+   534→            </Button>
+   535→            <Button
+   536→              variant={isCurrentWeek ? 'default' : 'outline'}
+   537→              size="sm"
+   538→              className={`h-7 text-xs px-2.5 ${isCurrentWeek ? 'bg-[#038387] hover:bg-[#038387]/90 text-white' : ''}`}
+   539→              onClick={goToToday}
+   540→            >
+   541→              {isAr ? '\u0627\u0644\u064a\u0648\u0645' : 'Today'}
+   542→            </Button>
+   543→            <Button variant="outline" size="icon" className="h-7 w-7" onClick={dir === 'rtl' ? goToPrevWeek : goToNextWeek}>
+   544→              <ChevronRight className="w-4 h-4" />
+   545→            </Button>
+   546→          </div>
+   547→          <AnimatePresence mode="wait">
+   548→            <motion.span
+   549→              key={formatDateKey(weekStart)}
+   550→              initial={{ opacity: 0, y: -5 }}
+   551→              animate={{ opacity: 1, y: 0 }}
+   552→              exit={{ opacity: 0, y: 5 }}
+   553→              transition={{ duration: 0.15 }}
+   554→              className="text-sm font-semibold text-foreground min-w-[180px] text-center"
+   555→            >
+   556→              {weekRangeLabel}
+   557→            </motion.span>
+   558→          </AnimatePresence>
+   559→        </div>
+   560→        <div className="flex items-center gap-2">
+   561→          <Select value={doctorFilter} onValueChange={setDoctorFilter}>
+   562→            <SelectTrigger className="h-7 text-xs w-[160px] border-border/60">
+   563→              <SelectValue placeholder={isAr ? '\u0643\u0644 \u0627\u0644\u0623\u0637\u0628\u0627\u0621' : 'All Doctors'} />
+   564→            </SelectTrigger>
+   565→            <SelectContent>
+   566→              <SelectItem value="all">{isAr ? '\u0643\u0644 \u0627\u0644\u0623\u0637\u0628\u0627\u0621' : 'All Doctors'}</SelectItem>
+   567→              {mockDoctors.map((doc) => (
+   568→                <SelectItem key={doc.id} value={doc.id}>{doc.name}</SelectItem>
+   569→              ))}
+   570→            </SelectContent>
+   571→          </Select>
+   572→          <Button size="sm" className="h-7 text-xs gap-1.5 bg-[#038387] hover:bg-[#038387]/90 text-white" onClick={openAppointmentDialog}>
+   573→            <Plus className="w-3.5 h-3.5" />
+   574→            {isAr ? '\u0645\u0648\u0639\u062f \u062c\u062f\u064a\u062f' : 'New Appointment'}
+   575→          </Button>
+   576→        </div>
+   577→      </div>
+   578→      <AnimatePresence mode="wait">
+   579→        <motion.div
+   580→          key={viewMode}
+   581→          initial={{ opacity: 0, x: viewMode === 'day' ? (dir === 'rtl' ? 20 : -20) : (dir === 'rtl' ? -20 : 20) }}
+   582→          animate={{ opacity: 1, x: 0 }}
+   583→          exit={{ opacity: 0, x: viewMode === 'day' ? (dir === 'rtl' ? -20 : 20) : (dir === 'rtl' ? 20 : -20) }}
+   584→          transition={{ duration: 0.2, ease: 'easeInOut' }}
+   585→          className="border rounded-xl overflow-hidden bg-background shadow-sm"
+   586→        >
+   587→          {viewMode === 'week' ? renderWeekView() : renderDayView()}
+   588→        </motion.div>
+   589→      </AnimatePresence>
+   590→      <div className="flex items-center gap-4 flex-wrap px-1">
+   591→        <span className="text-[11px] text-muted-foreground font-medium">{isAr ? '\u062d\u0627\u0644\u0629 \u0627\u0644\u0645\u0648\u0639\u062f:' : 'Status:'}</span>
+   592→        {(Object.keys(STATUS_COLORS) as Array<keyof typeof STATUS_COLORS>).map((status) => {
+   593→          const colors = STATUS_COLORS[status]
+   594→          const statusLabels = isAr ? STATUS_LABELS_AR : STATUS_LABELS_EN
+   595→          return (
+   596→            <div key={status} className="flex items-center gap-1.5">
+   597→              <div className={`w-2.5 h-2.5 rounded-sm ${colors.bg}`} />
+   598→              <span className="text-[11px] text-muted-foreground">{statusLabels[status] || status}</span>
+   599→            </div>
+   600→          )
+   601→        })}
+   602→      </div>
+   603→    </div>
+   604→  )
+   605→}
+   606→

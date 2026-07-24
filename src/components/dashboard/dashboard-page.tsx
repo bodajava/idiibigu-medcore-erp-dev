@@ -268,21 +268,24 @@ export function DashboardPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
             >
-              <Card className="medical-card kpi-card card-shine cursor-pointer hover:border-primary/20">
+              <Card className="medical-card kpi-card overflow-hidden">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
-                    <div className="space-y-2">
-                      <p className="text-xs text-muted-foreground font-medium">{isAr ? kpi.labelAr : kpi.label}</p>
-                      <p className="text-3xl font-extrabold tracking-tight">{kpi.value}</p>
-                      <div className="flex items-center gap-1">
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">{isAr ? kpi.labelAr : kpi.label}</p>
+                      <p className="text-3xl font-extrabold tracking-tight font-mono tabular-nums">{kpi.value}</p>
+                      <div className="flex items-center gap-1 pt-0.5">
                         {kpi.up ? (
-                          <ArrowUpRight className="w-3 h-3 text-emerald-500" />
+                          <div className="flex items-center gap-0.5 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded-full">
+                            <ArrowUpRight className="w-3 h-3 text-emerald-500" />
+                            <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">{kpi.change}</span>
+                          </div>
                         ) : (
-                          <ArrowDownRight className="w-3 h-3 text-rose-500" />
+                          <div className="flex items-center gap-0.5 bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 rounded-full">
+                            <ArrowDownRight className="w-3 h-3 text-rose-500" />
+                            <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">{kpi.change}</span>
+                          </div>
                         )}
-                        <span className={`text-xs font-medium ${kpi.up ? 'text-emerald-500' : 'text-rose-500'}`}>
-                          {kpi.change}
-                        </span>
                       </div>
                     </div>
                     <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center shadow-sm`}>
@@ -349,8 +352,8 @@ export function DashboardPage() {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="pt-2">
-          <div className="h-[140px]">
+        <CardContent className="pt-2 chart-container">
+          <div className="h-[140px] chart-container rounded-xl">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={weeklyVisitsDataEn} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted/30" vertical={false} />
@@ -397,7 +400,7 @@ export function DashboardPage() {
               ))}
             </div>
           </CardHeader>
-          <CardContent className="pt-2">
+          <CardContent className="pt-2 chart-container">
             <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={revenueData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
@@ -432,7 +435,7 @@ export function DashboardPage() {
             <CardTitle className="text-base font-semibold">{isAr ? 'توزيع الأقسام' : 'Department Distribution'}</CardTitle>
             <CardDescription className="text-xs mt-0.5">{isAr ? 'المرضى حسب القسم' : 'Patients by department'}</CardDescription>
           </CardHeader>
-          <CardContent className="pt-2">
+          <CardContent className="pt-2 chart-container">
             <div className="h-[280px]">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>

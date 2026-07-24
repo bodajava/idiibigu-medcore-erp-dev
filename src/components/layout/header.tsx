@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useTheme } from 'next-themes'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -107,12 +108,12 @@ export function AppHeader() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <div className="relative w-full max-w-md lg:max-w-sm">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+                  <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none", language === 'ar' ? "right-3" : "left-3")} />
                   <Input
                     readOnly
                     onClick={openCommandPalette}
                     placeholder={language === 'ar' ? '\u0628\u062d\u062b \u0639\u0646 \u0645\u0631\u0636\u0649\u060c \u0623\u0637\u0628\u0627\u0621\u060c \u0645\u0648\u0627\u0639\u064a\u062f...' : 'Search patients, doctors, appointments...'}
-                    className="pl-10 h-9 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-[#038387]/40 focus-visible:border-[#038387]/30 text-sm cursor-pointer hover:bg-muted/70 transition-all duration-200 input-glow search-focus-glow"
+                    className={cn("h-9 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-[#038387]/40 focus-visible:border-[#038387]/30 text-sm cursor-pointer hover:bg-muted/70 transition-all duration-200 input-glow search-focus-glow", language === 'ar' ? "pr-10 pl-16" : "pl-10 pr-16")}
                   />
                   <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 lg:flex text-muted-foreground">
                     <Command className="w-3 h-3" />K

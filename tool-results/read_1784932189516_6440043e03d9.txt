@@ -1,0 +1,557 @@
+     1→     1→'use client'
+     2→     2→
+     3→     3→import { useAppStore } from '@/store/app-store'
+     4→     4→import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+     5→     5→import { Badge } from '@/components/ui/badge'
+     6→     6→import { Button } from '@/components/ui/button'
+     7→     7→import { Input } from '@/components/ui/input'
+     8→     8→import { Label } from '@/components/ui/label'
+     9→     9→import { Switch } from '@/components/ui/switch'
+    10→    10→import { Textarea } from '@/components/ui/textarea'
+    11→    11→import { Separator } from '@/components/ui/separator'
+    12→    12→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+    13→    13→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    14→    14→import {
+    15→    15→  Settings, Building2, Stethoscope, Palette, Users, Bell, Plug,
+    16→    16→  Globe, Mail, Phone, MapPin, Clock, Shield, Database, Save, Upload,
+    17→    17→  Check, AlertCircle, Info, Key, Lock, Monitor, Server, HardDrive,
+    18→    18→  RefreshCw, ExternalLink, ChevronRight
+    19→    19→} from 'lucide-react'
+    20→    20→import { motion } from 'framer-motion'
+    21→    21→import { useState, useCallback } from 'react'
+    22→    22→import { toast } from 'sonner'
+    23→    23→
+    24→    24→function ToggleRow({ label, description, checked, onCheckedChange, icon: Icon }: {
+    25→    25→  label: string; description: string; checked: boolean; onCheckedChange: (v: boolean) => void; icon?: typeof Settings
+    26→    26→}) {
+    27→    27→  return (
+    28→    28→    <div className="flex items-center justify-between py-3.5 group hover:bg-muted/20 -mx-2 px-2 rounded-lg transition-colors">
+    29→    29→      <div className="flex items-start gap-3">
+    30→    30→        {Icon && (
+    31→    31→          <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center shrink-0 mt-0.5">
+    32→    32→            <Icon className="w-4 h-4 text-muted-foreground" />
+    33→    33→          </div>
+    34→    34→        )}
+    35→    35→        <div>
+    36→    36→          <p className="text-sm font-medium">{label}</p>
+    37→    37→          <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+    38→    38→        </div>
+    39→    39→      </div>
+    40→    40→      <Switch checked={checked} onCheckedChange={onCheckedChange} />
+    41→    41→    </div>
+    42→    42→  )
+    43→    43→}
+    44→    44→
+    45→    45→function ValidatedField({ label, placeholder, value, onChange, type = 'text', validationFn, icon: Icon }: {
+    46→    46→  label: string; placeholder: string; value: string; onChange: (v: string) => void; type?: string; validationFn?: (v: string) => 'valid' | 'invalid' | 'none'; icon?: typeof Settings
+    47→    47→}) {
+    48→    48→  const validationState = validationFn ? validationFn(value) : 'none'
+    49→    49→  return (
+    50→    50→    <div className="space-y-1.5">
+    51→    51→      <Label className="text-xs font-medium flex items-center gap-1.5">
+    52→    52→        {Icon && <Icon className="w-3 h-3 text-muted-foreground" />}
+    53→    53→        {label}
+    54→    54→      </Label>
+    55→    55→      <div className="relative">
+    56→    56→        <Input
+    57→    57→          type={type}
+    58→    58→          placeholder={placeholder}
+    59→    59→          value={value}
+    60→    60→          onChange={(e) => onChange(e.target.value)}
+    61→    61→          className={`h-9 text-sm ps-9 ${validationState === 'valid' ? 'border-emerald-500 focus-visible:ring-emerald-500/30' : validationState === 'invalid' ? 'border-rose-500 focus-visible:ring-rose-500/30' : ''}`}
+    62→    62→        />
+    63→    63→        {validationState === 'valid' && (
+    64→    64→          <Check className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500" />
+    65→    65→        )}
+    66→    66→        {validationState === 'invalid' && (
+    67→    67→          <AlertCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-500" />
+    68→    68→        )}
+    69→    69→      </div>
+    70→    70→      {validationState === 'invalid' && (
+    71→    71→        <p className="text-[10px] text-rose-500 flex items-center gap-1">
+    72→    72→          <AlertCircle className="w-3 h-3" />
+    73→    73→          {label} {label.includes('@') ? 'format is invalid' : 'is required'}
+    74→    74→        </p>
+    75→    75→      )}
+    76→    76→    </div>
+    77→    77→  )
+    78→    78→}
+    79→    79→
+    80→    80→function SectionCard({ title, description, icon: Icon, children }: {
+    81→    81→  title: string; description: string; icon: typeof Settings; children: React.ReactNode
+    82→    82→}) {
+    83→    83→  return (
+    84→    84→    <Card className="medical-card">
+    85→    85→      <CardHeader className="pb-3">
+    86→    86→        <div className="flex items-center gap-2">
+    87→    87→          <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+    88→    88→            <Icon className="w-4 h-4 text-[#038387]" />
+    89→    89→          </div>
+    90→    90→          <div>
+    91→    91→            <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+    92→    92→            {description && <CardDescription className="text-[10px] mt-0.5">{description}</CardDescription>}
+    93→    93→          </div>
+    94→    94→        </div>
+    95→    95→      </CardHeader>
+    96→    96→      <CardContent className="space-y-0 divide-y divide-border/50">
+    97→    97→        {children}
+    98→    98→      </CardContent>
+    99→    99→    </Card>
+   100→   100→  )
+   101→   101→}
+   102→   102→
+   103→   103→export function SettingsPage() {
+   104→   104→  const { language } = useAppStore()
+   105→   105→  const isAr = language === 'ar'
+   106→   106→  const [hasChanges, setHasChanges] = useState(false)
+   107→   107→  const [saving, setSaving] = useState(false)
+   108→   108→
+   109→   109→  const [hospitalName, setHospitalName] = useState('MedERP General Hospital')
+   110→   110→  const [hospitalEmail, setHospitalEmail] = useState('info@mederp-hospital.com')
+   111→   111→  const [hospitalPhone, setHospitalPhone] = useState('+1-555-0100')
+   112→   112→  const [hospitalAddress, setHospitalAddress] = useState('100 Medical Center Blvd, Health City')
+   113→   113→  const [hospitalWebsite, setHospitalWebsite] = useState('www.mederp-hospital.com')
+   114→   114→
+   115→   115→  const [primaryColor, setPrimaryColor] = useState('#038387')
+   116→   116→  const [logoUpload, setLogoUpload] = useState(false)
+   117→   117→  const [darkMode, setDarkMode] = useState(false)
+   118→   118→  const [compactView, setCompactView] = useState(false)
+   119→   119→  const [animationsEnabled, setAnimationsEnabled] = useState(true)
+   120→   120→
+   121→   121→  const [emailNotifications, setEmailNotifications] = useState(true)
+   122→   122→  const [smsNotifications, setSmsNotifications] = useState(false)
+   123→   123→  const [pushNotifications, setPushNotifications] = useState(true)
+   124→   124→  const [appointmentReminders, setAppointmentReminders] = useState(true)
+   125→   125→  const [labResultAlerts, setLabResultAlerts] = useState(true)
+   126→   126→  const [billingAlerts, setBillingAlerts] = useState(true)
+   127→   127→  const [systemAlerts, setSystemAlerts] = useState(true)
+   128→   128→  const [dailyReportEmail, setDailyReportEmail] = useState(true)
+   129→   129→
+   130→   130→  const [ehrIntegration, setEhrIntegration] = useState(false)
+   131→   131→  const [labSystemIntegration, setLabSystemIntegration] = useState(true)
+   132→   132→  const [insuranceIntegration, setInsuranceIntegration] = useState(true)
+   133→   133→  const [pharmacyIntegration, setPharmacyIntegration] = useState(true)
+   134→   134→  const [telemedicineEnabled, setTelemedicineEnabled] = useState(true)
+   135→   135→  const [aiAssistantEnabled, setAiAssistantEnabled] = useState(true)
+   136→   136→  const [autoBackup, setAutoBackup] = useState(true)
+   137→   137→  const [twoFactorAuth, setTwoFactorAuth] = useState(false)
+   138→   138→
+   139→   139→  const [timezone, setTimezone] = useState('UTC+0')
+   140→   140→  const [dateFormat, setDateFormat] = useState('YYYY-MM-DD')
+   141→   141→  const [languagePref, setLanguagePref] = useState('en')
+   142→   142→  const [currency, setCurrency] = useState('USD')
+   143→   143→
+   144→   144→  const markChanged = useCallback(() => setHasChanges(true), [])
+   145→   145→
+   146→   146→  const handleSave = useCallback(() => {
+   147→   147→    setSaving(true)
+   148→   148→    setTimeout(() => {
+   149→   149→      setSaving(false)
+   150→   150→      setHasChanges(false)
+   151→   151→      toast.success(isAr ? 'تم حفظ الإعدادات بنجاح' : 'Settings saved successfully', {
+   152→   152→        description: isAr ? 'تم تحديث جميع التغييرات' : 'All changes have been updated',
+   153→   153→      })
+   154→   154→    }, 800)
+   155→   155→  }, [isAr])
+   156→   156→
+   157→   157→  const tabs = [
+   158→   158→    { id: 'general', label: isAr ? 'عام' : 'General', icon: Building2 },
+   159→   159→    { id: 'medical', label: isAr ? 'طبي' : 'Medical', icon: Stethoscope },
+   160→   160→    { id: 'branding', label: isAr ? 'العلامة التجارية' : 'Branding', icon: Palette },
+   161→   161→    { id: 'users', label: isAr ? 'المستخدمون' : 'Users', icon: Users },
+   162→   162→    { id: 'notifications', label: isAr ? 'الإشعارات' : 'Notifications', icon: Bell },
+   163→   163→    { id: 'integrations', label: isAr ? 'التكاملات' : 'Integrations', icon: Plug },
+   164→   164→  ]
+   165→   165→
+   166→   166→  return (
+   167→   167→    <div className="space-y-6">
+   168→   168→      {/* Page Header */}
+   169→   169→      <div className="flex items-center justify-between">
+   170→   170→        <div className="flex items-center gap-3">
+   171→   171→          <div className="w-12 h-12 rounded-2xl bg-[#038387]/10 flex items-center justify-center shadow-sm">
+   172→   172→            <Settings className="w-6 h-6 text-[#038387]" />
+   173→   173→          </div>
+   174→   174→          <div>
+   175→   175→            <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'إعدادات النظام' : 'System Settings'}</h1>
+   176→   176→            <p className="text-muted-foreground text-sm mt-0.5">
+   177→   177→              {isAr ? 'تكوين وإدارة إعدادات المستشفى' : 'Configure and manage hospital settings'}
+   178→   178→            </p>
+   179→   179→          </div>
+   180→   180→        </div>
+   181→   181→        <div className="flex items-center gap-2">
+   182→   182→          {hasChanges && (
+   183→   183→            <motion.div
+   184→   184→              initial={{ opacity: 0, scale: 0.9 }}
+   185→   185→              animate={{ opacity: 1, scale: 1 }}
+   186→   186→              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 text-xs"
+   187→   187→            >
+   188→   188→              <div className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+   189→   189→              {isAr ? 'تغييرات غير محفوظة' : 'Unsaved changes'}
+   190→   190→            </motion.div>
+   191→   191→          )}
+   192→   192→          <Button
+   193→   193→            size="sm"
+   194→   194→            className="bg-[#038387] hover:bg-[#038387]/90 text-white min-w-[120px]"
+   195→   195→            onClick={handleSave}
+   196→   196→            disabled={saving}
+   197→   197→          >
+   198→   198→            {saving ? (
+   199→   199→              <RefreshCw className="w-4 h-4 animate-spin" />
+   200→   200→            ) : (
+   201→   201→              <Save className="w-4 h-4 me-2" />
+   202→   202→            )}
+   203→   203→            {saving ? (isAr ? 'جارٍ الحفظ...' : 'Saving...') : (isAr ? 'حفظ التغييرات' : 'Save Changes')}
+   204→   204→          </Button>
+   205→   205→        </div>
+   206→   206→      </div>
+   207→   207→
+   208→   208→      {/* Settings Tabs */}
+   209→   209→      <Tabs defaultValue="general" className="space-y-6" onValueChange={() => {}}>
+   210→   210→        <TabsList className="flex flex-wrap h-auto gap-1 bg-muted/50 p-1">
+   211→   211→          {tabs.map((tab) => {
+   212→   212→            const Icon = tab.icon
+   213→   213→            return (
+   214→   214→              <TabsTrigger key={tab.id} value={tab.id} className="text-xs gap-1.5 px-3 py-2 data-[state=active]:bg-[#038387] data-[state=active]:text-white">
+   215→   215→                <Icon className="w-3.5 h-3.5" />
+   216→   216→                {tab.label}
+   217→   217→              </TabsTrigger>
+   218→   218→            )
+   219→   219→          })}
+   220→   220→        </TabsList>
+   221→   221→
+   222→   222→        {/* General Tab */}
+   223→   223→        <TabsContent value="general" className="space-y-4">
+   224→   224→          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+   225→   225→            <SectionCard title={isAr ? 'معلومات المستشفى' : 'Hospital Information'} description={isAr ? 'الاسم ومعلومات الاتصال الأساسية' : 'Basic name and contact information'} icon={Building2}>
+   226→   226→              <div className="pt-2 space-y-4">
+   227→   227→                <ValidatedField
+   228→   228→                  label={isAr ? 'اسم المستشفى' : 'Hospital Name'}
+   229→   229→                  placeholder="Enter hospital name"
+   230→   230→                  value={hospitalName}
+   231→   231→                  onChange={(v) => { setHospitalName(v); markChanged() }}
+   232→   232→                  validationFn={(v) => v.length >= 3 ? 'valid' : v.length === 0 ? 'none' : 'invalid'}
+   233→   233→                  icon={Building2}
+   234→   234→                />
+   235→   235→                <ValidatedField
+   236→   236→                  label={isAr ? 'البريد الإلكتروني' : 'Email'}
+   237→   237→                  placeholder="admin@hospital.com"
+   238→   238→                  value={hospitalEmail}
+   239→   239→                  onChange={(v) => { setHospitalEmail(v); markChanged() }}
+   240→   240→                  validationFn={(v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? 'valid' : v.length === 0 ? 'none' : 'invalid'}
+   241→   241→                  icon={Mail}
+   242→   242→                />
+   243→   243→                <ValidatedField
+   244→   244→                  label={isAr ? 'الهاتف' : 'Phone'}
+   245→   245→                  placeholder="+1-555-0000"
+   246→   246→                  value={hospitalPhone}
+   247→   247→                  onChange={(v) => { setHospitalPhone(v); markChanged() }}
+   248→   248→                  icon={Phone}
+   249→   249→                />
+   250→   250→                <ValidatedField
+   251→   251→                  label={isAr ? 'الموقع الإلكتروني' : 'Website'}
+   252→   252→                  placeholder="www.hospital.com"
+   253→   253→                  value={hospitalWebsite}
+   254→   254→                  onChange={(v) => { setHospitalWebsite(v); markChanged() }}
+   255→   255→                  icon={Globe}
+   256→   256→                />
+   257→   257→                <div className="space-y-1.5">
+   258→   258→                  <Label className="text-xs font-medium flex items-center gap-1.5">
+   259→   259→                    <MapPin className="w-3 h-3 text-muted-foreground" />
+   260→   260→                    {isAr ? 'العنوان' : 'Address'}
+   261→   261→                  </Label>
+   262→   262→                  <Textarea
+   263→   263→                    placeholder="Enter hospital address"
+   264→   264→                    value={hospitalAddress}
+   265→   265→                    onChange={(e) => { setHospitalAddress(e.target.value); markChanged() }}
+   266→   266→                    className="text-sm min-h-[60px]"
+   267→   267→                  />
+   268→   268→                </div>
+   269→   269→              </div>
+   270→   270→            </SectionCard>
+   271→   271→
+   272→   272→            <SectionCard title={isAr ? 'المنطقة والتنسيق' : 'Locale & Format'} description={isAr ? 'إعدادات المنطقة الزمنية والتنسيق' : 'Timezone and format configuration'} icon={Globe}>
+   273→   273→              <div className="pt-2 space-y-4">
+   274→   274→                <div className="space-y-1.5">
+   275→   275→                  <Label className="text-xs font-medium">{isAr ? 'المنطقة الزمنية' : 'Timezone'}</Label>
+   276→   276→                  <Select value={timezone} onValueChange={(v) => { setTimezone(v); markChanged() }}>
+   277→   277→                    <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+   278→   278→                    <SelectContent>
+   279→   279→                      <SelectItem value="UTC+0">UTC+0 (London)</SelectItem>
+   280→   280→                      <SelectItem value="UTC+1">UTC+1 (Paris/Berlin)</SelectItem>
+   281→   281→                      <SelectItem value="UTC+3">UTC+3 (Riyadh/Moscow)</SelectItem>
+   282→   282→                      <SelectItem value="UTC+4">UTC+4 (Dubai)</SelectItem>
+   283→   283→                      <SelectItem value="UTC+5.5">UTC+5:30 (Mumbai)</SelectItem>
+   284→   284→                      <SelectItem value="UTC+8">UTC+8 (Singapore)</SelectItem>
+   285→   285→                      <SelectItem value="UTC-5">UTC-5 (New York)</SelectItem>
+   286→   286→                      <SelectItem value="UTC-8">UTC-8 (Los Angeles)</SelectItem>
+   287→   287→                    </SelectContent>
+   288→   288→                  </Select>
+   289→   289→                </div>
+   290→   290→                <div className="space-y-1.5">
+   291→   291→                  <Label className="text-xs font-medium">{isAr ? 'تنسيق التاريخ' : 'Date Format'}</Label>
+   292→   292→                  <Select value={dateFormat} onValueChange={(v) => { setDateFormat(v); markChanged() }}>
+   293→   293→                    <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+   294→   294→                    <SelectContent>
+   295→   295→                      <SelectItem value="YYYY-MM-DD">YYYY-MM-DD (2025-01-15)</SelectItem>
+   296→   296→                      <SelectItem value="DD/MM/YYYY">DD/MM/YYYY (15/01/2025)</SelectItem>
+   297→   297→                      <SelectItem value="MM/DD/YYYY">MM/DD/YYYY (01/15/2025)</SelectItem>
+   298→   298→                      <SelectItem value="DD-MMM-YYYY">DD-MMM-YYYY (15-Jan-2025)</SelectItem>
+   299→   299→                    </SelectContent>
+   300→   300→                  </Select>
+   301→   301→                </div>
+   302→   302→                <div className="space-y-1.5">
+   303→   303→                  <Label className="text-xs font-medium">{isAr ? 'اللغة' : 'Language'}</Label>
+   304→   304→                  <Select value={languagePref} onValueChange={(v) => { setLanguagePref(v); markChanged() }}>
+   305→   305→                    <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+   306→   306→                    <SelectContent>
+   307→   307→                      <SelectItem value="en">English</SelectItem>
+   308→   308→                      <SelectItem value="ar">العربية (Arabic)</SelectItem>
+   309→   309→                      <SelectItem value="fr">Français (French)</SelectItem>
+   310→   310→                    </SelectContent>
+   311→   311→                  </Select>
+   312→   312→                </div>
+   313→   313→                <div className="space-y-1.5">
+   314→   314→                  <Label className="text-xs font-medium">{isAr ? 'العملة' : 'Currency'}</Label>
+   315→   315→                  <Select value={currency} onValueChange={(v) => { setCurrency(v); markChanged() }}>
+   316→   316→                    <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+   317→   317→                    <SelectContent>
+   318→   318→                      <SelectItem value="USD">USD ($) - US Dollar</SelectItem>
+   319→   319→                      <SelectItem value="EUR">EUR (€) - Euro</SelectItem>
+   320→   320→                      <SelectItem value="GBP">GBP (£) - British Pound</SelectItem>
+   321→   321→                      <SelectItem value="SAR">SAR (﷼) - Saudi Riyal</SelectItem>
+   322→   322→                      <SelectItem value="AED">AED (د.إ) - UAE Dirham</SelectItem>
+   323→   323→                    </SelectContent>
+   324→   324→                  </Select>
+   325→   325→                </div>
+   326→   326→              </div>
+   327→   327→            </SectionCard>
+   328→   328→          </div>
+   329→   329→        </TabsContent>
+   330→   330→
+   331→   331→        {/* Medical Tab */}
+   332→   332→        <TabsContent value="medical" className="space-y-4">
+   333→   333→          <SectionCard title={isAr ? 'الإعدادات الطبية' : 'Medical Settings'} description={isAr ? 'تكوين الإعدادات المتعلقة بالممارسة الطبية' : 'Configure medical practice settings'} icon={Stethoscope}>
+   334→   334→            <div className="pt-1">
+   335→   335→              <ToggleRow
+   336→   336→                label={isAr ? 'السجلات الطبية الإلكترونية' : 'Electronic Health Records'}
+   337→   337→                description={isAr ? 'تفعيل نظام السجلات الطبية الإلكترونية' : 'Enable EHR system integration'}
+   338→   338→                checked={ehrIntegration} onCheckedChange={(v) => { setEhrIntegration(v); markChanged() }}
+   339→   339→                icon={Monitor}
+   340→   340→              />
+   341→   341→              <ToggleRow
+   342→   342→                label={isAr ? 'الطب عن بعد' : 'Telemedicine'}
+   343→   343→                description={isAr ? 'تفعيل استشارات الطب عن بعد' : 'Enable telemedicine consultations'}
+   344→   344→                checked={telemedicineEnabled} onCheckedChange={(v) => { setTelemedicineEnabled(v); markChanged() }}
+   345→   345→                icon={Globe}
+   346→   346→              />
+   347→   347→              <ToggleRow
+   348→   348→                label={isAr ? 'المساعد الذكي' : 'AI Assistant'}
+   349→   349→                description={isAr ? 'تفعيل مساعد الذكاء الاصطناعي الطبي' : 'Enable AI medical assistant'}
+   350→   350→                checked={aiAssistantEnabled} onCheckedChange={(v) => { setAiAssistantEnabled(v); markChanged() }}
+   351→   351→                icon={Settings}
+   352→   352→              />
+   353→   353→              <ToggleRow
+   354→   354→                label={isAr ? 'تنبيهات نتائج المختبر' : 'Lab Result Alerts'}
+   355→   355→                description={isAr ? 'إرسال تنبيهات تلقائية عند نتائج حرجة' : 'Auto-alert on critical lab results'}
+   356→   356→                checked={labResultAlerts} onCheckedChange={(v) => { setLabResultAlerts(v); markChanged() }}
+   357→   357→                icon={Bell}
+   358→   358→              />
+   359→   359→            </div>
+   360→   360→          </SectionCard>
+   361→   361→
+   362→   362→          <SectionCard title={isAr ? 'معلومات النظام' : 'System Information'} description={isAr ? 'معلومات تشغيل النظام' : 'System operational information'} icon={Server}>
+   363→   363→            <div className="pt-3 space-y-3">
+   364→   364→              {[
+   365→   365→                { label: isAr ? 'إصدار النظام' : 'System Version', value: 'v2.4.1' },
+   366→   366→                { label: isAr ? 'آخر تحديث' : 'Last Updated', value: 'Jan 14, 2025' },
+   367→   367→                { label: isAr ? 'قاعدة البيانات' : 'Database', value: 'SQLite · 24.5 MB' },
+   368→   368→                { label: isAr ? 'الخادم' : 'Server', value: 'Next.js 16 · Port 3000' },
+   369→   369→                { label: isAr ? 'آخر نسخ احتياطي' : 'Last Backup', value: 'Jan 15, 03:00 AM' },
+   370→   370→              ].map((item) => (
+   371→   371→                <div key={item.label} className="flex items-center justify-between text-sm">
+   372→   372→                  <span className="text-muted-foreground">{item.label}</span>
+   373→   373→                  <Badge variant="secondary" className="font-mono text-xs">{item.value}</Badge>
+   374→   374→                </div>
+   375→   375→              ))}
+   376→   376→            </div>
+   377→   377→          </SectionCard>
+   378→   378→        </TabsContent>
+   379→   379→
+   380→   380→        {/* Branding Tab */}
+   381→   381→        <TabsContent value="branding" className="space-y-4">
+   382→   382→          <SectionCard title={isAr ? 'العلامة التجارية' : 'Branding'} description={isAr ? 'تخصيص مظهر النظام' : 'Customize the system appearance'} icon={Palette}>
+   383→   383→            <div className="pt-2 space-y-4">
+   384→   384→              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   385→   385→                <div className="space-y-1.5">
+   386→   386→                  <Label className="text-xs font-medium">{isAr ? 'اللون الأساسي' : 'Primary Color'}</Label>
+   387→   387→                  <div className="flex items-center gap-2">
+   388→   388→                    <div className="w-10 h-10 rounded-xl border-2 border-border shadow-sm" style={{ backgroundColor: primaryColor }} />
+   389→   389→                    <div className="flex-1">
+   390→   390→                      <Input
+   391→   391→                        placeholder="#038387"
+   392→   392→                        value={primaryColor}
+   393→   393→                        onChange={(e) => { setPrimaryColor(e.target.value); markChanged() }}
+   394→   394→                        className="h-9 text-sm font-mono"
+   395→   395→                      />
+   396→   396→                    </div>
+   397→   397→                  </div>
+   398→   398→                </div>
+   399→   399→                <div className="space-y-1.5">
+   400→   400→                  <Label className="text-xs font-medium">{isAr ? 'شعار المستشفى' : 'Hospital Logo'}</Label>
+   401→   401→                  <Button variant="outline" className={`w-full h-10 text-sm gap-2 ${logoUpload ? 'border-emerald-500 text-emerald-600' : ''}`} onClick={() => { setLogoUpload(!logoUpload); markChanged() }}>
+   402→   402→                    {logoUpload ? <><Check className="w-4 h-4" /> {isAr ? 'تم الرفع' : 'Uploaded'}</> : <><Upload className="w-4 h-4" /> {isAr ? 'رفع شعار' : 'Upload Logo'}</>}
+   403→   403→                  </Button>
+   404→   404→                </div>
+   405→   405→              </div>
+   406→   406→              <Separator />
+   407→   407→              <ToggleRow
+   408→   408→                label={isAr ? 'الوضع الداكن' : 'Dark Mode'}
+   409→   409→                description={isAr ? 'تفعيل المظهر الداكن' : 'Enable dark appearance'}
+   410→   410→                checked={darkMode} onCheckedChange={(v) => { setDarkMode(v); markChanged() }}
+   411→   411→                icon={Monitor}
+   412→   412→              />
+   413→   413→              <ToggleRow
+   414→   414→                label={isAr ? 'عرض مضغوط' : 'Compact View'}
+   415→   415→                description={isAr ? 'تقليل المسافات في الواجهة' : 'Reduce spacing in UI'}
+   416→   416→                checked={compactView} onCheckedChange={(v) => { setCompactView(v); markChanged() }}
+   417→   417→                icon={SlidersHorizontal}
+   418→   418→              />
+   419→   419→              <ToggleRow
+   420→   420→                label={isAr ? 'الرسوم المتحركة' : 'Animations'}
+   421→   421→                description={isAr ? 'تفعيل الرسوم المتحركة في الواجهة' : 'Enable UI animations'}
+   422→   422→                checked={animationsEnabled} onCheckedChange={(v) => { setAnimationsEnabled(v); markChanged() }}
+   423→   423→                icon={RefreshCw}
+   424→   424→              />
+   425→   425→            </div>
+   426→   426→          </SectionCard>
+   427→   427→        </TabsContent>
+   428→   428→
+   429→   429→        {/* Users Tab */}
+   430→   430→        <TabsContent value="users" className="space-y-4">
+   431→   431→          <SectionCard title={isAr ? 'الأمان والمصادقة' : 'Security & Auth'} description={isAr ? 'إعدادات أمان الحسابات' : 'Account security settings'} icon={Shield}>
+   432→   432→            <div className="pt-1">
+   433→   433→              <ToggleRow
+   434→   434→                label={isAr ? 'المصادقة الثنائية' : 'Two-Factor Authentication'}
+   435→   435→                description={isAr ? 'فرض المصادقة الثنائية لجميع المستخدمين' : 'Enforce 2FA for all users'}
+   436→   436→                checked={twoFactorAuth} onCheckedChange={(v) => { setTwoFactorAuth(v); markChanged() }}
+   437→   437→                icon={Lock}
+   438→   438→              />
+   439→   439→              <ToggleRow
+   440→   440→                label={isAr ? 'النسخ الاحتياطي التلقائي' : 'Automatic Backup'}
+   441→   441→                description={isAr ? 'نسخ احتياطي تلقائي يومي للبيانات' : 'Daily automatic data backup'}
+   442→   442→                checked={autoBackup} onCheckedChange={(v) => { setAutoBackup(v); markChanged() }}
+   443→   443→                icon={HardDrive}
+   444→   444→              />
+   445→   445→            </div>
+   446→   446→          </SectionCard>
+   447→   447→
+   448→   448→          <Card className="medical-card">
+   449→   449→            <CardHeader className="pb-3">
+   450→   450→              <div className="flex items-center justify-between">
+   451→   451→                <div className="flex items-center gap-2">
+   452→   452→                  <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+   453→   453→                    <Users className="w-4 h-4 text-[#038387]" />
+   454→   454→                  </div>
+   455→   455→                  <div>
+   456→   456→                    <CardTitle className="text-sm font-semibold">{isAr ? 'الأدوار المتاحة' : 'Available Roles'}</CardTitle>
+   457→   457→                    <CardDescription className="text-[10px]">{isAr ? 'إدارة الأدوار والصلاحيات' : 'Manage roles and permissions'}</CardDescription>
+   458→   458→                  </div>
+   459→   459→                </div>
+   460→   460→                <Button size="sm" variant="outline" className="text-xs h-7">
+   461→   461→                  {isAr ? 'إدارة الأدوار' : 'Manage Roles'}
+   462→   462→                  <ChevronRight className="w-3 h-3 ms-1" />
+   463→   463→                </Button>
+   464→   464→              </div>
+   465→   465→            </CardHeader>
+   466→   466→            <CardContent>
+   467→   467→              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+   468→   468→                {[
+   469→   469→                  { name: 'Administrator', nameAr: 'مدير النظام', count: 2, color: 'bg-[#038387]' },
+   470→   470→                  { name: 'Doctor', nameAr: 'طبيب', count: 6, color: 'bg-emerald-500' },
+   471→   471→                  { name: 'Nurse', nameAr: 'ممرض(ة)', count: 8, color: 'bg-rose-500' },
+   472→   472→                  { name: 'Receptionist', nameAr: 'موظف استقبال', count: 4, color: 'bg-amber-500' },
+   473→   473→                  { name: 'Lab Tech', nameAr: 'فني مختبر', count: 3, color: 'bg-cyan-500' },
+   474→   474→                  { name: 'Pharmacist', nameAr: 'صيدلي', count: 2, color: 'bg-violet-500' },
+   475→   475→                ].map((role) => (
+   476→   476→                  <motion.div
+   477→   477→                    key={role.name}
+   478→   478→                    whileHover={{ scale: 1.02 }}
+   479→   479→                    whileTap={{ scale: 0.98 }}
+   480→   480→                    className="flex items-center gap-3 p-3 rounded-xl border hover:bg-muted/30 transition-colors cursor-pointer group"
+   481→   481→                  >
+   482→   482→                    <div className={`w-10 h-10 rounded-xl ${role.color}/10 flex items-center justify-center shrink-0`}>
+   483→   483→                      <div className={`w-3 h-3 rounded-full ${role.color}`} />
+   484→   484→                    </div>
+   485→   485→                    <div className="flex-1 min-w-0">
+   486→   486→                      <p className="text-sm font-medium truncate">{isAr ? role.nameAr : role.name}</p>
+   487→   487→                      <p className="text-[10px] text-muted-foreground">{role.count} {isAr ? 'مستخدم' : 'users'}</p>
+   488→   488→                    </div>
+   489→   489→                    <ChevronRight className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+   490→   490→                  </motion.div>
+   491→   491→                ))}
+   492→   492→              </div>
+   493→   493→            </CardContent>
+   494→   494→          </Card>
+   495→   495→        </TabsContent>
+   496→   496→
+   497→   497→        {/* Notifications Tab */}
+   498→   498→        <TabsContent value="notifications" className="space-y-4">
+   499→   499→          <SectionCard title={isAr ? 'قنوات الإشعارات' : 'Notification Channels'} description={isAr ? 'اختر كيفية تلقي الإشعارات' : 'Choose how to receive notifications'} icon={Bell}>
+   500→   500→            <div className="pt-1">
+   501→   501→              <ToggleRow label={isAr ? 'إشعارات البريد الإلكتروني' : 'Email Notifications'} description={isAr ? 'استلام الإشعارات عبر البريد' : 'Receive notifications via email'} checked={emailNotifications} onCheckedChange={(v) => { setEmailNotifications(v); markChanged() }} icon={Mail} />
+   502→   502→              <ToggleRow label={isAr ? 'إشعارات الرسائل القصيرة' : 'SMS Notifications'} description={isAr ? 'استلام الإشعارات عبر الرسائل القصيرة' : 'Receive notifications via SMS'} checked={smsNotifications} onCheckedChange={(v) => { setSmsNotifications(v); markChanged() }} icon={Phone} />
+   503→   503→              <ToggleRow label={isAr ? 'الإشعارات الفورية' : 'Push Notifications'} description={isAr ? 'استلام الإشعارات الفورية في المتصفح' : 'Receive push notifications in browser'} checked={pushNotifications} onCheckedChange={(v) => { setPushNotifications(v); markChanged() }} icon={Bell} />
+   504→   504→            </div>
+   505→   505→          </SectionCard>
+   506→   506→
+   507→   507→          <SectionCard title={isAr ? 'أنواع الإشعارات' : 'Notification Types'} description={isAr ? 'تكوين التنبيهات حسب النوع' : 'Configure alerts by type'} icon={Settings}>
+   508→   508→            <div className="pt-1">
+   509→   509→              <ToggleRow label={isAr ? 'تذكير المواعيد' : 'Appointment Reminders'} description={isAr ? 'تذكير المرضى بالمواعيد القادمة' : 'Remind patients of upcoming appointments'} checked={appointmentReminders} onCheckedChange={(v) => { setAppointmentReminders(v); markChanged() }} icon={Clock} />
+   510→   510→              <ToggleRow label={isAr ? 'تنبيهات المختبر' : 'Lab Alerts'} description={isAr ? 'تنبيهات النتائج الحرجة والغير طبيعية' : 'Critical and abnormal result alerts'} checked={labResultAlerts} onCheckedChange={(v) => { setLabResultAlerts(v); markChanged() }} icon={Stethoscope} />
+   511→   511→              <ToggleRow label={isAr ? 'تنبيهات الفواتير' : 'Billing Alerts'} description={isAr ? 'تنبيهات الفواتير المتأخرة والمدفوعات' : 'Overdue invoice and payment alerts'} checked={billingAlerts} onCheckedChange={(v) => { setBillingAlerts(v); markChanged() }} icon={CreditCard} />
+   512→   512→              <ToggleRow label={isAr ? 'تقرير يومي بالبريد' : 'Daily Report Email'} description={isAr ? 'إرسال ملخص يومي بالبريد الإلكتروني' : 'Send daily summary via email'} checked={dailyReportEmail} onCheckedChange={(v) => { setDailyReportEmail(v); markChanged() }} icon={Mail} />
+   513→   513→              <ToggleRow label={isAr ? 'تنبيهات النظام' : 'System Alerts'} description={isAr ? 'تنبيهات الصيانة والتحديثات' : 'Maintenance and update notifications'} checked={systemAlerts} onCheckedChange={(v) => { setSystemAlerts(v); markChanged() }} icon={Server} />
+   514→   514→            </div>
+   515→   515→          </SectionCard>
+   516→   516→        </TabsContent>
+   517→   517→
+   518→   518→        {/* Integrations Tab */}
+   519→   519→        <TabsContent value="integrations" className="space-y-4">
+   520→   520→          <SectionCard title={isAr ? 'التكاملات الخارجية' : 'External Integrations'} description={isAr ? 'إدارة الاتصالات بالأنظمة الخارجية' : 'Manage connections to external systems'} icon={Plug}>
+   521→   521→            <div className="pt-1">
+   522→   522→              <ToggleRow label={isAr ? 'نظام المختبر (LIS)' : 'Lab Information System'} description={isAr ? 'الاتصال بنظام إدارة المختبر' : 'Connect to Lab Information Management System'} checked={labSystemIntegration} onCheckedChange={(v) => { setLabSystemIntegration(v); markChanged() }} icon={Stethoscope} />
+   523→   523→              <ToggleRow label={isAr ? 'شركات التأمين' : 'Insurance Providers'} description={isAr ? 'الاتصال المباشر بشركات التأمين' : 'Direct connection to insurance providers'} checked={insuranceIntegration} onCheckedChange={(v) => { setInsuranceIntegration(v); markChanged() }} icon={Shield} />
+   524→   524→              <ToggleRow label={isAr ? 'نظام الصيدلية' : 'Pharmacy System'} description={isAr ? 'إدارة المخزون والوصفات' : 'Inventory and prescription management'} checked={pharmacyIntegration} onCheckedChange={(v) => { setPharmacyIntegration(v); markChanged() }} icon={Database} />
+   525→   525→            </div>
+   526→   526→          </SectionCard>
+   527→   527→
+   528→   528→          <Card className="medical-card">
+   529→   529→            <CardHeader className="pb-3">
+   530→   530→              <CardTitle className="text-sm font-semibold">{isAr ? 'حالة الاتصال' : 'Connection Status'}</CardTitle>
+   531→   531→            </CardHeader>
+   532→   532→            <CardContent>
+   533→   533→              <div className="space-y-2">
+   534→   534→                {[
+   535→   535→                  { name: 'Lab System', status: 'connected', latency: '12ms' },
+   536→   536→                  { name: 'Insurance API', status: 'connected', latency: '45ms' },
+   537→   537→                  { name: 'Pharmacy DB', status: 'connected', latency: '8ms' },
+   538→   538→                  { name: 'HL7 FHIR', status: 'disconnected', latency: '—' },
+   539→   539→                ].map((conn) => (
+   540→   540→                  <div key={conn.name} className="flex items-center gap-3 p-2.5 rounded-lg border hover:bg-muted/20 transition-colors">
+   541→   541→                    <div className={`w-2 h-2 rounded-full ${conn.status === 'connected' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+   542→   542→                    <span className="text-sm flex-1">{conn.name}</span>
+   543→   543→                    <Badge variant="secondary" className={`text-[10px] ${conn.status === 'connected' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-600'}`}>
+   544→   544→                      {conn.status === 'connected' ? (isAr ? 'متصل' : 'Connected') : (isAr ? 'غير متصل' : 'Disconnected')}
+   545→   545→                    </Badge>
+   546→   546→                    <span className="text-[10px] text-muted-foreground font-mono w-12 text-end">{conn.latency}</span>
+   547→   547→                  </div>
+   548→   548→                ))}
+   549→   549→              </div>
+   550→   550→            </CardContent>
+   551→   551→          </Card>
+   552→   552→        </TabsContent>
+   553→   553→      </Tabs>
+   554→   554→    </div>
+   555→   555→  )
+   556→   556→}
+   557→   557→

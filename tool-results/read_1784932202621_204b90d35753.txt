@@ -1,0 +1,478 @@
+     1→     1→export interface Patient {
+     2→     2→  id: string
+     3→     3→  name: string
+     4→     4→  nameAr?: string
+     5→     5→  nationalId: string
+     6→     6→  phone: string
+     7→     7→  email: string
+     8→     8→  gender: 'male' | 'female'
+     9→     9→  dob: string
+    10→    10→  bloodType: string
+    11→    11→  insurance: string
+    12→    12→  status: 'active' | 'inactive' | 'critical'
+    13→    13→  lastVisit: string
+    14→    14→  nextAppointment: string | null
+    15→    15→  avatar?: string
+    16→    16→  allergies: string[]
+    17→    17→  chronicDiseases: string[]
+    18→    18→  emergencyContact: string
+    19→    19→  address: string
+    20→    20→  balance: number
+    21→    21→}
+    22→    22→
+    23→    23→export interface Doctor {
+    24→    24→  id: string
+    25→    25→  name: string
+    26→    26→  nameAr?: string
+    27→    27→  specialty: string
+    28→    28→  department: string
+    29→    29→  phone: string
+    30→    30→  email: string
+    31→    31→  avatar?: string
+    32→    32→  status: 'available' | 'busy' | 'off-duty' | 'on-leave'
+    33→    33→  rating: number
+    34→    34→  patientsToday: number
+    35→    35→  totalPatients: number
+    36→    36→  experience: number
+    37→    37→  education: string
+    38→    38→  licenseNo: string
+    39→    39→  fee: number
+    40→    40→  schedule: { day: string; start: string; end: string }[]
+    41→    41→}
+    42→    42→
+    43→    43→export interface Appointment {
+    44→    44→  id: string
+    45→    45→  patientId: string
+    46→    46→  patientName: string
+    47→    47→  doctorId: string
+    48→    48→  doctorName: string
+    49→    49→  doctorSpecialty: string
+    50→    50→  date: string
+    51→    51→  time: string
+    52→    52→  duration: number
+    53→    53→  status: 'scheduled' | 'waiting' | 'in-progress' | 'completed' | 'cancelled' | 'no-show'
+    54→    54→  type: 'consultation' | 'follow-up' | 'emergency' | 'telemedicine' | 'lab' | 'imaging'
+    55→    55→  notes: string
+    56→    56→  room: string
+    57→    57→}
+    58→    58→
+    59→    59→export interface Prescription {
+    60→    60→  id: string
+    61→    61→  patientId: string
+    62→    62→  patientName: string
+    63→    63→  doctorId: string
+    64→    64→  doctorName: string
+    65→    65→  date: string
+    66→    66→  medications: {
+    67→    67→    name: string
+    68→    68→    dosage: string
+    69→    69→    frequency: string
+    70→    70→    duration: string
+    71→    71→    instructions: string
+    72→    72→  }[]
+    73→    73→  notes: string
+    74→    74→  status: 'active' | 'completed' | 'expired'
+    75→    75→}
+    76→    76→
+    77→    77→export interface LabTest {
+    78→    78→  id: string
+    79→    79→  patientId: string
+    80→    80→  patientName: string
+    81→    81→  doctorId: string
+    82→    82→  doctorName: string
+    83→    83→  testName: string
+    84→    84→  category: string
+    85→    85→  status: 'ordered' | 'collected' | 'processing' | 'completed' | 'approved'
+    86→    86→  orderedDate: string
+    87→    87→  completedDate: string | null
+    88→    88→  results: { parameter: string; value: string; unit: string; reference: string; flag?: 'high' | 'low' | 'critical' }[]
+    89→    89→  priority: 'routine' | 'urgent' | 'stat'
+    90→    90→}
+    91→    91→
+    92→    92→export interface Invoice {
+    93→    93→  id: string
+    94→    94→  patientId: string
+    95→    95→  patientName: string
+    96→    96→  date: string
+    97→    97→  amount: number
+    98→    98→  paid: number
+    99→    99→  status: 'paid' | 'pending' | 'overdue' | 'partial' | 'cancelled'
+   100→   100→  items: { description: string; qty: number; price: number }[]
+   101→   101→  paymentMethod: 'cash' | 'card' | 'insurance' | 'installment'
+   102→   102→  insuranceProvider: string | null
+   103→   103→}
+   104→   104→
+   105→   105→export interface Medicine {
+   106→   106→  id: string
+   107→   107→  name: string
+   108→   108→  genericName: string
+   109→   109→  category: string
+   110→   110→  dosageForm: string
+   111→   111→  strength: string
+   112→   112→  stock: number
+   113→   113→  minStock: number
+   114→   114→  price: number
+   115→   115→  batchNo: string
+   116→   116→  expiryDate: string
+   117→   117→  supplier: string
+   118→   118→  status: 'in-stock' | 'low-stock' | 'out-of-stock' | 'expired'
+   119→   119→}
+   120→   120→
+   121→   121→export interface Employee {
+   122→   122→  id: string
+   123→   123→  name: string
+   124→   124→  role: string
+   125→   125→  department: string
+   126→   126→  email: string
+   127→   127→  phone: string
+   128→   128→  status: 'active' | 'on-leave' | 'terminated'
+   129→   129→  joinDate: string
+   130→   130→  salary: number
+   131→   131→  avatar?: string
+   132→   132→}
+   133→   133→
+   134→   134→export interface Room {
+   135→   135→  id: string
+   136→   136→  name: string
+   137→   137→  type: 'ipd' | 'icu' | 'operation' | 'recovery' | 'consultation' | 'emergency'
+   138→   138→  floor: number
+   139→   139→  bedCount: number
+   140→   140→  occupiedBeds: number
+   141→   141→  status: 'available' | 'occupied' | 'maintenance' | 'cleaning'
+   142→   142→  rate: number
+   143→   143→}
+   144→   144→
+   145→   145→// Mock Data
+   146→   146→export const mockPatients: Patient[] = [
+   147→   147→  {
+   148→   148→    id: 'P001', name: 'Sarah Johnson', nationalId: 'ID-9876543210', phone: '+1-555-0101',
+   149→   149→    email: 'sarah.j@email.com', gender: 'female', dob: '1985-03-15', bloodType: 'A+',
+   150→   150→    insurance: 'BlueCross Premium', status: 'active', lastVisit: '2025-01-10',
+   151→   151→    nextAppointment: '2025-01-17', allergies: ['Penicillin', 'Sulfa'], chronicDiseases: ['Diabetes Type 2'],
+   152→   152→    emergencyContact: '+1-555-0199', address: '123 Medical Ave, Suite 100', balance: 450,
+   153→   153→  },
+   154→   154→  {
+   155→   155→    id: 'P002', name: 'Ahmed Al-Rashid', nationalId: 'ID-9876543211', phone: '+971-50-1234567',
+   156→   156→    email: 'ahmed.r@email.com', gender: 'male', dob: '1978-07-22', bloodType: 'O+',
+   157→   157→    insurance: 'Daman National', status: 'active', lastVisit: '2025-01-12',
+   158→   158→    nextAppointment: '2025-01-19', allergies: [], chronicDiseases: ['Hypertension'],
+   159→   159→    emergencyContact: '+971-50-7654321', address: '45 Health Street, Abu Dhabi', balance: 0,
+   160→   160→  },
+   161→   161→  {
+   162→   162→    id: 'P003', name: 'Maria Garcia', nationalId: 'ID-9876543212', phone: '+34-612-345678',
+   163→   163→    email: 'maria.g@email.com', gender: 'female', dob: '1992-11-08', bloodType: 'B-',
+   164→   164→    insurance: 'Sanitas Gold', status: 'active', lastVisit: '2025-01-08',
+   165→   165→    nextAppointment: null, allergies: ['Aspirin', 'Ibuprofen'], chronicDiseases: [],
+   166→   166→    emergencyContact: '+34-612-987654', address: '78 Clinica Blvd, Madrid', balance: 1200,
+   167→   167→  },
+   168→   168→  {
+   169→   169→    id: 'P004', name: 'James Wilson', nationalId: 'ID-9876543213', phone: '+44-20-7946-0958',
+   170→   170→    email: 'james.w@email.com', gender: 'male', dob: '1965-01-30', bloodType: 'AB+',
+   171→   171→    insurance: 'NHS Private', status: 'critical', lastVisit: '2025-01-14',
+   172→   172→    nextAppointment: '2025-01-15', allergies: ['Codeine'], chronicDiseases: ['COPD', 'Heart Failure'],
+   173→   173→    emergencyContact: '+44-20-7946-0959', address: '12 Harley St, London', balance: 5800,
+   174→   174→  },
+   175→   175→  {
+   176→   176→    id: 'P005', name: 'Fatima Hassan', nationalId: 'ID-9876543214', phone: '+20-100-1234567',
+   177→   177→    email: 'fatima.h@email.com', gender: 'female', dob: '1990-05-20', bloodType: 'O-',
+   178→   178→    insurance: 'Bupa Arabia', status: 'active', lastVisit: '2025-01-11',
+   179→   179→    nextAppointment: '2025-01-18', allergies: [], chronicDiseases: [],
+   180→   180→    emergencyContact: '+20-100-7654321', address: '56 Zamalek, Cairo', balance: 320,
+   181→   181→  },
+   182→   182→  {
+   183→   183→    id: 'P006', name: 'Chen Wei', nationalId: 'ID-9876543215', phone: '+86-139-1234-5678',
+   184→   184→    email: 'chen.w@email.com', gender: 'male', dob: '1988-09-12', bloodType: 'A-',
+   185→   185→    insurance: 'Ping An Health', status: 'active', lastVisit: '2025-01-13',
+   186→   186→    nextAppointment: null, allergies: ['Latex'], chronicDiseases: ['Asthma'],
+   187→   187→    emergencyContact: '+86-139-8765-4321', address: '888 Health Rd, Shanghai', balance: 0,
+   188→   188→  },
+   189→   189→  {
+   190→   190→    id: 'P007', name: 'Olivia Brown', nationalId: 'ID-9876543216', phone: '+61-4-1234-5678',
+   191→   191→    email: 'olivia.b@email.com', gender: 'female', dob: '2000-02-28', bloodType: 'B+',
+   192→   192→    insurance: 'Medibank Private', status: 'inactive', lastVisit: '2024-12-20',
+   193→   193→    nextAppointment: null, allergies: [], chronicDiseases: [],
+   194→   194→    emergencyContact: '+61-4-9876-5432', address: '33 Sydney Rd, Melbourne', balance: 0,
+   195→   195→  },
+   196→   196→  {
+   197→   197→    id: 'P008', name: 'Mohammed Al-Farsi', nationalId: 'ID-9876543217', phone: '+968-9001-2345',
+   198→   198→    email: 'mohammed.f@email.com', gender: 'male', dob: '1972-12-05', bloodType: 'O+',
+   199→   199→    insurance: 'Oman Insurance', status: 'active', lastVisit: '2025-01-14',
+   200→   200→    nextAppointment: '2025-01-21', allergies: ['Morphine'], chronicDiseases: ['Diabetes Type 2', 'Hyperlipidemia'],
+   201→   201→    emergencyContact: '+968-9005-4321', address: '101 Sultan Qaboos St, Muscat', balance: 750,
+   202→   202→  },
+   203→   203→]
+   204→   204→
+   205→   205→export const mockDoctors: Doctor[] = [
+   206→   206→  {
+   207→   207→    id: 'D001', name: 'Dr. Emily Carter', specialty: 'Cardiology', department: 'Cardiology',
+   208→   208→    phone: '+1-555-0201', email: 'emily.c@hospital.com', status: 'available',
+   209→   209→    rating: 4.9, patientsToday: 12, totalPatients: 3450, experience: 15,
+   210→   210→    education: 'MD - Harvard Medical School', licenseNo: 'LIC-C001', fee: 250,
+   211→   211→    schedule: [
+   212→   212→      { day: 'Mon', start: '08:00', end: '16:00' },
+   213→   213→      { day: 'Tue', start: '08:00', end: '16:00' },
+   214→   214→      { day: 'Wed', start: '08:00', end: '12:00' },
+   215→   215→      { day: 'Thu', start: '08:00', end: '16:00' },
+   216→   216→      { day: 'Fri', start: '09:00', end: '13:00' },
+   217→   217→    ],
+   218→   218→  },
+   219→   219→  {
+   220→   220→    id: 'D002', name: 'Dr. Khalid Mansour', nameAr: 'د. خالد منصور', specialty: 'Orthopedics', department: 'Orthopedics',
+   221→   221→    phone: '+971-50-2345678', email: 'khalid.m@hospital.com', status: 'busy',
+   222→   222→    rating: 4.8, patientsToday: 8, totalPatients: 2800, experience: 12,
+   223→   223→    education: 'MD - Ain Shams University', licenseNo: 'LIC-C002', fee: 200,
+   224→   224→    schedule: [
+   225→   225→      { day: 'Sun', start: '09:00', end: '17:00' },
+   226→   226→      { day: 'Mon', start: '09:00', end: '17:00' },
+   227→   227→      { day: 'Tue', start: '09:00', end: '17:00' },
+   228→   228→      { day: 'Wed', start: '09:00', end: '13:00' },
+   229→   229→      { day: 'Thu', start: '09:00', end: '17:00' },
+   230→   230→    ],
+   231→   231→  },
+   232→   232→  {
+   233→   233→    id: 'D003', name: 'Dr. Lisa Park', specialty: 'Pediatrics', department: 'Pediatrics',
+   234→   234→    phone: '+1-555-0203', email: 'lisa.p@hospital.com', status: 'available',
+   235→   235→    rating: 4.95, patientsToday: 15, totalPatients: 4100, experience: 18,
+   236→   236→    education: 'MD - Johns Hopkins', licenseNo: 'LIC-C003', fee: 220,
+   237→   237→    schedule: [
+   238→   238→      { day: 'Mon', start: '08:00', end: '14:00' },
+   239→   239→      { day: 'Tue', start: '08:00', end: '14:00' },
+   240→   240→      { day: 'Wed', start: '08:00', end: '14:00' },
+   241→   241→      { day: 'Thu', start: '08:00', end: '14:00' },
+   242→   242→      { day: 'Fri', start: '08:00', end: '12:00' },
+   243→   243→    ],
+   244→   244→  },
+   245→   245→  {
+   246→   246→    id: 'D004', name: 'Dr. Omar Abdel Nasser', nameAr: 'د. عمر عبد الناصر', specialty: 'Dermatology', department: 'Dermatology',
+   247→   247→    phone: '+20-100-2345678', email: 'omar.a@hospital.com', status: 'available',
+   248→   248→    rating: 4.7, patientsToday: 10, totalPatients: 1900, experience: 8,
+   249→   249→    education: 'MD - Cairo University', licenseNo: 'LIC-C004', fee: 180,
+   250→   250→    schedule: [
+   251→   251→      { day: 'Sun', start: '10:00', end: '18:00' },
+   252→   252→      { day: 'Mon', start: '10:00', end: '18:00' },
+   253→   253→      { day: 'Tue', start: '10:00', end: '18:00' },
+   254→   254→      { day: 'Wed', start: '10:00', end: '14:00' },
+   255→   255→      { day: 'Thu', start: '10:00', end: '18:00' },
+   256→   256→    ],
+   257→   257→  },
+   258→   258→  {
+   259→   259→    id: 'D005', name: 'Dr. Anna Schmidt', specialty: 'Gynecology', department: 'OB-GYN',
+   260→   260→    phone: '+49-170-1234567', email: 'anna.s@hospital.com', status: 'on-leave',
+   261→   261→    rating: 4.85, patientsToday: 0, totalPatients: 3200, experience: 20,
+   262→   262→    education: 'MD - Charité Berlin', licenseNo: 'LIC-C005', fee: 280,
+   263→   263→    schedule: [
+   264→   264→      { day: 'Mon', start: '07:00', end: '15:00' },
+   265→   265→      { day: 'Tue', start: '07:00', end: '15:00' },
+   266→   266→      { day: 'Wed', start: '07:00', end: '15:00' },
+   267→   267→      { day: 'Thu', start: '07:00', end: '15:00' },
+   268→   268→    ],
+   269→   269→  },
+   270→   270→  {
+   271→   271→    id: 'D006', name: 'Dr. Raj Patel', specialty: 'Neurology', department: 'Neurology',
+   272→   272→    phone: '+91-98765-43210', email: 'raj.p@hospital.com', status: 'available',
+   273→   273→    rating: 4.75, patientsToday: 6, totalPatients: 2100, experience: 14,
+   274→   274→    education: 'MD - AIIMS Delhi', licenseNo: 'LIC-C006', fee: 240,
+   275→   275→    schedule: [
+   276→   276→      { day: 'Mon', start: '09:00', end: '17:00' },
+   277→   277→      { day: 'Tue', start: '09:00', end: '17:00' },
+   278→   278→      { day: 'Wed', start: '09:00', end: '17:00' },
+   279→   279→      { day: 'Thu', start: '09:00', end: '17:00' },
+   280→   280→      { day: 'Fri', start: '09:00', end: '13:00' },
+   281→   281→    ],
+   282→   282→  },
+   283→   283→]
+   284→   284→
+   285→   285→export const mockAppointments: Appointment[] = [
+   286→   286→  { id: 'A001', patientId: 'P001', patientName: 'Sarah Johnson', doctorId: 'D001', doctorName: 'Dr. Emily Carter', doctorSpecialty: 'Cardiology', date: '2025-01-15', time: '09:00', duration: 30, status: 'scheduled', type: 'consultation', notes: 'Follow-up cardiac evaluation', room: 'Room 101' },
+   287→   287→  { id: 'A002', patientId: 'P002', patientName: 'Ahmed Al-Rashid', doctorId: 'D002', doctorName: 'Dr. Khalid Mansour', doctorSpecialty: 'Orthopedics', date: '2025-01-15', time: '09:30', duration: 45, status: 'waiting', type: 'follow-up', notes: 'Post-op knee check', room: 'Room 102' },
+   288→   288→  { id: 'A003', patientId: 'P004', patientName: 'James Wilson', doctorId: 'D001', doctorName: 'Dr. Emily Carter', doctorSpecialty: 'Cardiology', date: '2025-01-15', time: '10:00', duration: 60, status: 'in-progress', type: 'emergency', notes: 'Chest pain evaluation', room: 'ER Room 1' },
+   289→   289→  { id: 'A004', patientId: 'P005', patientName: 'Fatima Hassan', doctorId: 'D004', doctorName: 'Dr. Omar Abdel Nasser', doctorSpecialty: 'Dermatology', date: '2025-01-15', time: '10:30', duration: 20, status: 'scheduled', type: 'consultation', notes: 'Skin rash assessment', room: 'Room 203' },
+   290→   290→  { id: 'A005', patientId: 'P006', patientName: 'Chen Wei', doctorId: 'D003', doctorName: 'Dr. Lisa Park', doctorSpecialty: 'Pediatrics', date: '2025-01-15', time: '11:00', duration: 30, status: 'completed', type: 'follow-up', notes: 'Asthma management', room: 'Room 104' },
+   291→   291→  { id: 'A006', patientId: 'P008', patientName: 'Mohammed Al-Farsi', doctorId: 'D001', doctorName: 'Dr. Emily Carter', doctorSpecialty: 'Cardiology', date: '2025-01-15', time: '11:30', duration: 30, status: 'scheduled', type: 'follow-up', notes: 'Diabetes management', room: 'Room 101' },
+   292→   292→  { id: 'A007', patientId: 'P003', patientName: 'Maria Garcia', doctorId: 'D006', doctorName: 'Dr. Raj Patel', doctorSpecialty: 'Neurology', date: '2025-01-15', time: '12:00', duration: 45, status: 'scheduled', type: 'consultation', notes: 'Migraine evaluation', room: 'Room 301' },
+   293→   293→  { id: 'A008', patientId: 'P001', patientName: 'Sarah Johnson', doctorId: 'D003', doctorName: 'Dr. Lisa Park', doctorSpecialty: 'Pediatrics', date: '2025-01-15', time: '14:00', duration: 30, status: 'scheduled', type: 'telemedicine', notes: 'Virtual check-up', room: 'Virtual' },
+   294→   294→  { id: 'A009', patientId: 'P007', patientName: 'Olivia Brown', doctorId: 'D004', doctorName: 'Dr. Omar Abdel Nasser', doctorSpecialty: 'Dermatology', date: '2025-01-14', time: '10:00', duration: 30, status: 'cancelled', type: 'consultation', notes: 'Patient cancelled', room: 'Room 203' },
+   295→   295→  { id: 'A010', patientId: 'P002', patientName: 'Ahmed Al-Rashid', doctorId: 'D002', doctorName: 'Dr. Khalid Mansour', doctorSpecialty: 'Orthopedics', date: '2025-01-14', time: '11:00', duration: 30, status: 'no-show', type: 'follow-up', notes: 'Patient did not attend', room: 'Room 102' },
+   296→   296→]
+   297→   297→
+   298→   298→export const mockPrescriptions: Prescription[] = [
+   299→   299→  {
+   300→   300→    id: 'RX001', patientId: 'P001', patientName: 'Sarah Johnson', doctorId: 'D001', doctorName: 'Dr. Emily Carter',
+   301→   301→    date: '2025-01-15',
+   302→   302→    medications: [
+   303→   303→      { name: 'Metformin 500mg', dosage: '500mg', frequency: 'Twice daily', duration: '30 days', instructions: 'Take after meals' },
+   304→   304→      { name: 'Lisinopril 10mg', dosage: '10mg', frequency: 'Once daily', duration: '30 days', instructions: 'Take in the morning' },
+   305→   305→      { name: 'Aspirin 81mg', dosage: '81mg', frequency: 'Once daily', duration: '30 days', instructions: 'Take with food' },
+   306→   306→    ],
+   307→   307→    notes: 'Monitor blood sugar levels weekly', status: 'active',
+   308→   308→  },
+   309→   309→  {
+   310→   310→    id: 'RX002', patientId: 'P002', patientName: 'Ahmed Al-Rashid', doctorId: 'D002', doctorName: 'Dr. Khalid Mansour',
+   311→   311→    date: '2025-01-14',
+   312→   312→    medications: [
+   313→   313→      { name: 'Ibuprofen 400mg', dosage: '400mg', frequency: 'Three times daily', duration: '7 days', instructions: 'Take with food' },
+   314→   314→      { name: 'Panadol Extra', dosage: '1000mg', frequency: 'Every 6 hours as needed', duration: '7 days', instructions: 'Max 4 per day' },
+   315→   315→    ],
+   316→   316→    notes: 'Post-operative pain management', status: 'active',
+   317→   317→  },
+   318→   318→  {
+   319→   319→    id: 'RX003', patientId: 'P004', patientName: 'James Wilson', doctorId: 'D001', doctorName: 'Dr. Emily Carter',
+   320→   320→    date: '2025-01-14',
+   321→   321→    medications: [
+   322→   322→      { name: 'Furosemide 40mg', dosage: '40mg', frequency: 'Once daily', duration: '30 days', instructions: 'Take in the morning' },
+   323→   323→      { name: 'Potassium Chloride', dosage: '20mEq', frequency: 'Once daily', duration: '30 days', instructions: 'Take with meals' },
+   324→   324→      { name: 'Spironolactone 25mg', dosage: '25mg', frequency: 'Once daily', duration: '30 days', instructions: 'Monitor potassium' },
+   325→   325→    ],
+   326→   326→    notes: 'Heart failure management - monitor renal function', status: 'active',
+   327→   327→  },
+   328→   328→]
+   329→   329→
+   330→   330→export const mockLabTests: LabTest[] = [
+   331→   331→  {
+   332→   332→    id: 'LAB001', patientId: 'P001', patientName: 'Sarah Johnson', doctorId: 'D001', doctorName: 'Dr. Emily Carter',
+   333→   333→    testName: 'Complete Blood Count (CBC)', category: 'Hematology', status: 'approved',
+   334→   334→    orderedDate: '2025-01-15', completedDate: '2025-01-15', priority: 'routine',
+   335→   335→    results: [
+   336→   336→      { parameter: 'WBC', value: '7.2', unit: '×10³/µL', reference: '4.5-11.0', flag: undefined },
+   337→   337→      { parameter: 'RBC', value: '4.8', unit: '×10⁶/µL', reference: '4.5-5.5', flag: undefined },
+   338→   338→      { parameter: 'Hemoglobin', value: '13.5', unit: 'g/dL', reference: '12.0-16.0', flag: undefined },
+   339→   339→      { parameter: 'Platelets', value: '245', unit: '×10³/µL', reference: '150-400', flag: undefined },
+   340→   340→      { parameter: 'Hematocrit', value: '40.2', unit: '%', reference: '37-48', flag: undefined },
+   341→   341→    ],
+   342→   342→  },
+   343→   343→  {
+   344→   344→    id: 'LAB002', patientId: 'P001', patientName: 'Sarah Johnson', doctorId: 'D001', doctorName: 'Dr. Emily Carter',
+   345→   345→    testName: 'HbA1c', category: 'Biochemistry', status: 'completed',
+   346→   346→    orderedDate: '2025-01-15', completedDate: '2025-01-15', priority: 'routine',
+   347→   347→    results: [
+   348→   348→      { parameter: 'HbA1c', value: '7.8', unit: '%', reference: '<6.5', flag: 'high' },
+   349→   349→    ],
+   350→   350→  },
+   351→   351→  {
+   352→   352→    id: 'LAB003', patientId: 'P004', patientName: 'James Wilson', doctorId: 'D001', doctorName: 'Dr. Emily Carter',
+   353→   353→    testName: 'BNP', category: 'Cardiac Markers', status: 'processing',
+   354→   354→    orderedDate: '2025-01-15', completedDate: null, priority: 'stat',
+   355→   355→    results: [],
+   356→   356→  },
+   357→   357→  {
+   358→   358→    id: 'LAB004', patientId: 'P005', patientName: 'Fatima Hassan', doctorId: 'D004', doctorName: 'Dr. Omar Abdel Nasser',
+   359→   359→    testName: 'Thyroid Panel (TSH, T3, T4)', category: 'Endocrinology', status: 'collected',
+   360→   360→    orderedDate: '2025-01-15', completedDate: null, priority: 'routine',
+   361→   361→    results: [],
+   362→   362→  },
+   363→   363→  {
+   364→   364→    id: 'LAB005', patientId: 'P008', patientName: 'Mohammed Al-Farsi', doctorId: 'D001', doctorName: 'Dr. Emily Carter',
+   365→   365→    testName: 'Lipid Panel', category: 'Biochemistry', status: 'ordered',
+   366→   366→    orderedDate: '2025-01-15', completedDate: null, priority: 'routine',
+   367→   367→    results: [],
+   368→   368→  },
+   369→   369→  {
+   370→   370→    id: 'LAB006', patientId: 'P006', patientName: 'Chen Wei', doctorId: 'D003', doctorName: 'Dr. Lisa Park',
+   371→   371→    testName: 'Allergy Panel - IgE', category: 'Immunology', status: 'approved',
+   372→   372→    orderedDate: '2025-01-14', completedDate: '2025-01-14', priority: 'routine',
+   373→   373→    results: [
+   374→   374→      { parameter: 'Total IgE', value: '450', unit: 'IU/mL', reference: '<100', flag: 'high' },
+   375→   375→      { parameter: 'Latex IgE', value: '3.2', unit: 'kUA/L', reference: '<0.35', flag: 'high' },
+   376→   376→      { parameter: 'Dust Mite IgE', value: '0.1', unit: 'kUA/L', reference: '<0.35', flag: undefined },
+   377→   377→    ],
+   378→   378→  },
+   379→   379→]
+   380→   380→
+   381→   381→export const mockInvoices: Invoice[] = [
+   382→   382→  { id: 'INV001', patientId: 'P001', patientName: 'Sarah Johnson', date: '2025-01-15', amount: 750, paid: 500, status: 'partial', items: [{ description: 'Cardiology Consultation', qty: 1, price: 250 }, { description: 'CBC Test', qty: 1, price: 150 }, { description: 'HbA1c Test', qty: 1, price: 200 }, { description: 'ECG', qty: 1, price: 150 }], paymentMethod: 'insurance', insuranceProvider: 'BlueCross Premium' },
+   383→   383→  { id: 'INV002', patientId: 'P002', patientName: 'Ahmed Al-Rashid', date: '2025-01-14', amount: 200, paid: 200, status: 'paid', items: [{ description: 'Orthopedic Follow-up', qty: 1, price: 200 }], paymentMethod: 'insurance', insuranceProvider: 'Daman National' },
+   384→   384→  { id: 'INV003', patientId: 'P004', patientName: 'James Wilson', date: '2025-01-15', amount: 5800, paid: 0, status: 'pending', items: [{ description: 'ER Visit', qty: 1, price: 500 }, { description: 'Cardiac Monitoring', qty: 1, price: 1500 }, { description: 'BNP Test', qty: 1, price: 200 }, { description: 'Chest X-Ray', qty: 1, price: 300 }, { description: 'Medications', qty: 1, price: 180 }, { description: 'Room Charge (3 days)', qty: 3, price: 800 }], paymentMethod: 'insurance', insuranceProvider: 'NHS Private' },
+   385→   385→  { id: 'INV004', patientId: 'P005', patientName: 'Fatima Hassan', date: '2025-01-15', amount: 580, paid: 580, status: 'paid', items: [{ description: 'Dermatology Consultation', qty: 1, price: 180 }, { description: 'Thyroid Panel', qty: 1, price: 400 }], paymentMethod: 'cash', insuranceProvider: null },
+   386→   386→  { id: 'INV005', patientId: 'P003', patientName: 'Maria Garcia', date: '2025-01-10', amount: 350, paid: 0, status: 'overdue', items: [{ description: 'Neurology Consultation', qty: 1, price: 240 }, { description: 'EEG', qty: 1, price: 110 }], paymentMethod: 'cash', insuranceProvider: null },
+   387→   387→]
+   388→   388→
+   389→   389→export const mockMedicines: Medicine[] = [
+   390→   390→  { id: 'M001', name: 'Metformin 500mg', genericName: 'Metformin', category: 'Antidiabetic', dosageForm: 'Tablet', strength: '500mg', stock: 2500, minStock: 500, price: 15, batchNo: 'B2024-001', expiryDate: '2026-03', supplier: 'PharmaCorp', status: 'in-stock' },
+   391→   391→  { id: 'M002', name: 'Lisinopril 10mg', genericName: 'Lisinopril', category: 'ACE Inhibitor', dosageForm: 'Tablet', strength: '10mg', stock: 1800, minStock: 300, price: 22, batchNo: 'B2024-002', expiryDate: '2026-06', supplier: 'MedSupply', status: 'in-stock' },
+   392→   392→  { id: 'M003', name: 'Aspirin 81mg', genericName: 'Aspirin', category: 'Antiplatelet', dosageForm: 'Tablet', strength: '81mg', stock: 5000, minStock: 1000, price: 5, batchNo: 'B2024-003', expiryDate: '2027-01', supplier: 'GenericPharma', status: 'in-stock' },
+   393→   393→  { id: 'M004', name: 'Amoxicillin 250mg', genericName: 'Amoxicillin', category: 'Antibiotic', dosageForm: 'Capsule', strength: '250mg', stock: 120, minStock: 200, price: 18, batchNo: 'B2024-004', expiryDate: '2025-08', supplier: 'BioMed', status: 'low-stock' },
+   394→   394→  { id: 'M005', name: 'Insulin Glargine', genericName: 'Insulin Glargine', category: 'Antidiabetic', dosageForm: 'Injection', strength: '100U/mL', stock: 50, minStock: 30, price: 85, batchNo: 'B2024-005', expiryDate: '2025-11', supplier: 'InsuCo', status: 'in-stock' },
+   395→   395→  { id: 'M006', name: 'Omeprazole 20mg', genericName: 'Omeprazole', category: 'PPI', dosageForm: 'Capsule', strength: '20mg', stock: 3000, minStock: 500, price: 12, batchNo: 'B2024-006', expiryDate: '2026-09', supplier: 'GastroPharm', status: 'in-stock' },
+   396→   396→  { id: 'M007', name: 'Paracetamol 500mg', genericName: 'Paracetamol', category: 'Analgesic', dosageForm: 'Tablet', strength: '500mg', stock: 0, minStock: 1000, price: 3, batchNo: 'B2024-007', expiryDate: '2025-04', supplier: 'GenericPharma', status: 'out-of-stock' },
+   397→   397→  { id: 'M008', name: 'Ciprofloxacin 500mg', genericName: 'Ciprofloxacin', category: 'Antibiotic', dosageForm: 'Tablet', strength: '500mg', stock: 15, minStock: 100, price: 25, batchNo: 'B2024-008', expiryDate: '2025-03', supplier: 'BioMed', status: 'low-stock' },
+   398→   398→]
+   399→   399→
+   400→   400→export const mockEmployees: Employee[] = [
+   401→   401→  { id: 'E001', name: 'Nurse Rachel Kim', role: 'Head Nurse', department: 'Emergency', email: 'rachel.k@hospital.com', phone: '+1-555-0301', status: 'active', joinDate: '2019-03-15', salary: 5500 },
+   402→   402→  { id: 'E002', name: 'Dr. Emily Carter', role: 'Specialist', department: 'Cardiology', email: 'emily.c@hospital.com', phone: '+1-555-0201', status: 'active', joinDate: '2015-06-01', salary: 25000 },
+   403→   403→  { id: 'E003', name: 'Ahmed Ibrahim', role: 'Lab Technician', department: 'Laboratory', email: 'ahmed.i@hospital.com', phone: '+971-50-3456789', status: 'active', joinDate: '2021-01-10', salary: 4000 },
+   404→   404→  { id: 'E004', name: 'Sara Li', role: 'Receptionist', department: 'Front Desk', email: 'sara.l@hospital.com', phone: '+86-139-2345-6789', status: 'active', joinDate: '2022-07-20', salary: 2800 },
+   405→   405→  { id: 'E005', name: 'Tom Mitchell', role: 'Pharmacist', department: 'Pharmacy', email: 'tom.m@hospital.com', phone: '+1-555-0305', status: 'on-leave', joinDate: '2020-02-14', salary: 6500 },
+   406→   406→  { id: 'E006', name: 'Dr. Khalid Mansour', role: 'Specialist', department: 'Orthopedics', email: 'khalid.m@hospital.com', phone: '+971-50-2345678', status: 'active', joinDate: '2017-09-01', salary: 22000 },
+   407→   407→  { id: 'E007', name: 'Maria Santos', role: 'Billing Clerk', department: 'Billing', email: 'maria.s@hospital.com', phone: '+34-612-456789', status: 'active', joinDate: '2021-11-01', salary: 3200 },
+   408→   408→  { id: 'E008', name: 'Radiologist Dr. Kim', role: 'Radiologist', department: 'Radiology', email: 'kim.r@hospital.com', phone: '+82-10-1234-5678', status: 'active', joinDate: '2018-04-15', salary: 20000 },
+   409→   409→]
+   410→   410→
+   411→   411→export const mockRooms: Room[] = [
+   412→   412→  { id: 'R001', name: 'Room 101', type: 'consultation', floor: 1, bedCount: 1, occupiedBeds: 0, status: 'available', rate: 0 },
+   413→   413→  { id: 'R002', name: 'Room 102', type: 'consultation', floor: 1, bedCount: 1, occupiedBeds: 1, status: 'occupied', rate: 0 },
+   414→   414→  { id: 'R003', name: 'Ward A-101', type: 'ipd', floor: 2, bedCount: 4, occupiedBeds: 3, status: 'occupied', rate: 800 },
+   415→   415→  { id: 'R004', name: 'Ward A-102', type: 'ipd', floor: 2, bedCount: 4, occupiedBeds: 4, status: 'occupied', rate: 800 },
+   416→   416→  { id: 'R005', name: 'Ward B-201', type: 'ipd', floor: 3, bedCount: 4, occupiedBeds: 2, status: 'available', rate: 1000 },
+   417→   417→  { id: 'R006', name: 'ICU-1', type: 'icu', floor: 3, bedCount: 1, occupiedBeds: 1, status: 'occupied', rate: 2500 },
+   418→   418→  { id: 'R007', name: 'ICU-2', type: 'icu', floor: 3, bedCount: 1, occupiedBeds: 0, status: 'available', rate: 2500 },
+   419→   419→  { id: 'R008', name: 'OR-1', type: 'operation', floor: 2, bedCount: 1, occupiedBeds: 0, status: 'cleaning', rate: 0 },
+   420→   420→  { id: 'R009', name: 'OR-2', type: 'operation', floor: 2, bedCount: 1, occupiedBeds: 1, status: 'occupied', rate: 0 },
+   421→   421→  { id: 'R010', name: 'Recovery Bay 1', type: 'recovery', floor: 2, bedCount: 2, occupiedBeds: 1, status: 'available', rate: 500 },
+   422→   422→  { id: 'R011', name: 'ER Room 1', type: 'emergency', floor: 1, bedCount: 1, occupiedBeds: 1, status: 'occupied', rate: 0 },
+   423→   423→  { id: 'R012', name: 'ER Room 2', type: 'emergency', floor: 1, bedCount: 1, occupiedBeds: 0, status: 'available', rate: 0 },
+   424→   424→]
+   425→   425→
+   426→   426→// Dashboard KPI data
+   427→   427→export const dashboardKPIs = {
+   428→   428→  todayPatients: 47,
+   429→   429→  todayAppointments: 52,
+   430→   430→  todayRevenue: 18450,
+   431→   431→  todayExpenses: 8230,
+   432→   432→  outstandingBills: 125800,
+   433→   433→  insuranceClaims: 34,
+   434→   434→  monthlyGrowth: 12.5,
+   435→   435→  noShowRate: 4.2,
+   436→   436→  bedOccupancy: 78.5,
+   437→   437→  avgWaitTime: 14,
+   438→   438→}
+   439→   439→
+   440→   440→// Revenue chart data
+   441→   441→export const revenueData = [
+   442→   442→  { month: 'Jan', revenue: 185000, expenses: 98000, profit: 87000 },
+   443→   443→  { month: 'Feb', revenue: 192000, expenses: 102000, profit: 90000 },
+   444→   444→  { month: 'Mar', revenue: 178000, expenses: 95000, profit: 83000 },
+   445→   445→  { month: 'Apr', revenue: 205000, expenses: 108000, profit: 97000 },
+   446→   446→  { month: 'May', revenue: 215000, expenses: 112000, profit: 103000 },
+   447→   447→  { month: 'Jun', revenue: 198000, expenses: 105000, profit: 93000 },
+   448→   448→  { month: 'Jul', revenue: 225000, expenses: 115000, profit: 110000 },
+   449→   449→  { month: 'Aug', revenue: 218000, expenses: 110000, profit: 108000 },
+   450→   450→  { month: 'Sep', revenue: 235000, expenses: 120000, profit: 115000 },
+   451→   451→  { month: 'Oct', revenue: 242000, expenses: 118000, profit: 124000 },
+   452→   452→  { month: 'Nov', revenue: 255000, expenses: 125000, profit: 130000 },
+   453→   453→  { month: 'Dec', revenue: 268000, expenses: 130000, profit: 138000 },
+   454→   454→]
+   455→   455→
+   456→   456→// Department distribution
+   457→   457→export const departmentData = [
+   458→   458→  { name: 'Cardiology', value: 320, color: '#038387' },
+   459→   459→  { name: 'Orthopedics', value: 250, color: '#0a5e61' },
+   460→   460→  { name: 'Pediatrics', value: 410, color: '#05a3a8' },
+   461→   461→  { name: 'Dermatology', value: 190, color: '#14b8a6' },
+   462→   462→  { name: 'OB-GYN', value: 280, color: '#2dd4bf' },
+   463→   463→  { name: 'Neurology', value: 210, color: '#5eead4' },
+   464→   464→  { name: 'Emergency', value: 180, color: '#99f6e4' },
+   465→   465→]
+   466→   466→
+   467→   467→// Live activity feed
+   468→   468→export const liveActivities = [
+   469→   469→  { id: 1, type: 'appointment' as const, message: 'Sarah Johnson checked in for Cardiology', time: '2 min ago', icon: 'Calendar' },
+   470→   470→  { id: 2, type: 'lab' as const, message: 'CBC results ready for Ahmed Al-Rashid', time: '5 min ago', icon: 'FlaskConical' },
+   471→   471→  { id: 3, type: 'billing' as const, message: 'Payment of $750 received from Fatima Hassan', time: '8 min ago', icon: 'CreditCard' },
+   472→   472→  { id: 4, type: 'emergency' as const, message: 'Emergency admission - James Wilson (Chest Pain)', time: '12 min ago', icon: 'AlertTriangle' },
+   473→   473→  { id: 5, type: 'prescription' as const, message: 'Prescription RX003 created for James Wilson', time: '15 min ago', icon: 'FileText' },
+   474→   474→  { id: 6, type: 'room' as const, message: 'Room 102 cleaned and ready', time: '18 min ago', icon: 'BedDouble' },
+   475→   475→  { id: 7, type: 'appointment' as const, message: 'Chen Wei completed Pediatrics follow-up', time: '22 min ago', icon: 'CalendarCheck' },
+   476→   476→  { id: 8, type: 'lab' as const, message: 'Thyroid Panel ordered for Fatima Hassan', time: '25 min ago', icon: 'TestTubes' },
+   477→   477→]
+   478→   478→
