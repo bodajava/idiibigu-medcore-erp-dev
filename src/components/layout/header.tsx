@@ -9,8 +9,9 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Bell, Search, Sun, Moon, Languages, User, LogOut, Settings, HelpCircle, Activity, Command, Menu } from 'lucide-react'
+import { Bell, Search, Sun, Moon, Languages, User, LogOut, Settings, HelpCircle, Activity, Command, Menu, Wifi, WifiOff } from 'lucide-react'
 import { mockEmployees } from '@/lib/mock-data'
+import { useNotifications } from '@/hooks/use-notifications'
 
 export function AppHeader() {
   const { language, setLanguage, setCurrentPage, openCommandPalette, toggleSidebar } = useAppStore()
@@ -20,6 +21,8 @@ export function AppHeader() {
   const toggleLanguage = () => {
     setLanguage(language === 'en' ? 'ar' : 'en')
   }
+
+  const { unreadCount, connected } = useNotifications()
 
   return (
     <header className="sticky top-0 z-30 h-16 border-b border-border/50 header-glass shadow-[0_1px_3px_-1px_oklch(0_0_0/0.06)] dark:shadow-[0_1px_3px_-1px_oklch(0_0_0/0.2)]">
@@ -72,11 +75,25 @@ export function AppHeader() {
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 notification-dot"
+            className="h-9 w-9 notification-dot relative"
             onClick={() => setCurrentPage('notifications')}
           >
             <Bell className="w-4 h-4" />
+            {unreadCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center animate-badge-pop">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
           </Button>
+
+          {/* Connection Status */}
+          <div className="hidden sm:flex items-center gap-1 text-[10px] text-muted-foreground" title={connected ? 'Live connected' : 'Offline'}>
+            {connected ? (
+              <Wifi className="w-3 h-3 text-emerald-500" />
+            ) : (
+              <WifiOff className="w-3 h-3 text-muted-foreground/40" />
+            )}
+          </div>
 
           {/* Help */}
           <Button variant="ghost" size="icon" className="h-9 w-9 hidden sm:flex">

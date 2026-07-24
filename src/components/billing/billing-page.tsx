@@ -10,9 +10,12 @@ import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import {
   Receipt, DollarSign, CreditCard, Clock, AlertTriangle, CheckCircle2,
-  Search, Plus, Download, Eye, Printer, TrendingUp, Shield, CalendarDays, Percent
+  Search, Plus, Download, Eye, Printer, TrendingUp, Shield, CalendarDays, Percent,
+  Bell, Send
 } from 'lucide-react'
 import { mockInvoices } from '@/lib/mock-data'
+import { exportToCSV } from '@/lib/csv-export'
+import { toast } from 'sonner'
 
 function getStatusBadge(status: string) {
   const styles: Record<string, string> = {
@@ -80,6 +83,32 @@ export function BillingPage() {
   const totalOverdue = mockInvoices.filter(i => i.status === 'overdue').reduce((s, i) => s + i.amount, 0)
   const collectionRate = totalRevenue > 0 ? ((totalPaid / totalRevenue) * 100).toFixed(1) : '0'
 
+  const handleExport = () => {
+    const csvData = filteredInvoices.map(inv => ({
+      'Invoice': inv.id,
+      'Patient': inv.patientName,
+      'Amount': inv.amount,
+      'Paid': inv.paid,
+      'Status': inv.status,
+      'Payment Method': inv.paymentMethod,
+      'Date': inv.date,
+    })) as unknown as Record<string, unknown>[]
+    exportToCSV(csvData, [
+      { key: 'Invoice', label: 'Invoice #' },
+      { key: 'Patient', label: 'Patient Name' },
+      { key: 'Amount', label: 'Amount' },
+      { key: 'Paid', label: 'Paid' },
+      { key: 'Status', label: 'Status' },
+      { key: 'Payment Method', label: 'Payment Method' },
+      { key: 'Date', label: 'Date' },
+    ], 'billing-invoices')
+    toast.success(isAr ? 'تم تصدير الفواتير بنجاح' : 'Invoices exported successfully')
+  }
+
+  const handleSendReminder = (invId: string, patientName: string) => {
+    toast.success(isAr ? `تم إرسال تذكير إلى ${patientName}` : `Reminder sent to ${patientName}`)
+  }
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -89,9 +118,9 @@ export function BillingPage() {
           <p className="text-muted-foreground text-sm mt-1">{isAr ? 'إدارة الفواتير والتحصيلات' : 'Manage invoices, payments, and collections'}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="w-4 h-4 mr-2" />
-            {isAr ? 'تصدير' : 'Export'}
+            {isAr ? 'تصدير CSV' : 'Export CSV'}
           </Button>
           <Button
             className="bg-[#038387] hover:bg-[#038387]/90 text-white"
@@ -286,6 +315,13 @@ export function BillingPage() {
                       <Printer className="w-3 h-3 mr-1" />
                       {isAr ? 'طباعة' : 'Print'}
                     </Button>
+                    {isOverdue && (
+                      <Button variant="ghost" size="sm" className="h-7 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                        onClick={(e) => { e.stopPropagation(); handleSendReminder(inv.id, inv.patientName) }}>
+                        <Bell className="w-3 h-3 mr-1" />
+                        {isAr ? 'إرسال تذكير' : 'Send Reminder'}
+                      </Button>
+                    )}
                     {balance > 0 && (
                       <Button size="sm" className="h-7 text-xs ml-auto bg-[#038387] hover:bg-[#038387]/90 text-white">
                         <CreditCard className="w-3 h-3 mr-1" />

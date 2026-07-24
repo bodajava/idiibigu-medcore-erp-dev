@@ -10,7 +10,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Star, Search, Calendar, Users, Clock, Phone, Mail, Filter } from 'lucide-react'
+import { Star, Search, Calendar, Users, Clock, Phone, Mail, Filter, Download, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
+import { useSort, SortDirection } from '@/lib/use-sort'
+import { exportToCSV } from '@/lib/csv-export'
+import { toast } from 'sonner'
 import type { Doctor } from '@/lib/mock-data'
 
 const statusColors: Record<Doctor['status'], string> = {
@@ -46,6 +49,35 @@ export function DoctorsPage() {
 
   const specialties = [...new Set(mockDoctors.map((d) => d.specialty))]
 
+  const { sortedData, sortKey, sortDir, toggleSort } = useSort(
+    filtered as unknown as Record<string, unknown>[],
+    { key: 'name' as const, direction: null as SortDirection }
+  )
+
+  const handleExport = () => {
+    const csvData = sortedData.map(d => ({
+      'Name': String((d as Record<string, unknown>).name),
+      'Specialty': String((d as Record<string, unknown>).specialty),
+      'Department': String((d as Record<string, unknown>).department),
+      'Status': String((d as Record<string, unknown>).status),
+      'Rating': String((d as Record<string, unknown>).rating),
+      'Patients Today': String((d as Record<string, unknown>).patientsToday),
+      'Experience': String((d as Record<string, unknown>).experience),
+      'Phone': String((d as Record<string, unknown>).phone),
+    })) as unknown as Record<string, unknown>[]
+    exportToCSV(csvData, [
+      { key: 'Name', label: 'Name' },
+      { key: 'Specialty', label: 'Specialty' },
+      { key: 'Department', label: 'Department' },
+      { key: 'Status', label: 'Status' },
+      { key: 'Rating', label: 'Rating' },
+      { key: 'Patients Today', label: 'Patients Today' },
+      { key: 'Experience', label: 'Experience (yrs)' },
+      { key: 'Phone', label: 'Phone' },
+    ], 'doctors-list')
+    toast.success(isAr ? 'تم تصدير قائمة الأطباء بنجاح' : 'Doctors list exported successfully')
+  }
+
   const handleDoctorClick = (doctor: Doctor) => {
     setSelectedDoctorId(doctor.id)
     setCurrentPage('doctor-detail')
@@ -64,6 +96,10 @@ export function DoctorsPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={handleExport}>
+            <Download className="w-3.5 h-3.5" />
+            {isAr ? 'تصدير CSV' : 'Export CSV'}
+          </Button>
           <Badge variant="outline" className="text-[#038387] border-[#038387]">
             {filtered.length} {isAr ? 'طبيب' : 'doctors'}
           </Badge>
@@ -113,7 +149,7 @@ export function DoctorsPage() {
 
       {/* Doctor Grid */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((doctor, index) => (
+        {(sortedData as unknown as Doctor[]).map((doctor, index) => (
           <motion.div
             key={doctor.id}
             initial={{ opacity: 0, y: 20 }}

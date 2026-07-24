@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useAppStore } from '@/store/app-store'
 import { mockPatients } from '@/lib/mock-data'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -25,8 +25,51 @@ import {
 import {
   Search, Users, UserCheck, UserX, Heart, Phone, Calendar,
   ChevronLeft, ChevronRight, Download, Filter, Plus, UserCircle,
+  ArrowUpDown, ArrowUp, ArrowDown,
 } from 'lucide-react'
 import { motion } from 'framer-motion'
+import { useSort, SortDirection } from '@/lib/use-sort'
+import { exportToCSV } from '@/lib/csv-export'
+import { PatientQuickView } from '@/components/patients/patient-quick-view'
+import { toast } from 'sonner'
+
+type SortableKey = 'name' | 'nationalId' | 'gender' | 'bloodType' | 'insurance' | 'lastVisit' | 'status' | 'balance'
+
+function SortHeader({
+  sortKeyVal,
+  label,
+  className,
+  isActive,
+  sortDir,
+  onToggle,
+}: {
+  sortKeyVal: SortableKey
+  label: string
+  className?: string
+  isActive: boolean
+  sortDir: SortDirection
+  onToggle: (key: SortableKey) => void
+}) {
+  return (
+    <TableHead
+      className={`text-xs font-semibold cursor-pointer select-none hover:text-[#038387] transition-colors ${className ?? ''}`}
+      onClick={() => onToggle(sortKeyVal)}
+    >
+      <span className="inline-flex items-center gap-1">
+        {label}
+        {isActive ? (
+          sortDir === 'asc' ? (
+            <ArrowUp className="w-3.5 h-3.5 text-[#038387]" />
+          ) : (
+            <ArrowDown className="w-3.5 h-3.5 text-[#038387]" />
+          )
+        ) : (
+          <ArrowUpDown className="w-3.5 h-3.5 opacity-40" />
+        )}
+      </span>
+    </TableHead>
+  )
+}
 
 export function PatientsPage() {
   const { language, setCurrentPage, setSelectedPatientId } = useAppStore()
@@ -53,15 +96,51 @@ export function PatientsPage() {
     })
   }, [searchQuery, statusFilter, genderFilter])
 
-  const totalPages = Math.ceil(filteredPatients.length / pageSize)
-  const paginatedPatients = filteredPatients.slice(
+  const { sortedData, sortKey, sortDir, toggleSort } = useSort(
+    filteredPatients as unknown as Record<string, unknown>[],
+  )
+
+  const totalPages = Math.ceil(sortedData.length / pageSize)
+  const paginatedPatients = sortedData.slice(
     (currentPage - 1) * pageSize,
-    currentPage * pageSize
+    currentPage * pageSize,
   )
 
   const activeCount = mockPatients.filter((p) => p.status === 'active').length
   const criticalCount = mockPatients.filter((p) => p.status === 'critical').length
   const inactiveCount = mockPatients.filter((p) => p.status === 'inactive').length
+
+  const handleExport = useCallback(() => {
+    const exportData = sortedData.map((p) => ({
+      Name: p.name as string,
+      'National ID': p.nationalId as string,
+      Gender: p.gender as string,
+      'Blood Type': p.bloodType as string,
+      Insurance: p.insurance as string,
+      'Last Visit': p.lastVisit as string,
+      Status: p.status as string,
+      Balance: p.balance as number,
+    }))
+    exportToCSV(
+      exportData as unknown as Record<string, unknown>[],
+      [
+        { key: 'Name', label: 'Name' },
+        { key: 'National ID', label: 'National ID' },
+        { key: 'Gender', label: 'Gender' },
+        { key: 'Blood Type', label: 'Blood Type' },
+        { key: 'Insurance', label: 'Insurance' },
+        { key: 'Last Visit', label: 'Last Visit' },
+        { key: 'Status', label: 'Status' },
+        { key: 'Balance', label: 'Balance' },
+      ],
+      'patients',
+    )
+    toast.success(
+      isAr
+        ? `تم تصدير ${sortedData.length} سجل مريض بنجاح`
+        : `Exported ${sortedData.length} patient records successfully`,
+    )
+  }, [sortedData, isAr])
 
   const kpiCards = [
     {
@@ -133,6 +212,13 @@ export function PatientsPage() {
     })
   }
 
+  const handleToggleSort = useCallback(
+    (key: SortableKey) => {
+      toggleSort(key as keyof Record<string, unknown>)
+    },
+    [toggleSort],
+  )
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -148,7 +234,12 @@ export function PatientsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs gap-1.5"
+            onClick={handleExport}
+          >
             <Download className="w-3.5 h-3.5" />
             {isAr ? 'تصدير' : 'Export'}
           </Button>
@@ -288,14 +379,14 @@ export function PatientsPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="text-xs font-semibold">{isAr ? 'المريض' : 'Patient'}</TableHead>
-                <TableHead className="text-xs font-semibold hidden sm:table-cell">{isAr ? 'رقم الهوية' : 'National ID'}</TableHead>
-                <TableHead className="text-xs font-semibold hidden md:table-cell">{isAr ? 'الجنس' : 'Gender'}</TableHead>
-                <TableHead className="text-xs font-semibold hidden lg:table-cell">{isAr ? 'مجموعة الدم' : 'Blood'}</TableHead>
-                <TableHead className="text-xs font-semibold hidden lg:table-cell">{isAr ? 'التأمين' : 'Insurance'}</TableHead>
-                <TableHead className="text-xs font-semibold hidden md:table-cell">{isAr ? 'آخر زيارة' : 'Last Visit'}</TableHead>
-                <TableHead className="text-xs font-semibold">{isAr ? 'الحالة' : 'Status'}</TableHead>
-                <TableHead className="text-xs font-semibold text-end">{isAr ? 'الرصيد' : 'Balance'}</TableHead>
+                <SortHeader sortKeyVal="name" label={isAr ? 'المريض' : 'Patient'} isActive={sortKey === 'name'} sortDir={sortDir} onToggle={handleToggleSort} />
+                <SortHeader sortKeyVal="nationalId" label={isAr ? 'رقم الهوية' : 'National ID'} isActive={sortKey === 'nationalId'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden sm:table-cell" />
+                <SortHeader sortKeyVal="gender" label={isAr ? 'الجنس' : 'Gender'} isActive={sortKey === 'gender'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden md:table-cell" />
+                <SortHeader sortKeyVal="bloodType" label={isAr ? 'مجموعة الدم' : 'Blood'} isActive={sortKey === 'bloodType'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden lg:table-cell" />
+                <SortHeader sortKeyVal="insurance" label={isAr ? 'التأمين' : 'Insurance'} isActive={sortKey === 'insurance'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden lg:table-cell" />
+                <SortHeader sortKeyVal="lastVisit" label={isAr ? 'آخر زيارة' : 'Last Visit'} isActive={sortKey === 'lastVisit'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden md:table-cell" />
+                <SortHeader sortKeyVal="status" label={isAr ? 'الحالة' : 'Status'} isActive={sortKey === 'status'} sortDir={sortDir} onToggle={handleToggleSort} />
+                <SortHeader sortKeyVal="balance" label={isAr ? 'الرصيد' : 'Balance'} isActive={sortKey === 'balance'} sortDir={sortDir} onToggle={handleToggleSort} className="text-end" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -312,78 +403,82 @@ export function PatientsPage() {
                 </TableRow>
               ) : (
                 paginatedPatients.map((patient, index) => (
-                  <motion.tr
-                    key={patient.id}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: index * 0.03 }}
-                    className="border-b transition-colors hover:bg-muted/50 cursor-pointer"
-                    onClick={() => {
-                      setSelectedPatientId(patient.id)
-                      setCurrentPage('patient-detail')
-                    }}
+                  <PatientQuickView
+                    key={(patient as Record<string, unknown>).id as string}
+                    patientId={(patient as Record<string, unknown>).id as string}
                   >
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-[#038387]/10 flex items-center justify-center shrink-0">
-                          <span className="text-xs font-bold text-[#038387]">
-                            {patient.name
-                              .split(' ')
-                              .map((n) => n[0])
-                              .join('')
-                              .slice(0, 2)}
-                          </span>
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium truncate max-w-[140px]">
-                            {patient.name}
-                          </p>
-                          <div className="flex items-center gap-1 text-muted-foreground">
-                            <Phone className="w-3 h-3" />
-                            <p className="text-[11px] truncate max-w-[120px]">
-                              {patient.phone}
+                    <motion.tr
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: index * 0.03 }}
+                      className="border-b transition-colors hover:bg-muted/50 cursor-pointer"
+                      onClick={() => {
+                        setSelectedPatientId((patient as Record<string, unknown>).id as string)
+                        setCurrentPage('patient-detail')
+                      }}
+                    >
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full bg-[#038387]/10 flex items-center justify-center shrink-0">
+                            <span className="text-xs font-bold text-[#038387]">
+                              {((patient as Record<string, unknown>).name as string)
+                                .split(' ')
+                                .map((n) => n[0])
+                                .join('')
+                                .slice(0, 2)}
+                            </span>
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate max-w-[140px]">
+                              {(patient as Record<string, unknown>).name as string}
                             </p>
+                            <div className="flex items-center gap-1 text-muted-foreground">
+                              <Phone className="w-3 h-3" />
+                              <p className="text-[11px] truncate max-w-[120px]">
+                                {(patient as Record<string, unknown>).phone as string}
+                              </p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <span className="text-xs font-mono">{patient.nationalId}</span>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      <span className="text-xs">{getGenderDisplay(patient.gender)}</span>
-                    </TableCell>
-                    <TableCell className="hidden lg:table-cell">
-                      <Badge variant="outline" className="text-[10px] px-2 py-0 h-6 font-semibold">
-                        {patient.bloodType}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="hidden lg:table-cell">
-                      <span className="text-xs truncate max-w-[110px] block">
-                        {patient.insurance}
-                      </span>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Calendar className="w-3 h-3" />
-                        {formatDate(patient.lastVisit)}
-                      </div>
-                    </TableCell>
-                    <TableCell>{getStatusBadge(patient.status)}</TableCell>
-                    <TableCell className="text-end">
-                      <span
-                        className={`text-xs font-semibold ${
-                          patient.balance > 0
-                            ? 'text-amber-600'
-                            : 'text-muted-foreground'
-                        }`}
-                      >
-                        {patient.balance > 0
-                          ? `$${patient.balance.toLocaleString()}`
-                          : '—'}
-                      </span>
-                    </TableCell>
-                  </motion.tr>
+                      </TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        <span className="text-xs font-mono">{(patient as Record<string, unknown>).nationalId as string}</span>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        <span className="text-xs">{getGenderDisplay((patient as Record<string, unknown>).gender as string)}</span>
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell">
+                        <Badge variant="outline" className="text-[10px] px-2 py-0 h-6 font-semibold">
+                          {(patient as Record<string, unknown>).bloodType as string}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell">
+                        <span className="text-xs truncate max-w-[110px] block">
+                          {(patient as Record<string, unknown>).insurance as string}
+                        </span>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Calendar className="w-3 h-3" />
+                          {formatDate((patient as Record<string, unknown>).lastVisit as string)}
+                        </div>
+                      </TableCell>
+                      <TableCell>{getStatusBadge((patient as Record<string, unknown>).status as string)}</TableCell>
+                      <TableCell className="text-end">
+                        <span
+                          className={`text-xs font-semibold ${
+                            ((patient as Record<string, unknown>).balance as number) > 0
+                              ? 'text-amber-600'
+                              : 'text-muted-foreground'
+                          }`}
+                        >
+                          {((patient as Record<string, unknown>).balance as number) > 0
+                            ? `$${((patient as Record<string, unknown>).balance as number).toLocaleString()}`
+                            : '—'}
+                        </span>
+                      </TableCell>
+                    </motion.tr>
+                  </PatientQuickView>
                 ))
               )}
             </TableBody>
@@ -394,8 +489,8 @@ export function PatientsPage() {
             <div className="flex items-center justify-between px-4 py-3 border-t">
               <p className="text-xs text-muted-foreground">
                 {isAr
-                  ? `عرض ${(currentPage - 1) * pageSize + 1} - ${Math.min(currentPage * pageSize, filteredPatients.length)} من ${filteredPatients.length}`
-                  : `Showing ${(currentPage - 1) * pageSize + 1} - ${Math.min(currentPage * pageSize, filteredPatients.length)} of ${filteredPatients.length}`}
+                  ? `عرض ${(currentPage - 1) * pageSize + 1} - ${Math.min(currentPage * pageSize, sortedData.length)} من ${sortedData.length}`
+                  : `Showing ${(currentPage - 1) * pageSize + 1} - ${Math.min(currentPage * pageSize, sortedData.length)} of ${sortedData.length}`}
               </p>
               <div className="flex items-center gap-1">
                 <Button
