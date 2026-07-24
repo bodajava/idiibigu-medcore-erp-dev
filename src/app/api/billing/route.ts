@@ -1,0 +1,36 @@
+import { NextResponse } from 'next/server'
+import { db } from '@/lib/db'
+
+export async function GET() {
+  try {
+    const invoices = await db.invoice.findMany({
+      orderBy: { date: 'desc' },
+      take: 50,
+    })
+    return NextResponse.json(invoices)
+  } catch {
+    return NextResponse.json([], { status: 200 })
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json()
+    const invoice = await db.invoice.create({
+      data: {
+        companyId: body.companyId || 'default',
+        patientId: body.patientId,
+        date: body.date,
+        amount: body.amount,
+        paid: body.paid || 0,
+        status: body.status || 'pending',
+        paymentMethod: body.paymentMethod || 'cash',
+        insuranceProvider: body.insuranceProvider,
+        items: JSON.stringify(body.items || []),
+      },
+    })
+    return NextResponse.json(invoice, { status: 201 })
+  } catch {
+    return NextResponse.json({ error: 'Failed to create invoice' }, { status: 500 })
+  }
+}
