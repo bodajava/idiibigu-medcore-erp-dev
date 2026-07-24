@@ -89,7 +89,7 @@ export function AccountingPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isAr ? 'المحاسبة المالية' : 'Financial Accounting'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'المحاسبة المالية' : 'Financial Accounting'}</h1>
           <p className="text-muted-foreground text-sm mt-1">
             {isAr ? 'إدارة الحسابات المالية والإيرادات والمصروفات' : 'Revenue tracking, expenses, and financial reports'}
           </p>
@@ -122,7 +122,7 @@ export function AccountingPage() {
                   <div className="flex items-start justify-between">
                     <div className="space-y-1.5">
                       <p className="text-xs text-muted-foreground font-medium">{kpi.label}</p>
-                      <p className="text-2xl font-bold tracking-tight">{kpi.value}</p>
+                      <p className="text-3xl font-extrabold tracking-tight">{kpi.value}</p>
                       <div className="flex items-center gap-1">
                         {kpi.up ? (
                           <ArrowUpRight className="w-3 h-3 text-emerald-500" />
@@ -134,7 +134,7 @@ export function AccountingPage() {
                         </span>
                       </div>
                     </div>
-                    <div className={`w-10 h-10 rounded-xl ${kpi.bg} flex items-center justify-center`}>
+                    <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center`}>
                       <Icon className={`w-5 h-5 ${kpi.color}`} />
                     </div>
                   </div>
@@ -206,7 +206,7 @@ export function AccountingPage() {
               <div className="divide-y">
                 {recentTransactions.map((txn) => (
                   <div key={txn.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors">
-                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${txn.type === 'income' ? 'bg-emerald-500/10' : 'bg-rose-500/10'}`}>
+                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${txn.type === 'income' ? 'bg-emerald-500/10' : 'bg-rose-500/10'}`}>
                       {txn.type === 'income'
                         ? <TrendingUp className="w-4 h-4 text-emerald-600" />
                         : <TrendingDown className="w-4 h-4 text-rose-600" />

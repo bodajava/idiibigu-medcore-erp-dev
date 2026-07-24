@@ -80,7 +80,7 @@ export function CRMPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isAr ? 'إدارة العلاقات والتسويق' : 'CRM & Marketing'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'إدارة العلاقات والتسويق' : 'CRM & Marketing'}</h1>
           <p className="text-muted-foreground text-sm mt-1">
             {isAr ? 'إدارة العملاء المحتملين والحملات التسويقية' : 'Lead management and marketing campaigns'}
           </p>
@@ -113,7 +113,7 @@ export function CRMPage() {
                   <div className="flex items-start justify-between">
                     <div className="space-y-1.5">
                       <p className="text-xs text-muted-foreground font-medium">{kpi.label}</p>
-                      <p className="text-2xl font-bold tracking-tight">{kpi.value}</p>
+                      <p className="text-3xl font-extrabold tracking-tight">{kpi.value}</p>
                       <div className="flex items-center gap-1">
                         {kpi.up ? (
                           <TrendingUp className="w-3 h-3 text-emerald-500" />
@@ -125,7 +125,7 @@ export function CRMPage() {
                         </span>
                       </div>
                     </div>
-                    <div className={`w-10 h-10 rounded-xl ${kpi.bg} flex items-center justify-center`}>
+                    <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center`}>
                       <Icon className={`w-5 h-5 ${kpi.color}`} />
                     </div>
                   </div>
@@ -149,8 +149,8 @@ export function CRMPage() {
               const Icon = metric.icon
               return (
                 <div key={metric.label} className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#038387]/10 flex items-center justify-center shrink-0">
-                    <Icon className="w-4 h-4 text-[#038387]" />
+                  <div className="w-11 h-11 rounded-xl bg-[#038387]/10 flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5 text-[#038387]" />
                   </div>
                   <div>
                     <p className="text-lg font-bold">{metric.value}</p>

@@ -81,7 +81,7 @@ export function RoomsPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isAr ? 'إدارة الغرف والأسرة' : 'Room & Bed Management'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'إدارة الغرف والأسرة' : 'Room & Bed Management'}</h1>
           <p className="text-muted-foreground text-sm mt-1">
             {isAr ? 'مراقبة وإدارة الغرف والأسرة في المستشفى' : 'Monitor and manage hospital rooms and beds'}
           </p>
@@ -113,10 +113,10 @@ export function RoomsPage() {
                   <div className="flex items-start justify-between">
                     <div className="space-y-1.5">
                       <p className="text-xs text-muted-foreground font-medium">{kpi.label}</p>
-                      <p className="text-2xl font-bold tracking-tight">{kpi.value}</p>
+                      <p className="text-3xl font-extrabold tracking-tight">{kpi.value}</p>
                       <p className="text-[10px] text-muted-foreground">{kpi.sub}</p>
                     </div>
-                    <div className={`w-10 h-10 rounded-xl ${kpi.bg} flex items-center justify-center`}>
+                    <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center`}>
                       <Icon className={`w-5 h-5 ${kpi.color}`} />
                     </div>
                   </div>
@@ -174,7 +174,7 @@ export function RoomsPage() {
           >
             <div className="flex items-center gap-2 mb-3">
               <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
-                <Building2 className="w-4 h-4 text-[#038387]" />
+                <Building2 className="w-5 h-5 text-[#038387]" />
               </div>
               <h3 className="text-sm font-semibold">
                 {isAr ? 'الطابق' : 'Floor'} {floor}

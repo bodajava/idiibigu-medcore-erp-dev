@@ -74,6 +74,16 @@ const deptUtilization = [
   { name: 'Emergency', nameAr: 'الطوارئ', value: 78 },
 ]
 
+const weeklyVisitsDataEn = [
+  { day: 'Mon', patients: 42, emergency: 8 },
+  { day: 'Tue', patients: 38, emergency: 6 },
+  { day: 'Wed', patients: 51, emergency: 12 },
+  { day: 'Thu', patients: 45, emergency: 9 },
+  { day: 'Fri', patients: 33, emergency: 5 },
+  { day: 'Sat', patients: 22, emergency: 3 },
+  { day: 'Sun', patients: 28, emergency: 4 },
+]
+
 function getStatusColor(status: string) {
   switch (status) {
     case 'in-progress': return 'bg-amber-500'
@@ -231,7 +241,7 @@ export function DashboardPage() {
               {isAr ? 'مريض حالة حرجة - جيمس ويلسون (غرفة الطوارئ)' : 'Critical patient - James Wilson (ER Room 1)'}
             </p>
           </div>
-          <Button size="sm" variant="outline" className="shrink-0 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 h-8 text-xs"
+          <Button size="sm" className="shrink-0 bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-600/20 h-8 text-xs font-medium"
             onClick={() => { setSelectedPatientId('P004'); setCurrentPage('patient-detail') }}>
             {isAr ? 'عرض التفاصيل' : 'View Details'}
           </Button>
@@ -254,7 +264,7 @@ export function DashboardPage() {
                   <div className="flex items-start justify-between">
                     <div className="space-y-2">
                       <p className="text-xs text-muted-foreground font-medium">{isAr ? kpi.labelAr : kpi.label}</p>
-                      <p className="text-2xl font-bold tracking-tight">{kpi.value}</p>
+                      <p className="text-3xl font-extrabold tracking-tight">{kpi.value}</p>
                       <div className="flex items-center gap-1">
                         {kpi.up ? (
                           <ArrowUpRight className="w-3 h-3 text-emerald-500" />
@@ -266,8 +276,8 @@ export function DashboardPage() {
                         </span>
                       </div>
                     </div>
-                    <div className={`w-10 h-10 rounded-xl ${kpi.bg} flex items-center justify-center`}>
-                      <Icon className={`w-5 h-5 ${kpi.color}`} />
+                    <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center shadow-sm`}>
+                      <Icon className={`w-6 h-6 ${kpi.color}`} />
                     </div>
                   </div>
                 </CardContent>
@@ -306,6 +316,42 @@ export function DashboardPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Weekly Patient Visits Bar Chart */}
+      <Card className="medical-card">
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-sm font-semibold">{isAr ? 'زيارات المرضى الأسبوعية' : 'Weekly Patient Visits'}</CardTitle>
+              <CardDescription className="text-xs mt-0.5">{isAr ? 'المواعيد اليومية مقابل الطوارئ' : 'Scheduled vs Emergency visits'}</CardDescription>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-[#038387]" />
+                <span className="text-[10px] text-muted-foreground">{isAr ? 'مواعيد' : 'Scheduled'}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" />
+                <span className="text-[10px] text-muted-foreground">{isAr ? 'طوارئ' : 'Emergency'}</span>
+              </div>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-2">
+          <div className="h-[140px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={weeklyVisitsDataEn} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted/30" vertical={false} />
+                <XAxis dataKey="day" tick={{ fontSize: 10 }} className="text-muted-foreground" />
+                <YAxis tick={{ fontSize: 10 }} className="text-muted-foreground" />
+                <Tooltip content={<RevenueTooltip />} />
+                <Bar dataKey="patients" fill="#038387" radius={[4, 4, 0, 0]} name={isAr ? 'مواعيد' : 'Scheduled'} />
+                <Bar dataKey="emergency" fill="#f43f5e" radius={[4, 4, 0, 0]} name={isAr ? 'طوارئ' : 'Emergency'} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </CardContent>
       </Card>

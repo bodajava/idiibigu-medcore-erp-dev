@@ -73,7 +73,7 @@ export function HRPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isAr ? 'إدارة الموارد البشرية' : 'Human Resources'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'إدارة الموارد البشرية' : 'Human Resources'}</h1>
           <p className="text-muted-foreground text-sm mt-1">
             {isAr ? 'إدارة الموظفين والأقسام والرواتب' : 'Employee management, departments, and payroll'}
           </p>
@@ -100,7 +100,7 @@ export function HRPage() {
                   <div className="flex items-start justify-between">
                     <div className="space-y-1.5">
                       <p className="text-xs text-muted-foreground font-medium">{kpi.label}</p>
-                      <p className="text-2xl font-bold tracking-tight">{kpi.value}</p>
+                      <p className="text-3xl font-extrabold tracking-tight">{kpi.value}</p>
                       {kpi.change && (
                         <div className="flex items-center gap-1">
                           {kpi.up ? (
@@ -114,7 +114,7 @@ export function HRPage() {
                         </div>
                       )}
                     </div>
-                    <div className={`w-10 h-10 rounded-xl ${kpi.bg} flex items-center justify-center`}>
+                    <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center`}>
                       <Icon className={`w-5 h-5 ${kpi.color}`} />
                     </div>
                   </div>

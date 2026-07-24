@@ -114,7 +114,7 @@ export function NotificationsPage() {
                 animate={{ opacity: 1, x: 0 }}
                 className={`flex items-start gap-3 px-4 py-3 hover:bg-muted/30 transition-colors ${!notif.read ? 'bg-[#038387]/[0.03]' : ''}`}
               >
-                <div className={`w-9 h-9 rounded-lg ${typeInfo.bg} flex items-center justify-center shrink-0 mt-0.5`}>
+                <div className={`w-11 h-11 rounded-xl ${typeInfo.bg} flex items-center justify-center shrink-0 mt-0.5`}>
                   <Icon className={`w-4 h-4 ${typeInfo.color}`} />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -165,11 +165,11 @@ export function NotificationsPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#038387]/10 flex items-center justify-center">
-            <Bell className="w-5 h-5 text-[#038387]" />
+          <div className="w-12 h-12 rounded-2xl bg-[#038387]/10 flex items-center justify-center shadow-sm">
+            <Bell className="w-6 h-6 text-[#038387]" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{isAr ? 'مركز الإشعارات' : 'Notification Center'}</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'مركز الإشعارات' : 'Notification Center'}</h1>
             <p className="text-muted-foreground text-sm mt-0.5">
               {isAr ? 'جميع التنبيهات والتحديثات' : 'All alerts and updates in one place'}
             </p>

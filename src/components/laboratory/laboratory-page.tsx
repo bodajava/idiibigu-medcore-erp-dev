@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   FlaskConical, Clock, AlertTriangle, CheckCircle2, Plus,
   Search, Filter, ChevronRight, ArrowUpDown, TrendingUp,
-  Download, Eye, CheckCheck, Send, Timer
+  Download, Eye, CheckCheck, Send, Timer, Printer, FileDown
 } from 'lucide-react'
 import { mockLabTests, dashboardKPIs } from '@/lib/mock-data'
 import { exportToCSV } from '@/lib/csv-export'
@@ -185,10 +185,10 @@ export function LaboratoryPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="text-xs text-muted-foreground">{kpi.label}</p>
-                      <p className="text-2xl font-bold mt-1">{kpi.value}</p>
+                      <p className="text-3xl font-extrabold mt-1">{kpi.value}</p>
                     </div>
-                    <div className={`w-9 h-9 rounded-lg ${kpi.bg} flex items-center justify-center`}>
-                      <Icon className={`w-4 h-4 ${kpi.color}`} />
+                    <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center shadow-sm`}>
+                      <Icon className={`w-6 h-6 ${kpi.color}`} />
                     </div>
                   </div>
                 </CardContent>
@@ -321,7 +321,7 @@ export function LaboratoryPage() {
                         {test.results.map((r, ri) => (
                           <tr key={ri} className={r.flag ? 'bg-amber-50 dark:bg-amber-950/20' : ''}>
                             <td className="py-1.5 pr-2 font-medium">{r.parameter}</td>
-                            <td className="text-center py-1.5">
+                            <td className="text-center py-1.5 font-mono tabular-nums">
                               <span className={r.flag === 'high' ? 'text-rose-600 font-bold' : r.flag === 'low' ? 'text-blue-600 font-bold' : ''}>
                                 {r.value}
                               </span>
@@ -349,10 +349,22 @@ export function LaboratoryPage() {
                     </Button>
                   )}
                   {test.status === 'approved' && (
-                    <Button variant="ghost" size="sm" className="h-7 text-xs text-[#038387] hover:text-[#038387]">
-                      <Send className="w-3 h-3 mr-1" />
-                      {isAr ? '\u0625\u0631\u0633\u0627\u0644 \u0644\u0644\u0637\u0628\u064a\u0628' : 'Send to Doctor'}
-                    </Button>
+                    <>
+                      <Button variant="ghost" size="sm" className="h-7 text-xs text-[#038387] hover:text-[#038387]">
+                        <Send className="w-3 h-3 mr-1" />
+                        {isAr ? '\u0625\u0631\u0633\u0627\u0644 \u0644\u0644\u0637\u0628\u064a\u0628' : 'Send to Doctor'}
+                      </Button>
+                      <div className="ms-auto flex items-center gap-1">
+                        <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-foreground">
+                          <Printer className="w-3 h-3 mr-1" />
+                          {isAr ? '\u0637\u0628\u0627\u0639\u0629' : 'Print'}
+                        </Button>
+                        <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-foreground">
+                          <FileDown className="w-3 h-3 mr-1" />
+                          PDF
+                        </Button>
+                      </div>
+                    </>
                   )}
                 </div>
               </CardContent>

@@ -14,7 +14,7 @@ import {
   Video, VideoOff, Mic, MicOff, Monitor, Phone, PhoneOff, Send,
   MessageSquare, FileText, Heart, Thermometer, Activity, Users,
   Clock, HeartPulse, Radio, MoreVertical, Star, PlayCircle,
-  Stethoscope, AlertCircle, CheckCircle2
+  Stethoscope, AlertCircle, CheckCircle2, Wifi, WifiOff, Signal
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 
@@ -155,7 +155,7 @@ export function TelemedicinePage() {
                       <Icon className={`w-5 h-5 ${stat.color}`} />
                     </div>
                     <div>
-                      <p className="text-2xl font-bold">{stat.value}</p>
+                      <p className="text-3xl font-extrabold">{stat.value}</p>
                       <p className="text-xs text-muted-foreground">{stat.label}</p>
                     </div>
                   </div>
@@ -176,8 +176,10 @@ export function TelemedicinePage() {
               <div className="relative bg-gray-900 rounded-t-xl aspect-video flex items-center justify-center">
                 {!isCallActive ? (
                   <div className="text-center space-y-4">
-                    <div className="w-20 h-20 rounded-full bg-[#038387]/20 flex items-center justify-center mx-auto">
-                      <Video className="w-10 h-10 text-[#038387]" />
+                    <div className="relative">
+                      <div className="w-20 h-20 rounded-full bg-[#038387]/20 flex items-center justify-center mx-auto pulse-ring">
+                        <Video className="w-10 h-10 text-[#038387]" />
+                      </div>
                     </div>
                     <div>
                       <p className="text-white/80 text-lg font-medium">{isAr ? 'جاهز لبدء الاستشارة' : 'Ready to Start'}</p>
@@ -224,6 +226,12 @@ export function TelemedicinePage() {
                         <span className="text-white text-xs font-medium">REC</span>
                       </div>
                     )}
+
+                    {/* Connection quality indicator */}
+                    <div className="absolute bottom-20 left-4 bg-black/60 backdrop-blur-md rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
+                      <Signal className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="text-white/70 text-[10px] font-medium">{isAr ? 'جودة ممتازة' : 'Excellent'}</span>
+                    </div>
 
                     {/* Call controls */}
                     <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-6">
@@ -329,7 +337,12 @@ export function TelemedicinePage() {
                 <ScrollArea className="flex-1 p-4">
                   <div className="space-y-3">
                     {chatMessages.map((msg) => (
-                      <div key={msg.id} className={`flex ${msg.sender === 'doctor' ? 'justify-end' : 'justify-start'}`}>
+                      <div key={msg.id} className={`flex ${msg.sender === 'doctor' ? 'justify-end' : 'justify-start'} gap-2`}>
+                        {msg.sender === 'patient' && (
+                          <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center shrink-0 mt-1">
+                            <span className="text-[9px] font-bold text-muted-foreground">SJ</span>
+                          </div>
+                        )}
                         <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
                           msg.sender === 'doctor'
                             ? 'bg-[#038387] text-white rounded-br-md'
@@ -338,6 +351,11 @@ export function TelemedicinePage() {
                           <p>{msg.message}</p>
                           <p className={`text-[10px] mt-1 ${msg.sender === 'doctor' ? 'text-white/60' : 'text-muted-foreground'}`}>{msg.time}</p>
                         </div>
+                        {msg.sender === 'doctor' && (
+                          <div className="w-6 h-6 rounded-full bg-[#038387] flex items-center justify-center shrink-0 mt-1">
+                            <span className="text-[9px] font-bold text-white">EC</span>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -347,7 +365,7 @@ export function TelemedicinePage() {
                 <div className="px-3 py-2 border-t border-border/50">
                   <div className="flex flex-wrap gap-1.5 mb-2">
                     {quickMessages.map((msg) => (
-                      <Badge key={msg.label} variant="outline" className="text-[10px] cursor-pointer hover:bg-[#038387]/10 hover:border-[#038387]/30 transition-colors py-1 px-2">
+                      <Badge key={msg.label} variant="outline" className="text-[10px] cursor-pointer hover:bg-[#038387] hover:text-white hover:border-[#038387] transition-all duration-200 py-1.5 px-3 rounded-full">
                         {isAr ? msg.labelAr : msg.label}
                       </Badge>
                     ))}

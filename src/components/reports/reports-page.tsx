@@ -128,7 +128,7 @@ export function ReportsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isAr ? 'مركز التقارير' : 'Reports Center'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'مركز التقارير' : 'Reports Center'}</h1>
           <p className="text-sm text-muted-foreground">{isAr ? 'تحليلات شاملة وتقارير بيانات متقدمة' : 'Comprehensive analytics & advanced data reporting'}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -165,7 +165,7 @@ export function ReportsPage() {
               <Card className="medical-card kpi-card">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <div className={`w-10 h-10 rounded-xl ${kpi.bg} flex items-center justify-center`}>
+                    <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center`}>
                       <Icon className={`w-5 h-5 ${kpi.color}`} />
                     </div>
                     <div className={`flex items-center gap-0.5 text-xs font-medium ${kpi.up ? 'text-emerald-600' : 'text-rose-600'}`}>
@@ -346,7 +346,7 @@ export function ReportsPage() {
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between mb-3">
                       <div className="w-11 h-11 rounded-xl bg-[#038387]/10 flex items-center justify-center group-hover:bg-[#038387]/20 transition-colors">
-                        <Icon className="w-5 h-5 text-[#038387]" />
+                        <Icon className="w-6 h-6 text-[#038387]" />
                       </div>
                       <Badge variant="secondary" className="text-xs">{cat.count}</Badge>
                     </div>

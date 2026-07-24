@@ -23,7 +23,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import {
-  Search, Users, UserCheck, UserX, Heart, Phone, Calendar,
+  Search, Users, UserCheck, UserX, AlertTriangle, Phone, Calendar,
   ChevronLeft, ChevronRight, Download, Filter, Plus, UserCircle,
   ArrowUpDown, ArrowUp, ArrowDown,
 } from 'lucide-react'
@@ -160,7 +160,7 @@ export function PatientsPage() {
     {
       label: isAr ? 'حرج' : 'Critical',
       value: criticalCount,
-      icon: Heart,
+      icon: AlertTriangle,
       color: 'text-rose-600',
       bg: 'bg-rose-500/10',
     },
@@ -268,14 +268,14 @@ export function PatientsPage() {
                       <p className="text-xs text-muted-foreground font-medium">
                         {kpi.label}
                       </p>
-                      <p className="text-2xl font-bold tracking-tight mt-1">
+                      <p className="text-3xl font-extrabold tracking-tight mt-1">
                         {kpi.value}
                       </p>
                     </div>
                     <div
-                      className={`w-10 h-10 rounded-xl ${kpi.bg} flex items-center justify-center`}
+                      className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center shadow-sm`}
                     >
-                      <Icon className={`w-5 h-5 ${kpi.color}`} />
+                      <Icon className={`w-6 h-6 ${kpi.color}`} />
                     </div>
                   </div>
                 </CardContent>

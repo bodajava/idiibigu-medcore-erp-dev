@@ -118,7 +118,7 @@ export function NursingPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isAr ? 'محطة التمريض' : 'Nursing Station'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'محطة التمريض' : 'Nursing Station'}</h1>
           <p className="text-muted-foreground text-sm mt-1">
             {isAr ? 'إدارة المرضى والمهام التمريضية' : 'Patient care management and task coordination'}
           </p>
@@ -145,10 +145,10 @@ export function NursingPage() {
                   <div className="flex items-start justify-between">
                     <div className="space-y-1.5">
                       <p className="text-xs text-muted-foreground font-medium">{kpi.label}</p>
-                      <p className="text-2xl font-bold tracking-tight">{kpi.value}</p>
+                      <p className="text-3xl font-extrabold tracking-tight">{kpi.value}</p>
                       <p className="text-[10px] text-muted-foreground">{kpi.sub}</p>
                     </div>
-                    <div className={`w-10 h-10 rounded-xl ${kpi.bg} flex items-center justify-center`}>
+                    <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center`}>
                       <Icon className={`w-5 h-5 ${kpi.color}`} />
                     </div>
                   </div>
@@ -205,7 +205,7 @@ export function NursingPage() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Pill className="w-4 h-4 text-[#038387]" />
+                <Pill className="w-5 h-5 text-[#038387]" />
                 <CardTitle className="text-base font-semibold">{isAr ? 'جدول الأدوية' : 'Medication Schedule'}</CardTitle>
               </div>
               <Badge variant="secondary" className="text-xs">{medicationSchedule.length} {isAr ? 'جرعات' : 'doses'}</Badge>
@@ -249,7 +249,7 @@ export function NursingPage() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Thermometer className="w-4 h-4 text-[#038387]" />
+                <Thermometer className="w-5 h-5 text-[#038387]" />
                 <CardTitle className="text-base font-semibold">{isAr ? 'متابعة العلامات الحيوية' : 'Vitals Tracking'}</CardTitle>
               </div>
               <Badge variant="secondary" className="text-xs">{vitalsData.length} {isAr ? 'مرضى' : 'patients'}</Badge>
@@ -307,7 +307,7 @@ export function NursingPage() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <ClipboardList className="w-4 h-4 text-[#038387]" />
+              <ClipboardList className="w-5 h-5 text-[#038387]" />
               <CardTitle className="text-base font-semibold">{isAr ? 'مهام رعاية المرضى' : 'Patient Care Tasks'}</CardTitle>
             </div>
             <Badge variant="secondary" className="text-xs">{careTasks.length} {isAr ? 'مهام' : 'tasks'}</Badge>

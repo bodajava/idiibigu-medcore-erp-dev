@@ -114,7 +114,7 @@ export function BillingPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isAr ? 'الفواتير والمدفوعات' : 'Billing & Invoicing'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'الفواتير والمدفوعات' : 'Billing & Invoicing'}</h1>
           <p className="text-muted-foreground text-sm mt-1">{isAr ? 'إدارة الفواتير والتحصيلات' : 'Manage invoices, payments, and collections'}</p>
         </div>
         <div className="flex gap-2">
@@ -152,7 +152,7 @@ export function BillingPage() {
                       <p className="text-xs text-muted-foreground">{kpi.label}</p>
                       <p className="text-xl font-bold mt-1">{kpi.value}</p>
                     </div>
-                    <div className={`w-9 h-9 rounded-lg ${kpi.bg} flex items-center justify-center`}>
+                    <div className={`w-11 h-11 rounded-xl ${kpi.bg} flex items-center justify-center`}>
                       <Icon className={`w-4 h-4 ${kpi.color}`} />
                     </div>
                   </div>
@@ -167,8 +167,8 @@ export function BillingPage() {
       <Card className="bg-gradient-to-r from-[#038387]/5 to-transparent border-[#038387]/20">
         <CardContent className="p-4">
           <div className="flex items-center gap-3 mb-3">
-            <div className="w-9 h-9 rounded-lg bg-[#038387]/10 flex items-center justify-center">
-              <Percent className="w-4 h-4 text-[#038387]" />
+            <div className="w-11 h-11 rounded-xl bg-[#038387]/10 flex items-center justify-center shadow-sm">
+              <Percent className="w-5 h-5 text-[#038387]" />
             </div>
             <div>
               <p className="text-sm font-semibold">{isAr ? 'ملخص التحصيلات' : 'Collection Summary'}</p>
@@ -238,7 +238,7 @@ export function BillingPage() {
                         inv.paymentMethod === 'insurance' ? 'bg-[#038387]/10' : 'bg-amber-500/10'
                       }`}>
                         {inv.paymentMethod === 'insurance' ? (
-                          <Shield className="w-5 h-5 text-[#038387]" />
+                          <Shield className="w-6 h-6 text-[#038387]" />
                         ) : (
                           <DollarSign className="w-5 h-5 text-amber-600" />
                         )}

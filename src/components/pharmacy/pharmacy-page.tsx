@@ -97,7 +97,7 @@ export function PharmacyPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isAr ? 'الصيدلية' : 'Pharmacy'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'الصيدلية' : 'Pharmacy'}</h1>
           <p className="text-muted-foreground text-sm mt-1">{isAr ? 'إدارة المخزون والأدوية' : 'Drug inventory & dispensing management'}</p>
         </div>
         <div className="flex gap-2">
@@ -138,9 +138,9 @@ export function PharmacyPage() {
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="text-xs text-muted-foreground">{kpi.label}</p>
-                      <p className="text-2xl font-bold mt-1">{kpi.value}</p>
+                      <p className="text-3xl font-extrabold mt-1">{kpi.value}</p>
                     </div>
-                    <div className={`w-9 h-9 rounded-lg ${kpi.bg} flex items-center justify-center`}>
+                    <div className={`w-11 h-11 rounded-xl ${kpi.bg} flex items-center justify-center`}>
                       <Icon className={`w-4 h-4 ${kpi.color}`} />
                     </div>
                   </div>
@@ -241,7 +241,7 @@ export function PharmacyPage() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
-                    <BarChart3 className="w-4 h-4 text-[#038387]" />
+                    <BarChart3 className="w-5 h-5 text-[#038387]" />
                   </div>
                   <div>
                     <CardTitle className="text-sm">{isAr ? 'الأكثر مبيعاً' : 'Top Selling Medicines'}</CardTitle>

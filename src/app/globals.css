@@ -1129,3 +1129,196 @@ html {
     color: black !important;
   }
 }
+
+/* ========================================
+   ENHANCED KPI CARD EFFECTS
+   ======================================== */
+.kpi-card {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-primary), oklch(0.7 0.12 180));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.kpi-card:hover::before {
+  transform: scaleX(1);
+}
+.dark .kpi-card::before {
+  background: linear-gradient(90deg, oklch(0.7 0.12 180), oklch(0.6 0.15 200));
+}
+
+/* ========================================
+   SKELETON SHIMMER ROWS
+   ======================================== */
+.skeleton-row {
+  position: relative;
+  overflow: hidden;
+}
+.skeleton-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(0.97 0 0 / 0.7) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+.dark .skeleton-row::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(0.25 0 0 / 0.7) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+}
+
+/* ========================================
+   ENHANCED MEDICAL TABLE
+   ======================================== */
+.table-medical-enhanced {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table-medical-enhanced thead th {
+  background: linear-gradient(
+    135deg,
+    oklch(0.985 0.002 180 / 0.5),
+    oklch(0.98 0 0 / 0.5)
+  );
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  color: oklch(0.45 0.02 200);
+  border-bottom: 2px solid oklch(0.495 0.09 195 / 0.15);
+}
+.dark .table-medical-enhanced thead th {
+  background: linear-gradient(
+    135deg,
+    oklch(0.2 0.015 200 / 0.5),
+    oklch(0.18 0 0 / 0.5)
+  );
+  color: oklch(0.7 0.05 180);
+  border-bottom-color: oklch(0.495 0.09 195 / 0.2);
+}
+.table-medical-enhanced tbody tr {
+  transition: all 0.15s ease;
+}
+.table-medical-enhanced tbody tr:hover {
+  background: oklch(0.495 0.09 195 / 0.04);
+}
+.dark .table-medical-enhanced tbody tr:hover {
+  background: oklch(0.495 0.09 195 / 0.08);
+}
+.table-medical-enhanced tbody tr:nth-child(even) {
+  background: oklch(0.985 0 0 / 0.3);
+}
+.dark .table-medical-enhanced tbody tr:nth-child(even) {
+  background: oklch(0.2 0 0 / 0.3);
+}
+
+/* ========================================
+   STATUS BADGE ANIMATIONS
+   ======================================== */
+@keyframes badge-pulse-border {
+  0%, 100% { box-shadow: 0 0 0 0 oklch(0.65 0.2 25 / 0.3); }
+  50% { box-shadow: 0 0 0 3px oklch(0.65 0.2 25 / 0); }
+}
+.badge-critical {
+  animation: badge-pulse-border 2s ease-in-out infinite;
+  font-weight: 600;
+}
+
+/* ========================================
+   TOOLTIP ENHANCEMENT
+   ======================================== */
+.tooltip-enhanced {
+  animation: tooltip-enter 0.15s ease-out;
+  backdrop-filter: blur(12px);
+  box-shadow: 
+    0 4px 6px -1px oklch(0 0 0 / 0.1),
+    0 2px 4px -2px oklch(0 0 0 / 0.1),
+    0 0 0 1px oklch(0.495 0.09 195 / 0.1);
+}
+@keyframes tooltip-enter {
+  from { opacity: 0; transform: translateY(4px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ========================================
+   GRADIENT TEXT ENHANCED
+   ======================================== */
+.text-gradient-brand {
+  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.55 0.12 200));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ========================================
+   BUTTON HOVER GLOW
+   ======================================== */
+.btn-hover-glow {
+  transition: all 0.3s ease;
+}
+.btn-hover-glow:hover {
+  box-shadow: 
+    0 0 15px oklch(0.495 0.09 195 / 0.25),
+    0 4px 12px oklch(0.495 0.09 195 / 0.15);
+  transform: translateY(-1px);
+}
+
+/* ========================================
+   CARD PREMIUM SHADOW
+   ======================================== */
+.card-premium-shadow {
+  box-shadow: 
+    0 1px 3px oklch(0 0 0 / 0.06),
+    0 1px 2px oklch(0 0 0 / 0.04);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.card-premium-shadow:hover {
+  box-shadow: 
+    0 10px 25px -5px oklch(0 0 0 / 0.08),
+    0 8px 10px -6px oklch(0 0 0 / 0.04),
+    0 0 0 1px oklch(0.495 0.09 195 / 0.08);
+}
+
+/* ========================================
+   SMOOTH SCROLL EVERYWHERE
+   ======================================== */
+* {
+  scroll-behavior: smooth;
+}
+
+/* ========================================
+   PAGE TRANSITION ENHANCED
+   ======================================== */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.page-enter {
+  animation: page-enter 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
