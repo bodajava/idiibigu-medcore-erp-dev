@@ -1322,3 +1322,248 @@ html {
 .page-enter {
   animation: page-enter 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
+
+/* ========================================
+   BORDER LEFT COLORS (Notification Types)
+   ======================================== */
+.border-l-3 {
+  border-left-width: 3px;
+}
+.border-l-4 {
+  border-left-width: 4px;
+}
+
+/* ========================================
+   BADGE PULSE BORDER (Critical)
+   ======================================== */
+@keyframes badge-pulse-border {
+  0%, 100% { border-color: oklch(0.65 0.25 25 / 0.6); }
+  50% { border-color: oklch(0.65 0.25 25 / 1); }
+}
+.badge-pulse-border {
+  animation: badge-pulse-border 2s ease-in-out infinite;
+}
+
+/* ========================================
+   KANBAN COLUMN
+   ======================================== */
+.kanban-column {
+  background: oklch(0.985 0 0);
+  border: 1px solid oklch(0.92 0.004 286);
+  border-radius: 12px;
+  min-height: 200px;
+}
+.dark .kanban-column {
+  background: oklch(0.17 0.005 286);
+  border-color: oklch(0.25 0.005 286);
+}
+
+/* ========================================
+   BED CELL GRID
+   ======================================== */
+.bed-cell {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 8px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.bed-cell:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px oklch(0 0 0 / 0.1);
+}
+.bed-cell-available {
+  background: oklch(0.95 0.02 160);
+  border-color: oklch(0.72 0.14 160);
+}
+.bed-cell-occupied {
+  background: oklch(0.97 0.02 85);
+  border-color: oklch(0.78 0.15 75);
+}
+.bed-cell-maintenance {
+  background: oklch(0.96 0.02 25);
+  border-color: oklch(0.65 0.22 25);
+}
+.bed-cell-cleaning {
+  background: oklch(0.96 0.01 250);
+  border-color: oklch(0.65 0.18 250);
+}
+
+/* ========================================
+   FUNNEL BAR (CRM Engagement)
+   ======================================== */
+.funnel-bar {
+  height: 36px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: white;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+.funnel-bar:hover {
+  filter: brightness(1.1);
+  transform: scaleX(1.02);
+}
+
+/* ========================================
+   HEAT MAP CELL
+   ======================================== */
+.heat-cell {
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+.heat-low { background: oklch(0.95 0.04 160); color: oklch(0.35 0.08 160); }
+.heat-medium { background: oklch(0.95 0.04 85); color: oklch(0.45 0.15 60); }
+.heat-high { background: oklch(0.95 0.04 50); color: oklch(0.45 0.2 40); }
+.heat-critical { background: oklch(0.93 0.06 25); color: oklch(0.35 0.22 25); }
+
+/* ========================================
+   PIPELINE CARD (CRM)
+   ======================================== */
+.pipeline-card {
+  border: 1px solid oklch(0.92 0.004 286);
+  border-radius: 10px;
+  padding: 12px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.pipeline-card:hover {
+  border-color: oklch(0.495 0.09 195 / 0.3);
+  box-shadow: 0 2px 8px oklch(0.495 0.09 195 / 0.08);
+  transform: translateY(-1px);
+}
+
+/* ========================================
+   CASH FLOW BAR (Accounting)
+   ======================================== */
+.cashflow-positive {
+  background: linear-gradient(135deg, oklch(0.72 0.14 160), oklch(0.65 0.12 162));
+}
+.cashflow-negative {
+  background: linear-gradient(135deg, oklch(0.65 0.22 25), oklch(0.6 0.2 27));
+}
+.cashflow-summary {
+  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.45 0.1 200));
+  color: white;
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+
+/* ========================================
+   SHIFT TIMELINE (Nursing)
+   ======================================== */
+.shift-timeline {
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  display: flex;
+}
+.shift-timeline > div {
+  height: 100%;
+  transition: all 0.3s ease;
+}
+
+/* ========================================
+   MAR CELL (Medication Admin Record)
+   ======================================== */
+.mar-status-given {
+  color: oklch(0.65 0.2 145);
+  font-weight: 700;
+}
+.mar-status-pending {
+  color: oklch(0.7 0.15 85);
+  font-weight: 600;
+}
+.mar-status-missed {
+  color: oklch(0.6 0.22 25);
+  font-weight: 700;
+}
+.mar-status-scheduled {
+  color: oklch(0.55 0.15 250);
+  font-weight: 600;
+}
+
+/* ========================================
+   RECRUITMENT FUNNEL (HR)
+   ======================================== */
+.funnel-stage {
+  position: relative;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+.funnel-stage:hover {
+  transform: scale(1.03);
+}
+.funnel-stage::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 3px;
+  background: oklch(0.495 0.09 195);
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+.funnel-stage:hover::after {
+  width: 60%;
+}
+
+/* ========================================
+   AGING BAR (Accounting)
+   ======================================== */
+.aging-bar {
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+}
+.aging-bar > div {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ========================================
+   CONNECTION STATUS DOT
+   ======================================== */
+@keyframes connection-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 oklch(0.7 0.18 145 / 0.4); }
+  50% { box-shadow: 0 0 0 4px oklch(0.7 0.18 145 / 0); }
+}
+.connection-dot-online {
+  animation: connection-pulse 2s ease-in-out infinite;
+}
+
+/* ========================================
+   ENHANCED SCROLLBAR FOR DARK MODE
+   ======================================== */
+.dark ::-webkit-scrollbar-track {
+  background: oklch(0.17 0 0);
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: oklch(0.3 0 0);
+  border-radius: 4px;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: oklch(0.4 0 0);
+}
+
+/* ========================================
+   PRINT STYLES
+   ======================================== */
+@media print {
+  .no-print { display: none !important; }
+  body { background: white !important; color: black !important; }
+  .dark body { background: white !important; color: black !important; }
+}
