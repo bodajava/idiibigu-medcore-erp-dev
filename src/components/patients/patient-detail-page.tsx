@@ -11,7 +11,7 @@ import {
   ArrowLeft, ArrowRight, Phone, Mail, MapPin, Calendar, Droplets,
   Heart, AlertTriangle, FileText, Pill, TestTubes, Clock, Stethoscope,
   Activity, CreditCard, UserCircle, Shield, AlertCircle, CheckCircle2,
-  Timer, CircleDot,
+  Timer, CircleDot, Thermometer, Radio, TrendingUp, TrendingDown,
 } from 'lucide-react'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -19,12 +19,12 @@ import {
 import { motion } from 'framer-motion'
 
 const vitalsData = [
-  { date: 'Jan 1', systolic: 128, diastolic: 82, heartRate: 76, weight: 72 },
-  { date: 'Jan 5', systolic: 132, diastolic: 85, heartRate: 78, weight: 71.5 },
-  { date: 'Jan 8', systolic: 125, diastolic: 80, heartRate: 74, weight: 71.8 },
-  { date: 'Jan 10', systolic: 130, diastolic: 84, heartRate: 80, weight: 72.2 },
-  { date: 'Jan 12', systolic: 122, diastolic: 78, heartRate: 72, weight: 71 },
-  { date: 'Jan 15', systolic: 118, diastolic: 76, heartRate: 70, weight: 70.5 },
+  { date: 'Jan 1', systolic: 128, diastolic: 82, heartRate: 76, weight: 72, spo2: 97, temp: 36.5 },
+  { date: 'Jan 5', systolic: 132, diastolic: 85, heartRate: 78, weight: 71.5, spo2: 98, temp: 36.7 },
+  { date: 'Jan 8', systolic: 125, diastolic: 80, heartRate: 74, weight: 71.8, spo2: 97, temp: 36.6 },
+  { date: 'Jan 10', systolic: 130, diastolic: 84, heartRate: 80, weight: 72.2, spo2: 98, temp: 36.8 },
+  { date: 'Jan 12', systolic: 122, diastolic: 78, heartRate: 72, weight: 71, spo2: 99, temp: 36.5 },
+  { date: 'Jan 15', systolic: 118, diastolic: 76, heartRate: 70, weight: 70.5, spo2: 98, temp: 36.7 },
 ]
 
 export function PatientDetailPage() {
@@ -347,6 +347,39 @@ export function PatientDetailPage() {
 
         {/* Vitals Tab */}
         <TabsContent value="vitals">
+          {/* Current Vitals KPI Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
+            {[
+              { label: isAr ? 'معدل النبض' : 'Heart Rate', value: '70 bpm', status: isAr ? 'طبيعي' : 'Normal', icon: Heart, color: 'text-rose-500', bg: 'bg-rose-500/10', trend: 'down' as const },
+              { label: isAr ? 'ضغط الدم' : 'Blood Pressure', value: '118/76', status: isAr ? 'طبيعي' : 'Normal', icon: Activity, color: 'text-[#038387]', bg: 'bg-[#038387]/10', trend: 'down' as const },
+              { label: isAr ? 'تشبع الأكسجين' : 'SpO2', value: '98%', status: isAr ? 'طبيعي' : 'Normal', icon: Radio, color: 'text-emerald-500', bg: 'bg-emerald-500/10', trend: 'up' as const },
+              { label: isAr ? 'درجة الحرارة' : 'Temperature', value: '36.7°C', status: isAr ? 'طبيعي' : 'Normal', icon: Thermometer, color: 'text-amber-500', bg: 'bg-amber-500/10', trend: 'down' as const },
+              { label: isAr ? 'الوزن' : 'Weight', value: '70.5 kg', status: '↓ 1.5 kg', icon: TrendingDown, color: 'text-violet-500', bg: 'bg-violet-500/10', trend: 'down' as const },
+            ].map((v, i) => {
+              const Icon = v.icon
+              return (
+                <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+                  <Card className="medical-card">
+                    <CardContent className="p-3">
+                      <div className="flex items-center gap-2 mb-1.5">
+                        <div className={`w-7 h-7 rounded-lg ${v.bg} flex items-center justify-center`}>
+                          <Icon className={`w-3.5 h-3.5 ${v.color}`} />
+                        </div>
+                        <span className="text-[10px] text-muted-foreground">{v.label}</span>
+                      </div>
+                      <p className={`text-lg font-bold ${v.color}`}>{v.value}</p>
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <p className="text-[10px] text-emerald-600">{v.status}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              )
+            })}
+          </div>
+
+          {/* Vitals Chart */}
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base font-semibold">
@@ -374,26 +407,9 @@ export function PatientDetailPage() {
                     <Line type="monotone" dataKey="systolic" stroke="#038387" strokeWidth={2} dot={{ fill: '#038387', r: 4 }} name="Systolic" />
                     <Line type="monotone" dataKey="diastolic" stroke="#0a5e61" strokeWidth={2} dot={{ fill: '#0a5e61', r: 4 }} name="Diastolic" />
                     <Line type="monotone" dataKey="heartRate" stroke="#f97316" strokeWidth={2} dot={{ fill: '#f97316', r: 4 }} name="Heart Rate" />
+                    <Line type="monotone" dataKey="spo2" stroke="#22c55e" strokeWidth={2} dot={{ fill: '#22c55e', r: 3 }} name="SpO2" strokeDasharray="4 4" />
                   </LineChart>
                 </ResponsiveContainer>
-              </div>
-              {/* Latest vitals summary */}
-              <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t">
-                <div className="text-center">
-                  <p className="text-xs text-muted-foreground">{isAr ? 'ضغط الدم' : 'Blood Pressure'}</p>
-                  <p className="text-lg font-bold text-[#038387]">118/76</p>
-                  <p className="text-[10px] text-emerald-600">{isAr ? 'طبيعي' : 'Normal'}</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-xs text-muted-foreground">{isAr ? 'معدل النبض' : 'Heart Rate'}</p>
-                  <p className="text-lg font-bold text-orange-500">70 bpm</p>
-                  <p className="text-[10px] text-emerald-600">{isAr ? 'طبيعي' : 'Normal'}</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-xs text-muted-foreground">{isAr ? 'الوزن' : 'Weight'}</p>
-                  <p className="text-lg font-bold text-violet-600">70.5 kg</p>
-                  <p className="text-[10px] text-emerald-600">↓ 1.5 kg</p>
-                </div>
               </div>
             </CardContent>
           </Card>

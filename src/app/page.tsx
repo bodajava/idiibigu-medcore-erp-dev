@@ -24,6 +24,7 @@ import { ReportsPage } from '@/components/reports/reports-page'
 import { AIAssistantPage } from '@/components/ai-assistant/ai-assistant-page'
 import { SettingsPage } from '@/components/settings/settings-page'
 import { NotificationsPage } from '@/components/notifications/notifications-page'
+import { TelemedicinePage } from '@/components/telemedicine/telemedicine-page'
 import { PatientRegistrationDialog } from '@/components/dialogs/patient-registration-dialog'
 import { NewAppointmentDialog } from '@/components/dialogs/new-appointment-dialog'
 import { LabOrderDialog } from '@/components/dialogs/lab-order-dialog'
@@ -31,6 +32,7 @@ import { NewPrescriptionDialog } from '@/components/dialogs/new-prescription-dia
 import { NewInvoiceDialog } from '@/components/dialogs/new-invoice-dialog'
 import { PharmacyReorderDialog } from '@/components/dialogs/pharmacy-reorder-dialog'
 import { CommandPalette } from '@/components/layout/command-palette'
+import { PageBreadcrumb } from '@/components/layout/page-breadcrumb'
 import { motion, AnimatePresence } from 'framer-motion'
 
 const pageComponents: Record<string, React.ComponentType> = {
@@ -53,6 +55,7 @@ const pageComponents: Record<string, React.ComponentType> = {
   'ai-assistant': AIAssistantPage,
   'settings': SettingsPage,
   'notifications': NotificationsPage,
+  'telemedicine': TelemedicinePage,
 }
 
 const queryClient = new QueryClient({
@@ -97,6 +100,7 @@ export default function Home() {
               transition={{ duration: 0.2 }}
               className="flex-1 p-4 md:p-6"
             >
+              <PageBreadcrumb />
               <PageComponent />
             </motion.div>
           </AnimatePresence>

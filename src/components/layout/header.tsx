@@ -9,11 +9,11 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Bell, Search, Sun, Moon, Languages, User, LogOut, Settings, HelpCircle, Activity, Command } from 'lucide-react'
+import { Bell, Search, Sun, Moon, Languages, User, LogOut, Settings, HelpCircle, Activity, Command, Menu } from 'lucide-react'
 import { mockEmployees } from '@/lib/mock-data'
 
 export function AppHeader() {
-  const { language, setLanguage, setCurrentPage, openCommandPalette } = useAppStore()
+  const { language, setLanguage, setCurrentPage, openCommandPalette, toggleSidebar } = useAppStore()
   const { theme, setTheme } = useTheme()
   const currentUser = mockEmployees[1] // Dr. Emily Carter as logged in user
 
@@ -26,12 +26,16 @@ export function AppHeader() {
       <div className="flex items-center justify-between h-full px-4 md:px-6 gap-3">
         {/* Left side - Search */}
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          {/* Mobile menu hint */}
+          {/* Mobile hamburger toggle */}
+          <Button variant="ghost" size="icon" className="h-9 w-9 md:hidden shrink-0" onClick={toggleSidebar}>
+            <Menu className="w-5 h-5" />
+          </Button>
+          {/* Brand hint (desktop) */}
           <div className="hidden md:flex items-center gap-2 text-muted-foreground shrink-0">
             <Activity className="w-4 h-4 text-[#038387]" />
             <span className="text-xs font-medium">MedCore</span>
           </div>
-          <div className="relative w-full max-w-md">
+          <div className="relative w-full max-w-md lg:max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               readOnly
@@ -39,7 +43,7 @@ export function AppHeader() {
               placeholder={language === 'ar' ? 'بحث عن مرضى، أطباء، مواعيد...' : 'Search patients, doctors, appointments...'}
               className="pl-10 h-9 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-primary/30 text-sm cursor-pointer hover:bg-muted/70 transition-all duration-200 input-glow"
             />
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 md:flex text-muted-foreground">
+            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 lg:flex text-muted-foreground">
               <Command className="w-3 h-3" />K
             </kbd>
           </div>
@@ -68,11 +72,10 @@ export function AppHeader() {
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 relative"
+            className="h-9 w-9 notification-dot"
             onClick={() => setCurrentPage('notifications')}
           >
             <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#038387] rounded-full animate-pulse" />
           </Button>
 
           {/* Help */}

@@ -105,7 +105,7 @@ export function DashboardPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
             >
-              <Card className="medical-card kpi-card cursor-pointer hover:border-primary/20">
+              <Card className="medical-card kpi-card card-shine cursor-pointer hover:border-primary/20">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div className="space-y-2">
@@ -339,7 +339,7 @@ export function DashboardPage() {
       </div>
 
       {/* AI Insights Card */}
-      <Card className="medical-card-premium border-[#038387]/20 bg-gradient-to-br from-[#038387]/5 to-transparent">
+      <Card className="medical-card-premium border-[#038387]/20 bg-gradient-to-br from-[#038387]/5 to-transparent breathing-glow">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#038387]/10 flex items-center justify-center">

@@ -579,3 +579,255 @@
   background: oklch(0.6 0.1 195 / 0.3);
   color: oklch(0.93 0.005 180);
 }
+
+/* ========================================
+   ADVANCED CARD EFFECTS
+   ======================================== */
+.card-shine {
+  position: relative;
+  overflow: hidden;
+}
+.card-shine::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(
+    to bottom right,
+    oklch(1 0 0 / 0) 40%,
+    oklch(0.495 0.09 195 / 0.04) 50%,
+    oklch(1 0 0 / 0) 60%
+  );
+  transform: rotate(30deg) translateX(-100%);
+  transition: transform 0.6s ease;
+}
+.card-shine:hover::after {
+  transform: rotate(30deg) translateX(100%);
+}
+
+/* Pulse ring effect */
+.pulse-ring {
+  animation: pulse-ring 2s ease-in-out infinite;
+}
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 oklch(0.495 0.09 195 / 0.4); }
+  70% { box-shadow: 0 0 0 8px oklch(0.495 0.09 195 / 0); }
+  100% { box-shadow: 0 0 0 0 oklch(0.495 0.09 195 / 0); }
+}
+
+/* Breathing glow */
+.breathing-glow {
+  animation: breathing-glow 4s ease-in-out infinite;
+}
+@keyframes breathing-glow {
+  0%, 100% { box-shadow: 0 0 8px oklch(0.495 0.09 195 / 0.2); }
+  50% { box-shadow: 0 0 20px oklch(0.495 0.09 195 / 0.4); }
+}
+
+/* ========================================
+   STAT CARD ANIMATED BORDER
+   ======================================== */
+.stat-card-gradient {
+  position: relative;
+  overflow: hidden;
+}
+.stat-card-gradient::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, oklch(0.495 0.09 195), oklch(0.65 0.12 180), oklch(0.495 0.09 195));
+  background-size: 200% 100%;
+  animation: gradient-shift 3s ease infinite;
+}
+
+/* ========================================
+   TABLE ENHANCEMENTS
+   ======================================== */
+.table-medical thead th {
+  font-weight: 600;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: oklch(0.5 0.01 200);
+}
+.dark .table-medical thead th {
+  color: oklch(0.65 0.01 200);
+}
+
+/* ========================================
+   STATUS BADGES
+   ======================================== */
+.badge-pulse {
+  position: relative;
+}
+.badge-pulse::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  animation: medical-glow 2s ease-in-out infinite;
+}
+
+/* ========================================
+   NOTIFICATION DOT ANIMATIONS
+   ======================================== */
+.notification-dot {
+  position: relative;
+}
+.notification-dot::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 8px;
+  height: 8px;
+  background: oklch(0.577 0.245 27.325);
+  border-radius: 9999px;
+  border: 2px solid oklch(1 0 0);
+  animation: notification-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.dark .notification-dot::after {
+  border-color: oklch(0.18 0.015 200);
+}
+@keyframes notification-ping {
+  75%, 100% { transform: scale(2); opacity: 0; }
+}
+
+/* ========================================
+   MOBILE RESPONSIVE REFINEMENTS
+   ======================================== */
+@media (max-width: 640px) {
+  .medical-card-premium:hover {
+    transform: none;
+  }
+  .kpi-card:hover::after {
+    transform: scaleX(0);
+  }
+  .stat-card-gradient::before {
+    height: 2px;
+  }
+}
+
+/* ========================================
+   DARK MODE TABLE ROWS
+   ======================================== */
+.dark .table-row-hover:hover {
+  background: oklch(0.22 0.03 195 / 0.15);
+}
+
+/* ========================================
+   FOCUS VISIBLE RING
+   ======================================== */
+.focus-ring-teal:focus-visible {
+  outline: 2px solid oklch(0.495 0.09 195 / 0.5);
+  outline-offset: 2px;
+}
+
+/* ========================================
+   SMOOTH SCROLL
+   ======================================== */
+html {
+  scroll-behavior: smooth;
+}
+
+/* ========================================
+   NUMBER TABULAR FIGURES
+   ======================================== */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================================
+   GRADIENT TEXT ANIMATION
+   ======================================== */
+.text-gradient-animated {
+  background: linear-gradient(90deg, oklch(0.495 0.09 195), oklch(0.65 0.12 180), oklch(0.495 0.09 195));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gradient-shift 3s ease infinite;
+}
+
+/* ========================================
+   CHAT BUBBLE STYLES
+   ======================================== */
+.chat-bubble-doctor {
+  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.52 0.1 198));
+  color: white;
+  border-radius: 1rem 1rem 0.25rem 1rem;
+}
+[dir="rtl"] .chat-bubble-doctor {
+  border-radius: 1rem 1rem 1rem 0.25rem;
+}
+.chat-bubble-patient {
+  background: oklch(0.96 0.005 180);
+  color: oklch(0.195 0.01 200);
+  border-radius: 1rem 1rem 1rem 0.25rem;
+}
+[dir="rtl"] .chat-bubble-patient {
+  border-radius: 1rem 1rem 0.25rem 1rem;
+}
+.dark .chat-bubble-patient {
+  background: oklch(0.22 0.015 200);
+  color: oklch(0.93 0.005 180);
+}
+
+/* ========================================
+   VIDEO CALL OVERLAY
+   ======================================== */
+.video-overlay-dark {
+  background: linear-gradient(
+    to bottom,
+    oklch(0 0 0 / 0.6) 0%,
+    oklch(0 0 0 / 0) 30%,
+    oklch(0 0 0 / 0) 60%,
+    oklch(0 0 0 / 0.8) 100%
+  );
+}
+
+/* ========================================
+   TIMELINE STYLES
+   ======================================== */
+.timeline-dot {
+  position: relative;
+}
+.timeline-dot::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: oklch(0.495 0.09 195);
+  z-index: 1;
+}
+.timeline-dot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 8px);
+  transform: translateX(-50%);
+  width: 2px;
+  height: calc(100% - 8px);
+  background: oklch(0.91 0.005 180);
+}
+.dark .timeline-dot::after {
+  background: oklch(0.28 0.015 200);
+}
+
+/* ========================================
+   PROGRESS BAR ENHANCED
+   ======================================== */
+.progress-brand [role="progressbar"] {
+  background: linear-gradient(90deg, oklch(0.495 0.09 195), oklch(0.55 0.11 195));
+  border-radius: 9999px;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
