@@ -75,6 +75,18 @@ export default function Home() {
     document.documentElement.lang = language
   }, [dir, language])
 
+  // Keyboard shortcut: Ctrl+K / Cmd+K opens command palette
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault()
+        openCommandPalette()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [openCommandPalette])
+
   const PageComponent = pageComponents[currentPage] || DashboardPage
 
   return (

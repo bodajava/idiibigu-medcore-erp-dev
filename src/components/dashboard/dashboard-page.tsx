@@ -10,7 +10,7 @@ import {
   Users, CalendarDays, DollarSign, TrendingUp, AlertTriangle,
   Activity, BedDouble, TestTubes, FileText, ArrowUpRight, ArrowDownRight,
   Clock, Stethoscope, Pill, CreditCard, Shield, Heart, Zap, FlaskConical, CalendarCheck,
-  CheckCircle2, Circle, Receipt, Package
+  CheckCircle2, Circle, Receipt, Package, ClipboardCheck, UserCheck, HeartPulse, ChevronRight
 } from 'lucide-react'
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -33,6 +33,15 @@ const kpiCards = [
 const liveActivityIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   CalendarDays, FlaskConical: TestTubes, CreditCard, AlertTriangle, FileText, BedDouble, Activity, CalendarDays,
 }
+
+const patientFlowStages = [
+  { key: 'checkin', label: 'Check-in', labelAr: 'تسجيل الدخول', count: 5, icon: ClipboardCheck, threshold: 3 },
+  { key: 'triage', label: 'Triage', labelAr: 'الفرز الطبي', count: 3, icon: HeartPulse, threshold: 3 },
+  { key: 'consultation', label: 'Consultation', labelAr: 'الاستشارة', count: 8, icon: Stethoscope, threshold: 3 },
+  { key: 'lab', label: 'Lab/Imaging', labelAr: 'المعمل/الأشعة', count: 4, icon: TestTubes, threshold: 3 },
+  { key: 'treatment', label: 'Treatment', labelAr: 'العلاج', count: 2, icon: Pill, threshold: 3 },
+  { key: 'discharge', label: 'Discharge', labelAr: 'الخروج', count: 6, icon: UserCheck, threshold: 3 },
+]
 
 const pendingTasks = [
   { id: 't1', label: 'Review 3 critical lab results', labelAr: 'مراجعة 3 نتائج تحاليل حرجة', priority: 'high' as const, time: '10:30 AM', timeAr: '١٠:٣٠ ص' },
@@ -452,6 +461,69 @@ export function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Patient Flow Tracker */}
+      <Card className="medical-card stat-card-gradient overflow-visible">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#038387]/10 flex items-center justify-center">
+                <Activity className="w-5 h-5 text-[#038387]" />
+              </div>
+              <div>
+                <CardTitle className="text-base font-semibold">{isAr ? 'مسار المرضى' : 'Patient Flow Tracker'}</CardTitle>
+                <CardDescription className="text-xs">{isAr ? 'عدد المرضى في كل مرحلة من رحلة العلاج' : 'Patient count at each stage of the care journey'}</CardDescription>
+              </div>
+            </div>
+            <Badge variant="outline" className="gap-1.5 px-3 py-1 text-xs">
+              <Users className="w-3 h-3" />
+              {patientFlowStages.reduce((sum, s) => sum + s.count, 0)} {isAr ? 'إجمالي' : 'Total'}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap items-center justify-center gap-2 md:gap-0">
+            {patientFlowStages.map((stage, index) => {
+              const Icon = stage.icon
+              const isHigh = stage.count > stage.threshold
+              const isEmpty = stage.count === 0
+              return (
+                <div key={stage.key} className="flex items-center gap-2 md:gap-0">
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: index * 0.1, type: 'spring', stiffness: 200 }}
+                    className={`flex flex-col items-center gap-1.5 p-3 rounded-xl min-w-[90px] transition-all cursor-default ${
+                      isEmpty
+                        ? 'bg-muted/30 opacity-50'
+                        : isHigh
+                          ? 'bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40'
+                          : 'bg-[#038387]/5 dark:bg-[#038387]/10 border border-[#038387]/15'
+                    }`}
+                  >
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                      isEmpty
+                        ? 'bg-muted'
+                        : isHigh
+                          ? 'bg-amber-100 dark:bg-amber-900/40'
+                          : 'bg-[#038387]/10'
+                    }`}>
+                      <Icon className={`w-4 h-4 ${isEmpty ? 'text-muted-foreground/40' : isHigh ? 'text-amber-600 dark:text-amber-400' : 'text-[#038387]'}`} />
+                    </div>
+                    <span className={`text-xl font-bold tabular-nums ${isEmpty ? 'text-muted-foreground/40' : isHigh ? 'text-amber-600 dark:text-amber-400' : 'text-[#038387]'}`}>{stage.count}</span>
+                    <span className="text-[10px] text-muted-foreground font-medium">{isAr ? stage.labelAr : stage.label}</span>
+                  </motion.div>
+                  {index < patientFlowStages.length - 1 && (
+                    <div className="hidden md:flex items-center mx-1">
+                      <ChevronRight className={`w-4 h-4 text-muted-foreground/30 ${isAr ? 'rotate-180' : ''}`} />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Bottom Row - Appointments + Live Activity + Bed Management */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">

@@ -1,18 +1,8 @@
 import { Server } from 'socket.io'
 
-const PORT = 3005
+// ── Types ──────────────────────────────────────────────────────────────────
 
-const io = new Server(PORT, {
-  cors: {
-    origin: ['http://localhost:3000'],
-    methods: ['GET', 'POST'],
-  },
-})
-
-console.log(`[MedCore Notification Service] Running on port ${PORT}`)
-
-// In-memory notifications store
-const notifications: Array<{
+interface Notification {
   id: string
   type: 'appointment' | 'lab' | 'billing' | 'emergency' | 'prescription' | 'system' | 'room' | 'nursing'
   title: string
@@ -20,96 +10,290 @@ const notifications: Array<{
   priority: 'low' | 'medium' | 'high' | 'critical'
   timestamp: number
   read: boolean
-  userId?: string
   data?: Record<string, unknown>
-}> = []
+}
 
-// Simulated notification templates
-const templates = [
-  { type: 'appointment' as const, title: 'New Appointment', message: 'New appointment booked for Sarah Johnson - Cardiology', priority: 'medium' as const },
-  { type: 'lab' as const, title: 'Lab Results Ready', message: 'Blood panel results for Ahmed Hassan are ready for review', priority: 'high' as const },
-  { type: 'billing' as const, title: 'Payment Received', message: 'Payment of $450.00 received from Michael Brown', priority: 'low' as const },
-  { type: 'emergency' as const, title: 'Emergency Alert', message: 'Critical patient alert - Room 3 ICU requires immediate attention', priority: 'critical' as const },
-  { type: 'prescription' as const, title: 'Prescription Ready', message: 'Prescription #RX-2025-0842 is ready for pickup at pharmacy', priority: 'medium' as const },
-  { type: 'room' as const, title: 'Room Status Change', message: 'Room 205 is now available - housekeeping completed', priority: 'low' as const },
-  { type: 'nursing' as const, title: 'Medication Due', message: 'Scheduled medication due for patient in Room 12 - Ward B', priority: 'high' as const },
-  { type: 'system' as const, title: 'System Update', message: 'Database backup completed successfully', priority: 'low' as const },
-  { type: 'appointment' as const, title: 'Appointment Reminder', message: 'Dr. Sarah Miller has an appointment in 15 minutes', priority: 'medium' as const },
-  { type: 'lab' as const, title: 'Urgent Lab Order', message: 'STAT lab order received for ER patient - priority processing', priority: 'critical' as const },
-  { type: 'billing' as const, title: 'Invoice Overdue', message: 'Invoice #INV-2025-1203 is 30 days overdue - $1,250.00', priority: 'high' as const },
-  { type: 'emergency' as const, title: 'Code Blue', message: 'Code Blue alert activated in Emergency Department', priority: 'critical' as const },
-  { type: 'prescription' as const, title: 'Drug Interaction Alert', message: 'Potential drug interaction detected in prescription for James Wilson', priority: 'critical' as const },
-  { type: 'nursing' as const, title: 'Vitals Alert', message: 'Abnormal vitals detected for patient in ICU Bed 4', priority: 'high' as const },
+// ── Mock Data Generators ────────────────────────────────────────────────────
+
+const patientNames = [
+  'Sarah Johnson', 'James Wilson', 'Fatima Al-Hassan', 'Chen Wei',
+  'Maria Garcia', 'Mohammed Al-Farsi', 'Olivia Brown', 'Khalid Mansour',
+  'Anna Schmidt', 'Raj Patel', 'Emily Thompson', 'David Okafor'
 ]
 
-let counter = 0
+const doctorNames = [
+  'Dr. Emily Carter', 'Dr. Khalid Mansour', 'Dr. Lisa Park',
+  'Dr. Omar Abdel Nasser', 'Dr. Raj Patel', 'Dr. Anna Schmidt'
+]
 
-function generateNotification() {
-  const template = templates[Math.floor(Math.random() * templates.length)]
-  counter++
+const roomNames = [
+  'ER Room 1', 'ER Room 2', 'ICU Bed 3', 'Room 201', 'Room 305',
+  'Operating Theater A', 'Recovery Room 2', 'Room 412'
+]
+
+const notificationTemplates = [
+  {
+    type: 'lab' as const,
+    priority: 'high' as const,
+    titles: [
+      () => `Critical Lab Result — ${patientNames[Math.floor(Math.random() * patientNames.length)]}`,
+    ],
+    messages: [
+      () => {
+        const tests = ['HbA1c', 'BNP', 'Troponin', 'WBC', 'Creatinine', 'Potassium']
+        const test = tests[Math.floor(Math.random() * tests.length)]
+        const values = ['markedly elevated', 'critically low', 'outside normal range', 'requires immediate attention']
+        return `${test} result is ${values[Math.floor(Math.random() * values.length)]}. Review required.`
+      }
+    ]
+  },
+  {
+    type: 'appointment' as const,
+    priority: 'medium' as const,
+    titles: [
+      () => `New Appointment Request`,
+      () => `Appointment Rescheduled`,
+      () => `Appointment No-Show`,
+    ],
+    messages: [
+      () => {
+        const patient = patientNames[Math.floor(Math.random() * patientNames.length)]
+        const doctor = doctorNames[Math.floor(Math.random() * doctorNames.length)]
+        return `${patient} has ${['requested', 'rescheduled', 'missed'][Math.floor(Math.random() * 3)]} an appointment with ${doctor}.`
+      }
+    ]
+  },
+  {
+    type: 'emergency' as const,
+    priority: 'critical' as const,
+    titles: [
+      () => `🚨 Emergency Admission`,
+      () => `Critical Patient Alert`,
+    ],
+    messages: [
+      () => {
+        const patient = patientNames[Math.floor(Math.random() * patientNames.length)]
+        const room = roomNames[Math.floor(Math.random() * roomNames.length)]
+        return `${patient} requires immediate attention. Assigned to ${room}.`
+      }
+    ]
+  },
+  {
+    type: 'billing' as const,
+    priority: 'medium' as const,
+    titles: [
+      () => `Insurance Claim Processed`,
+      () => `Payment Received`,
+      () => `Invoice Overdue`,
+    ],
+    messages: [
+      () => {
+        const amounts = ['$450', '$1,200', '$3,500', '$850', '$2,100']
+        const amount = amounts[Math.floor(Math.random() * amounts.length)]
+        return `${['Insurance claim for', 'Payment of', 'Invoice for'][Math.floor(Math.random() * 3)]} ${amount} has been ${['processed successfully', 'received', 'marked as overdue'][Math.floor(Math.random() * 3)]}.`
+      }
+    ]
+  },
+  {
+    type: 'prescription' as const,
+    priority: 'high' as const,
+    titles: [
+      () => `Prescription Approval Pending`,
+      () => `Drug Interaction Alert`,
+    ],
+    messages: [
+      () => {
+        const patient = patientNames[Math.floor(Math.random() * patientNames.length)]
+        return `New prescription for ${patient} ${['requires approval', 'has a potential drug interaction alert', 'needs dosage verification'][Math.floor(Math.random() * 3)]}.`
+      }
+    ]
+  },
+  {
+    type: 'room' as const,
+    priority: 'medium' as const,
+    titles: [
+      () => `Room Status Change`,
+      () => `Bed Available`,
+    ],
+    messages: [
+      () => {
+        const room = roomNames[Math.floor(Math.random() * roomNames.length)]
+        return `${room} is now ${['available', 'occupied', 'under maintenance', 'ready for next patient'][Math.floor(Math.random() * 4)]}.`
+      }
+    ]
+  },
+  {
+    type: 'nursing' as const,
+    priority: 'medium' as const,
+    titles: [
+      () => `Vital Signs Alert`,
+      () => `Medication Administered`,
+    ],
+    messages: [
+      () => {
+        const patient = patientNames[Math.floor(Math.random() * patientNames.length)]
+        return `${['Abnormal vital signs recorded for', 'Round medication administered to', 'Shift handover note for'][Math.floor(Math.random() * 3)]} ${patient}.`
+      }
+    ]
+  },
+  {
+    type: 'system' as const,
+    priority: 'low' as const,
+    titles: [
+      () => `System Update Available`,
+      () => `Backup Completed`,
+      () => `Staff Schedule Updated`,
+    ],
+    messages: [
+      () => {
+        const messages = [
+          'Database backup completed successfully.',
+          'New system update v1.2.3 is available for review.',
+          'Weekly staff schedule has been published.',
+          'System maintenance scheduled for tonight at 2:00 AM.',
+          'Monthly compliance report generated.',
+        ]
+        return messages[Math.floor(Math.random() * messages.length)]
+      }
+    ]
+  },
+]
+
+function generateNotification(): Notification {
+  const template = notificationTemplates[Math.floor(Math.random() * notificationTemplates.length)]
+  const titleFn = template.titles[Math.floor(Math.random() * template.titles.length)]
+  const messageFn = template.messages[Math.floor(Math.random() * template.messages.length)]
+
   return {
-    id: `NTF-${String(counter).padStart(4, '0')}`,
-    ...template,
+    id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    type: template.type,
+    title: titleFn(),
+    message: messageFn(),
+    priority: template.priority,
     timestamp: Date.now(),
     read: false,
   }
 }
 
-// Connection handling
+function generateInitialNotifications(count: number): Notification[] {
+  const notifications: Notification[] = []
+  const now = Date.now()
+
+  for (let i = 0; i < count; i++) {
+    const notif = generateNotification()
+    notif.id = `notif-init-${i}`
+    notif.timestamp = now - (i * 300000) // 5 min intervals
+    notif.read = i > 6 // First 7 are unread
+    notifications.push(notif)
+  }
+
+  return notifications
+}
+
+// ── Server ────────────────────────────────────────────────────────────────
+
+const PORT = 3005
+
+const io = new Server(PORT, {
+  cors: {
+    origin: '*',
+    methods: ['GET', 'POST'],
+  },
+  transports: ['websocket', 'polling'],
+})
+
+// In-memory notification store
+const connectedClients = new Map<string, { notifications: Notification[] }>()
+
+console.log(`[MedCore Notification Service] Running on port ${PORT}`)
+
 io.on('connection', (socket) => {
-  console.log(`[Client connected] ${socket.id}`)
+  const clientIp = socket.handshake.address
+  console.log(`[Notifications] Client connected: ${socket.id} (${clientIp})`)
 
-  // Send existing notifications on connect
-  socket.emit('notifications:init', notifications.slice(-20))
+  // Initialize with mock notifications
+  const initialNotifications = generateInitialNotifications(12)
+  const clientState = { notifications: initialNotifications }
+  connectedClients.set(socket.id, clientState)
 
-  // Send current counts
-  const unread = notifications.filter(n => !n.read).length
-  socket.emit('notifications:count', { unread })
+  socket.emit('notifications:init', initialNotifications)
+  socket.emit('notifications:count', { unread: initialNotifications.filter(n => !n.read).length })
 
-  // Handle mark as read
+  // Mark single notification as read
   socket.on('notifications:read', (notificationId: string) => {
-    const notif = notifications.find(n => n.id === notificationId)
-    if (notif) {
-      notif.read = true
-      const unreadCount = notifications.filter(n => !n.read).length
-      io.emit('notifications:count', { unread: unreadCount })
-      socket.emit('notifications:updated', notif)
+    const state = connectedClients.get(socket.id)
+    if (state) {
+      state.notifications = state.notifications.map(n =>
+        n.id === notificationId ? { ...n, read: true } : n
+      )
+      const updated = state.notifications.find(n => n.id === notificationId)
+      if (updated) {
+        socket.emit('notifications:updated', updated)
+        socket.emit('notifications:count', { unread: state.notifications.filter(n => !n.read).length })
+      }
     }
   })
 
-  // Handle mark all as read
+  // Mark all as read
   socket.on('notifications:readAll', () => {
-    notifications.forEach(n => { n.read = true })
-    io.emit('notifications:count', { unread: 0 })
-    socket.emit('notifications:allRead')
+    const state = connectedClients.get(socket.id)
+    if (state) {
+      state.notifications = state.notifications.map(n => ({ ...n, read: true }))
+      socket.emit('notifications:allRead')
+      socket.emit('notifications:count', { unread: 0 })
+    }
   })
 
-  socket.on('disconnect', () => {
-    console.log(`[Client disconnected] ${socket.id}`)
+  socket.on('disconnect', (reason) => {
+    console.log(`[Notifications] Client disconnected: ${socket.id} (${reason})`)
+    connectedClients.delete(socket.id)
   })
 })
 
-// Simulate real-time notifications every 15-30 seconds
-function sendRandomNotification() {
-  const notif = generateNotification()
-  notifications.push(notif)
-  
-  // Keep only last 100
-  if (notifications.length > 100) {
-    notifications.splice(0, notifications.length - 100)
-  }
-  
-  io.emit('notifications:new', notif)
-  
-  const unread = notifications.filter(n => !n.read).length
-  io.emit('notifications:count', { unread })
+// ── Periodic Notification Generator ────────────────────────────────────────
 
-  console.log(`[Notification] ${notif.type}: ${notif.title}`)
-  
-  // Schedule next notification
-  const delay = 15000 + Math.random() * 15000 // 15-30 seconds
-  setTimeout(sendRandomNotification, delay)
+// Send a new notification to all connected clients every 30-60 seconds
+function scheduleNextNotification() {
+  const delay = 30000 + Math.random() * 30000 // 30-60 seconds
+
+  setTimeout(() => {
+    const notification = generateNotification()
+    console.log(`[Notifications] Broadcasting: ${notification.title}`)
+
+    // Send to all connected clients
+    for (const [socketId, state] of connectedClients) {
+      state.notifications.unshift(notification)
+      // Keep max 50 notifications per client
+      if (state.notifications.length > 50) {
+        state.notifications = state.notifications.slice(0, 50)
+      }
+    }
+
+    io.emit('notifications:new', notification)
+
+    // Also update counts for all clients
+    for (const [, state] of connectedClients) {
+      io.emit('notifications:count', { unread: state.notifications.filter(n => !n.read).length })
+    }
+
+    scheduleNextNotification()
+  }, delay)
 }
 
-// Start sending notifications after 5 seconds
-setTimeout(sendRandomNotification, 5000)
+scheduleNextNotification()
+
+// ── Process Handlers ───────────────────────────────────────────────────────
+
+process.on('SIGINT', () => {
+  console.log('[MedCore Notification Service] Shutting down...')
+  io.close()
+  process.exit(0)
+})
+
+process.on('uncaughtException', (err) => {
+  console.error('[MedCore Notification Service] Uncaught exception:', err)
+})
+
+process.on('unhandledRejection', (err) => {
+  console.error('[MedCore Notification Service] Unhandled rejection:', err)
+})

@@ -1,0 +1,799 @@
+     1→'use client'
+     2→
+     3→import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+     4→import { motion, AnimatePresence } from 'framer-motion'
+     5→import { useAppStore, type PageKey } from '@/store/app-store'
+     6→import { mockPatients, mockDoctors, mockAppointments } from '@/lib/mock-data'
+     7→import {
+     8→  Dialog,
+     9→  DialogContent,
+    10→  DialogTitle,
+    11→} from '@/components/ui/dialog'
+    12→import { Badge } from '@/components/ui/badge'
+    13→import { Separator } from '@/components/ui/separator'
+    14→import {
+    15→  Search,
+    16→  UserPlus,
+    17→  CalendarPlus,
+    18→  Pill,
+    19→  FlaskConical,
+    20→  Users,
+    21→  Stethoscope,
+    22→  CalendarDays,
+    23→  LayoutDashboard,
+    24→  FileText,
+    25→  Receipt,
+    26→  BedDouble,
+    27→  HeartPulse,
+    28→  UserCog,
+    29→  Megaphone,
+    30→  Calculator,
+    31→  BarChart3,
+    32→  Brain,
+    33→  Settings,
+    34→  Bell,
+    35→  Clock,
+    36→  ArrowRight,
+    37→  Command,
+    38→  Sparkles,
+    39→  Phone,
+    40→  CreditCard,
+    41→  Building2,
+    42→  type LucideIcon,
+    43→} from 'lucide-react'
+    44→
+    45→// ── Types ──────────────────────────────────────────────────────────────────
+    46→
+    47→interface CommandPaletteProps {
+    48→  open: boolean
+    49→  onOpenChange: (open: boolean) => void
+    50→}
+    51→
+    52→interface SearchResult {
+    53→  id: string
+    54→  category: 'patient' | 'doctor' | 'appointment' | 'module' | 'action'
+    55→  title: string
+    56→  subtitle: string
+    57→  icon: LucideIcon
+    58→  action: () => void
+    59→}
+    60→
+    61→interface RecentItem {
+    62→  id: string
+    63→  title: string
+    64→  subtitle: string
+    65→  category: string
+    66→  timestamp: number
+    67→  action: () => void
+    68→  icon: LucideIcon
+    69→}
+    70→
+    71→// ── Constants ────────────────────────────────────────────────────────────────
+    72→
+    73→const RECENT_ITEMS_KEY = 'medcore-recent-items'
+    74→const MAX_RECENT_ITEMS = 4
+    75→
+    76→const NAV_MODULES: { id: PageKey; label: string; labelAr: string; icon: LucideIcon }[] = [
+    77→  { id: 'dashboard', label: 'Dashboard', labelAr: 'لوحة التحكم', icon: LayoutDashboard },
+    78→  { id: 'patients', label: 'Patients', labelAr: 'المرضى', icon: Users },
+    79→  { id: 'appointments', label: 'Appointments', labelAr: 'المواعيد', icon: CalendarDays },
+    80→  { id: 'doctors', label: 'Doctors', labelAr: 'الأطباء', icon: Stethoscope },
+    81→  { id: 'prescriptions', label: 'Prescriptions', labelAr: 'الوصفات', icon: FileText },
+    82→  { id: 'laboratory', label: 'Laboratory', labelAr: 'المعمل', icon: FlaskConical },
+    83→  { id: 'pharmacy', label: 'Pharmacy', labelAr: 'الصيدلية', icon: Pill },
+    84→  { id: 'billing', label: 'Billing', labelAr: 'الفواتير', icon: Receipt },
+    85→  { id: 'rooms', label: 'Room Management', labelAr: 'إدارة الغرف', icon: BedDouble },
+    86→  { id: 'nursing', label: 'Nursing', labelAr: 'التمريض', icon: HeartPulse },
+    87→  { id: 'hr', label: 'Human Resources', labelAr: 'الموارد البشرية', icon: UserCog },
+    88→  { id: 'crm', label: 'CRM', labelAr: 'إدارة العملاء', icon: Megaphone },
+    89→  { id: 'accounting', label: 'Accounting', labelAr: 'المحاسبة', icon: Calculator },
+    90→  { id: 'reports', label: 'Reports', labelAr: 'التقارير', icon: BarChart3 },
+    91→  { id: 'ai-assistant', label: 'AI Assistant', labelAr: 'مساعد الذكاء', icon: Brain },
+    92→  { id: 'notifications', label: 'Notifications', labelAr: 'الإشعارات', icon: Bell },
+    93→  { id: 'settings', label: 'Settings', labelAr: 'الإعدادات', icon: Settings },
+    94→]
+    95→
+    96→// ── Helpers ─────────────────────────────────────────────────────────────────
+    97→
+    98→function fuzzyMatch(text: string, query: string): boolean {
+    99→  const lowerText = text.toLowerCase()
+   100→  const lowerQuery = query.toLowerCase()
+   101→  if (lowerText.includes(lowerQuery)) return true
+   102→
+   103→  let qi = 0
+   104→  for (let ti = 0; ti < lowerText.length && qi < lowerQuery.length; ti++) {
+   105→    if (lowerText[ti] === lowerQuery[qi]) qi++
+   106→  }
+   107→  return qi === lowerQuery.length
+   108→}
+   109→
+   110→function getRecentItems(): RecentItem[] {
+   111→  if (typeof window === 'undefined') return []
+   112→  try {
+   113→    const raw = localStorage.getItem(RECENT_ITEMS_KEY)
+   114→    if (!raw) return []
+   115→    return JSON.parse(raw)
+   116→  } catch {
+   117→    return []
+   118→  }
+   119→}
+   120→
+   121→function addRecentItem(item: Omit<RecentItem, 'timestamp'>) {
+   122→  if (typeof window === 'undefined') return
+   123→  try {
+   124→    const existing = getRecentItems().filter(
+   125→      (r) => r.id !== item.id || r.category !== item.category
+   126→    )
+   127→    existing.unshift({ ...item, timestamp: Date.now() })
+   128→    localStorage.setItem(
+   129→      RECENT_ITEMS_KEY,
+   130→      JSON.stringify(existing.slice(0, MAX_RECENT_ITEMS))
+   131→    )
+   132→  } catch {
+   133→    // ignore
+   134→  }
+   135→}
+   136→
+   137→// ── Component ──────────────────────────────────────────────────────────────
+   138→
+   139→export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
+   140→  const {
+   141→    language,
+   142→    setCurrentPage,
+   143→    setSelectedPatientId,
+   144→    setSelectedDoctorId,
+   145→    openPatientDialog,
+   146→    openAppointmentDialog,
+   147→    openPrescriptionDialog,
+   148→    openLabOrderDialog,
+   149→  } = useAppStore()
+   150→
+   151→  const isAr = language === 'ar'
+   152→  const [query, setQuery] = useState('')
+   153→  const [selectedIndex, setSelectedIndex] = useState(0)
+   154→  const [mounted, setMounted] = React.useState(false)
+   155→  const inputRef = useRef<HTMLInputElement>(null)
+   156→  const listRef = useRef<HTMLDivElement>(null)
+   157→
+   158→  // Wait for mount (avoid hydration mismatch)
+   159→  React.useEffect(() => setMounted(true), [])
+   160→
+   161→  // ── Reset on open ───────────────────────────────────────────────────────
+   162→  const prevOpenRef = useRef(open)
+   163→  useEffect(() => {
+   164→    if (open && !prevOpenRef.current) {
+   165→      // Just opened — focus the input
+   166→      setTimeout(() => inputRef.current?.focus(), 50)
+   167→    }
+   168→    prevOpenRef.current = open
+   169→  }, [open])
+   170→
+   171→  // Reset query via the onOpenChange wrapper instead of an effect
+   172→  const handleOpenChange = useCallback(
+   173→    (nextOpen: boolean) => {
+   174→      if (nextOpen) {
+   175→        setQuery('')
+   176→        setSelectedIndex(0)
+   177→      }
+   178→      onOpenChange(nextOpen)
+   179→    },
+   180→    [onOpenChange]
+   181→  )
+   182→
+   183→  // ── Keyboard shortcut ────────────────────────────────────────────────────
+   184→  useEffect(() => {
+   185→    if (!mounted) return
+   186→    const handleKeyDown = (e: KeyboardEvent) => {
+   187→      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+   188→        e.preventDefault()
+   189→        if (open) {
+   190→          handleOpenChange(false)
+   191→        } else {
+   192→          handleOpenChange(true)
+   193→        }
+   194→      }
+   195→    }
+   196→    document.addEventListener('keydown', handleKeyDown)
+   197→    return () => document.removeEventListener('keydown', handleKeyDown)
+   198→  }, [open, handleOpenChange, mounted])
+   199→
+   200→  // ── Results ─────────────────────────────────────────────────────────────
+   201→  const results = useMemo<SearchResult[]>(() => {
+   202→    if (!query.trim()) return []
+   203→
+   204→    const q = query.trim()
+   205→    const out: SearchResult[] = []
+   206→
+   207→    // Patients
+   208→    for (const p of mockPatients) {
+   209→      const haystack = `${p.name} ${p.nameAr || ''} ${p.nationalId} ${p.phone} ${p.email}`.toLowerCase()
+   210→      if (fuzzyMatch(haystack, q)) {
+   211→        out.push({
+   212→          id: `patient-${p.id}`,
+   213→          category: 'patient',
+   214→          title: isAr && p.nameAr ? p.nameAr : p.name,
+   215→          subtitle: isAr ? `رقم الهوية: ${p.nationalId}` : `ID: ${p.nationalId} · ${p.phone}`,
+   216→          icon: Users,
+   217→          action: () => {
+   218→            setSelectedPatientId(p.id)
+   219→            setCurrentPage('patient-detail')
+   220→            addRecentItem({
+   221→              id: `patient-${p.id}`,
+   222→              title: isAr && p.nameAr ? p.nameAr : p.name,
+   223→              subtitle: isAr ? `رقم الهوية: ${p.nationalId}` : `ID: ${p.nationalId}`,
+   224→              category: 'patient',
+   225→              action: () => {},
+   226→              icon: Users,
+   227→            })
+   228→          },
+   229→        })
+   230→      }
+   231→    }
+   232→
+   233→    // Doctors
+   234→    for (const d of mockDoctors) {
+   235→      const haystack = `${d.name} ${d.nameAr || ''} ${d.specialty} ${d.department} ${d.phone}`.toLowerCase()
+   236→      if (fuzzyMatch(haystack, q)) {
+   237→        out.push({
+   238→          id: `doctor-${d.id}`,
+   239→          category: 'doctor',
+   240→          title: isAr && d.nameAr ? d.nameAr : d.name,
+   241→          subtitle: isAr ? `${d.specialty} · ${d.department}` : `${d.specialty} · ${d.department}`,
+   242→          icon: Stethoscope,
+   243→          action: () => {
+   244→            setSelectedDoctorId(d.id)
+   245→            setCurrentPage('doctor-detail')
+   246→            addRecentItem({
+   247→              id: `doctor-${d.id}`,
+   248→              title: isAr && d.nameAr ? d.nameAr : d.name,
+   249→              subtitle: isAr ? `${d.specialty}` : `${d.specialty}`,
+   250→              category: 'doctor',
+   251→              action: () => {},
+   252→              icon: Stethoscope,
+   253→            })
+   254→          },
+   255→        })
+   256→      }
+   257→    }
+   258→
+   259→    // Appointments
+   260→    for (const a of mockAppointments) {
+   261→      const haystack = `${a.patientName} ${a.doctorName} ${a.date} ${a.time} ${a.type} ${a.status}`.toLowerCase()
+   262→      if (fuzzyMatch(haystack, q)) {
+   263→        out.push({
+   264→          id: `appt-${a.id}`,
+   265→          category: 'appointment',
+   266→          title: `${a.patientName}`,
+   267→          subtitle: isAr
+   268→            ? `${a.doctorName} · ${a.date}`
+   269→            : `${a.doctorName} · ${a.date} ${a.time}`,
+   270→          icon: CalendarDays,
+   271→          action: () => {
+   272→            setSelectedPatientId(a.patientId)
+   273→            setCurrentPage('patient-detail')
+   274→            addRecentItem({
+   275→              id: `appt-${a.id}`,
+   276→              title: a.patientName,
+   277→              subtitle: isAr ? `${a.doctorName}` : `${a.doctorName} · ${a.date}`,
+   278→              category: 'appointment',
+   279→              action: () => {},
+   280→              icon: CalendarDays,
+   281→            })
+   282→          },
+   283→        })
+   284→      }
+   285→    }
+   286→
+   287→    // Modules
+   288→    for (const m of NAV_MODULES) {
+   289→      const haystack = `${m.label} ${m.labelAr}`.toLowerCase()
+   290→      if (fuzzyMatch(haystack, q)) {
+   291→        out.push({
+   292→          id: `module-${m.id}`,
+   293→          category: 'module',
+   294→          title: isAr ? m.labelAr : m.label,
+   295→          subtitle: isAr ? 'انتقل إلى الوحدة' : 'Navigate to module',
+   296→          icon: m.icon,
+   297→          action: () => {
+   298→            setCurrentPage(m.id)
+   299→            addRecentItem({
+   300→              id: `module-${m.id}`,
+   301→              title: isAr ? m.labelAr : m.label,
+   302→              subtitle: isAr ? 'وحدة' : 'Module',
+   303→              category: 'module',
+   304→              action: () => {},
+   305→              icon: m.icon,
+   306→            })
+   307→          },
+   308→        })
+   309→      }
+   310→    }
+   311→
+   312→    return out.slice(0, 20)
+   313→  }, [query, isAr, setSelectedPatientId, setSelectedDoctorId, setCurrentPage])
+   314→
+   315→  // ── Quick Actions ─────────────────────────────────────────────────────────
+   316→  const quickActions = useMemo(
+   317→    () => [
+   318→      {
+   319→        id: 'action-register-patient',
+   320→        title: isAr ? 'تسجيل مريض جديد' : 'Register New Patient',
+   321→        subtitle: isAr ? 'إضافة مريض جديد إلى النظام' : 'Add a new patient to the system',
+   322→        icon: UserPlus,
+   323→        shortcut: '⌘1',
+   324→        action: () => openPatientDialog(),
+   325→      },
+   326→      {
+   327→        id: 'action-new-appointment',
+   328→        title: isAr ? 'موعد جديد' : 'New Appointment',
+   329→        subtitle: isAr ? 'جدولة موعد جديد' : 'Schedule a new appointment',
+   330→        icon: CalendarPlus,
+   331→        shortcut: '⌘2',
+   332→        action: () => openAppointmentDialog(),
+   333→      },
+   334→      {
+   335→        id: 'action-create-prescription',
+   336→        title: isAr ? 'إنشاء وصفة طبية' : 'Create Prescription',
+   337→        subtitle: isAr ? 'كتابة وصفة طبية جديدة' : 'Write a new prescription',
+   338→        icon: Pill,
+   339→        shortcut: '⌘3',
+   340→        action: () => openPrescriptionDialog(),
+   341→      },
+   342→      {
+   343→        id: 'action-order-lab',
+   344→        title: isAr ? 'طلب فحص مخبري' : 'Order Lab Test',
+   345→        subtitle: isAr ? 'طلب فحص مخبري للمريض' : 'Order a laboratory test',
+   346→        icon: FlaskConical,
+   347→        shortcut: '⌘4',
+   348→        action: () => openLabOrderDialog(),
+   349→      },
+   350→    ],
+   351→    [isAr, openPatientDialog, openAppointmentDialog, openPrescriptionDialog, openLabOrderDialog]
+   352→  )
+   353→
+   354→  // ── Recent items (resolved with actions) ─────────────────────────────────
+   355→  const recentItems = useMemo<SearchResult[]>(() => {
+   356→    if (typeof window === 'undefined') return []
+   357→    const stored = getRecentItems()
+   358→    return stored.map((r) => ({
+   359→      id: r.id,
+   360→      category: r.category as SearchResult['category'],
+   361→      title: r.title,
+   362→      subtitle: r.subtitle,
+   363→      icon: r.icon,
+   364→      action: r.action || (() => {}),
+   365→    }))
+   366→  }, [open])
+   367→
+   368→  // ── Keyboard navigation inside dialog ─────────────────────────────────────
+   369→  const handleKeyDown = useCallback(
+   370→    (e: React.KeyboardEvent) => {
+   371→      const isSearching = query.trim().length > 0
+   372→      const totalItems = isSearching
+   373→        ? results.length
+   374→        : quickActions.length + recentItems.length
+   375→
+   376→      switch (e.key) {
+   377→        case 'ArrowDown':
+   378→          e.preventDefault()
+   379→          setSelectedIndex((prev) => (prev + 1) % Math.max(totalItems, 1))
+   380→          break
+   381→        case 'ArrowUp':
+   382→          e.preventDefault()
+   383→          setSelectedIndex((prev) => (prev - 1 + Math.max(totalItems, 1)) % Math.max(totalItems, 1))
+   384→          break
+   385→        case 'Enter':
+   386→          e.preventDefault()
+   387→          if (isSearching && results[selectedIndex]) {
+   388→            results[selectedIndex].action()
+   389→            onOpenChange(false)
+   390→          } else if (!isSearching) {
+   391→            const actionIdx = selectedIndex
+   392→            if (actionIdx < quickActions.length) {
+   393→              quickActions[actionIdx].action()
+   394→              onOpenChange(false)
+   395→            } else {
+   396→              const recentIdx = actionIdx - quickActions.length
+   397→              if (recentIdx >= 0 && recentItems[recentIdx]) {
+   398→                recentItems[recentIdx].action()
+   399→                onOpenChange(false)
+   400→              }
+   401→            }
+   402→          }
+   403→          break
+   404→        case 'Escape':
+   405→          e.preventDefault()
+   406→          onOpenChange(false)
+   407→          break
+   408→      }
+   409→    },
+   410→    [query, results, quickActions, recentItems, selectedIndex, onOpenChange]
+   411→  )
+   412→
+   413→  // ── Scroll selected item into view ───────────────────────────────────────
+   414→  useEffect(() => {
+   415→    if (!listRef.current) return
+   416→    const selected = listRef.current.querySelector('[data-selected="true"]')
+   417→    if (selected) {
+   418→      selected.scrollIntoView({ block: 'nearest' })
+   419→    }
+   420→  }, [selectedIndex])
+   421→
+   422→  // ── Group results by category ────────────────────────────────────────────
+   423→  const groupedResults = useMemo(() => {
+   424→    const groups: { key: string; label: string; items: SearchResult[] }[] = [
+   425→      { key: 'patient', label: isAr ? 'المرضى' : 'Patients', items: [] },
+   426→      { key: 'doctor', label: isAr ? 'الأطباء' : 'Doctors', items: [] },
+   427→      { key: 'appointment', label: isAr ? 'المواعيد' : 'Appointments', items: [] },
+   428→      { key: 'module', label: isAr ? 'الوحدات' : 'Modules', items: [] },
+   429→    ]
+   430→    for (const r of results) {
+   431→      const g = groups.find((g) => g.key === r.category)
+   432→      if (g) g.items.push(r)
+   433→    }
+   434→    return groups.filter((g) => g.items.length > 0)
+   435→  }, [results, isAr])
+   436→
+   437→  // ── Category icons map ────────────────────────────────────────────────────
+   438→  const categoryIcons: Record<string, LucideIcon> = {
+   439→    patient: Users,
+   440→    doctor: Stethoscope,
+   441→    appointment: CalendarDays,
+   442→    module: LayoutDashboard,
+   443→  }
+   444→
+   445→  // ── Category color map ──────────────────────────────────────────────────
+   446→  const categoryColors: Record<string, string> = {
+   447→    patient: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+   448→    doctor: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+   449→    appointment: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+   450→    module: 'bg-[#038387]/10 text-[#038387] dark:text-teal-300',
+   451→  }
+   452→
+   453→  // ── Action colors ─────────────────────────────────────────────────────────
+   454→  const actionColors: Record<string, string> = {
+   455→    'action-register-patient': 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+   456→    'action-new-appointment': 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+   457→    'action-create-prescription': 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+   458→    'action-order-lab': 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
+   459→  }
+   460→
+   461→  if (!mounted) return null
+   462→
+   463→  // ── Render ────────────────────────────────────────────────────────────────
+   464→  return (
+   465→    <Dialog open={open} onOpenChange={handleOpenChange}>
+   466→      <DialogContent
+   467→        showCloseButton={false}
+   468→        className="top-[15%] translate-y-0 max-w-2xl p-0 gap-0 overflow-hidden rounded-xl border-0 shadow-2xl
+   469→          bg-white/80 dark:bg-gray-900/80 backdrop-blur-2xl"
+   470→        onKeyDown={handleKeyDown}
+   471→        onInteractOutside={(e) => e.preventDefault()}
+   472→      >
+   473→        {/* Accessible title */}
+   474→        <DialogTitle className="sr-only">
+   475→          {isAr ? 'لوحة الأوامر' : 'Command Palette'}
+   476→        </DialogTitle>
+   477→
+   478→        {/* Search Input Area */}
+   479→        <motion.div
+   480→          initial={{ opacity: 0 }}
+   481→          animate={{ opacity: 1 }}
+   482→          className="flex items-center gap-3 px-4 py-3 border-b border-border/50"
+   483→        >
+   484→          <Search className="w-5 h-5 text-[#038387] shrink-0" />
+   485→          <input
+   486→            ref={inputRef}
+   487→            type="text"
+   488→            value={query}
+   489→            onChange={(e) => {
+   490→              setQuery(e.target.value)
+   491→              setSelectedIndex(0)
+   492→            }}
+   493→            placeholder={
+   494→              isAr
+   495→                ? 'ابحث عن مرضى، أطباء، مواعيد، وحدات...'
+   496→                : 'Search patients, doctors, appointments, modules...'
+   497→            }
+   498→            className="flex-1 bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground/60"
+   499→            dir={isAr ? 'rtl' : 'ltr'}
+   500→          />
+   501→          {query && (
+   502→            <button
+   503→              onClick={() => {
+   504→                setQuery('')
+   505→                inputRef.current?.focus()
+   506→              }}
+   507→              className="text-muted-foreground hover:text-foreground transition-colors text-xs"
+   508→            >
+   509→              {isAr ? 'مسح' : 'Clear'}
+   510→            </button>
+   511→          )}
+   512→          <kbd className="hidden sm:inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/50 px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+   513→            Esc
+   514→          </kbd>
+   515→        </motion.div>
+   516→
+   517→        {/* Results Area */}
+   518→        <div ref={listRef} className="max-h-[420px] overflow-y-auto custom-scrollbar">
+   519→          <AnimatePresence mode="wait">
+   520→            {query.trim().length === 0 ? (
+   521→              /* ── Empty state: Quick Actions + Recent ── */
+   522→              <motion.div
+   523→                key="empty"
+   524→                initial={{ opacity: 0 }}
+   525→                animate={{ opacity: 1 }}
+   526→                exit={{ opacity: 0 }}
+   527→                className="py-2"
+   528→              >
+   529→                {/* Quick Actions */}
+   530→                <div className="px-4 py-1.5">
+   531→                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
+   532→                    <Sparkles className="w-3 h-3" />
+   533→                    {isAr ? 'إجراءات سريعة' : 'Quick Actions'}
+   534→                  </div>
+   535→                </div>
+   536→                {quickActions.map((action, idx) => {
+   537→                  const IconComp = action.icon
+   538→                  const isSelected = selectedIndex === idx
+   539→                  return (
+   540→                    <motion.button
+   541→                      key={action.id}
+   542→                      data-selected={isSelected}
+   543→                      initial={{ opacity: 0, x: isAr ? 8 : -8 }}
+   544→                      animate={{ opacity: 1, x: 0 }}
+   545→                      transition={{ delay: idx * 0.03 }}
+   546→                      onClick={() => {
+   547→                        action.action()
+   548→                        onOpenChange(false)
+   549→                      }}
+   550→                      onMouseEnter={() => setSelectedIndex(idx)}
+   551→                      className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100 ${
+   552→                        isSelected
+   553→                          ? 'bg-[#038387]/10 text-[#038387]'
+   554→                          : 'text-foreground hover:bg-muted/50'
+   555→                      }`}
+   556→                    >
+   557→                      <div
+   558→                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+   559→                          actionColors[action.id] || 'bg-muted text-muted-foreground'
+   560→                        }`}
+   561→                      >
+   562→                        <IconComp className="w-4 h-4" />
+   563→                      </div>
+   564→                      <div className="flex-1 min-w-0" dir={isAr ? 'rtl' : 'ltr'}>
+   565→                        <div className="text-sm font-medium truncate">{action.title}</div>
+   566→                        <div className="text-xs text-muted-foreground truncate">{action.subtitle}</div>
+   567→                      </div>
+   568→                      <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border border-border/60 bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground shrink-0">
+   569→                        <Command className="w-2.5 h-2.5" />
+   570→                        {idx + 1}
+   571→                      </kbd>
+   572→                    </motion.button>
+   573→                  )
+   574→                })}
+   575→
+   576→                {/* Recent Items */}
+   577→                {recentItems.length > 0 && (
+   578→                  <>
+   579→                    <Separator className="my-2 mx-4 w-auto" />
+   580→                    <div className="px-4 py-1.5">
+   581→                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
+   582→                        <Clock className="w-3 h-3" />
+   583→                        {isAr ? 'الأخيرة' : 'Recent'}
+   584→                      </div>
+   585→                    </div>
+   586→                    {recentItems.map((item, idx) => {
+   587→                      const IconComp = item.icon
+   588→                      const globalIdx = quickActions.length + idx
+   589→                      const isSelected = selectedIndex === globalIdx
+   590→                      const catColor =
+   591→                        categoryColors[item.category] || 'bg-muted text-muted-foreground'
+   592→                      return (
+   593→                        <motion.button
+   594→                          key={item.id}
+   595→                          data-selected={isSelected}
+   596→                          initial={{ opacity: 0, x: isAr ? 8 : -8 }}
+   597→                          animate={{ opacity: 1, x: 0 }}
+   598→                          transition={{ delay: (quickActions.length + idx) * 0.03 }}
+   599→                          onClick={() => {
+   600→                            item.action()
+   601→                            onOpenChange(false)
+   602→                          }}
+   603→                          onMouseEnter={() => setSelectedIndex(globalIdx)}
+   604→                          className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100 ${
+   605→                            isSelected
+   606→                              ? 'bg-[#038387]/10 text-[#038387]'
+   607→                              : 'text-foreground hover:bg-muted/50'
+   608→                          }`}
+   609→                        >
+   610→                          <div
+   611→                            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${catColor}`}
+   612→                          >
+   613→                            <IconComp className="w-4 h-4" />
+   614→                          </div>
+   615→                          <div className="flex-1 min-w-0" dir={isAr ? 'rtl' : 'ltr'}>
+   616→                            <div className="text-sm font-medium truncate">{item.title}</div>
+   617→                            <div className="text-xs text-muted-foreground truncate">{item.subtitle}</div>
+   618→                          </div>
+   619→                          <Badge variant="outline" className="text-[10px] shrink-0">
+   620→                            {item.category === 'patient'
+   621→                              ? isAr
+   622→                                ? 'مريض'
+   623→                                : 'Patient'
+   624→                              : item.category === 'doctor'
+   625→                                ? isAr
+   626→                                  ? 'طبيب'
+   627→                                  : 'Doctor'
+   628→                                : item.category === 'appointment'
+   629→                                  ? isAr
+   630→                                    ? 'موعد'
+   631→                                    : 'Appointment'
+   632→                                  : isAr
+   633→                                    ? 'وحدة'
+   634→                                    : 'Module'}
+   635→                          </Badge>
+   636→                        </motion.button>
+   637→                      )
+   638→                    })}
+   639→                  </>
+   640→                )}
+   641→
+   642→                {/* Empty recent hint */}
+   643→                {recentItems.length === 0 && (
+   644→                  <div className="px-4 py-6 text-center text-sm text-muted-foreground/50" dir={isAr ? 'rtl' : 'ltr'}>
+   645→                    {isAr
+   646→                      ? 'ابدأ بالبحث أو اختر إجراءً سريعًا'
+   647→                      : 'Start typing to search or pick a quick action'}
+   648→                  </div>
+   649→                )}
+   650→              </motion.div>
+   651→            ) : results.length > 0 ? (
+   652→              /* ── Search Results ── */
+   653→              <motion.div
+   654→                key="results"
+   655→                initial={{ opacity: 0 }}
+   656→                animate={{ opacity: 1 }}
+   657→                exit={{ opacity: 0 }}
+   658→                className="py-2"
+   659→              >
+   660→                {groupedResults.map((group, gi) => {
+   661→                  const CatIcon = categoryIcons[group.key] || Search
+   662→                  let flatIdx = 0
+   663→                  // Calculate the starting index offset
+   664→                  for (let i = 0; i < gi; i++) {
+   665→                    flatIdx += groupedResults[i].items.length
+   666→                  }
+   667→                  return (
+   668→                    <div key={group.key}>
+   669→                      {gi > 0 && <Separator className="my-1 mx-4 w-auto" />}
+   670→                      <div className="flex items-center gap-2 px-4 py-1.5">
+   671→                        <div className={`w-5 h-5 rounded flex items-center justify-center ${categoryColors[group.key] || 'bg-muted text-muted-foreground'}`}>
+   672→                          <CatIcon className="w-3 h-3" />
+   673→                        </div>
+   674→                        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
+   675→                          {group.label}
+   676→                        </span>
+   677→                        <span className="text-xs text-muted-foreground/40">
+   678→                          {group.items.length}
+   679→                        </span>
+   680→                      </div>
+   681→                      {group.items.map((item, idx) => {
+   682→                        const IconComp = item.icon
+   683→                        const globalIdx = flatIdx + idx
+   684→                        const isSelected = selectedIndex === globalIdx
+   685→                        return (
+   686→                          <motion.button
+   687→                            key={item.id}
+   688→                            data-selected={isSelected}
+   689→                            initial={{ opacity: 0, x: isAr ? 8 : -8 }}
+   690→                            animate={{ opacity: 1, x: 0 }}
+   691→                            transition={{ delay: globalIdx * 0.02 }}
+   692→                            onClick={() => {
+   693→                              item.action()
+   694→                              onOpenChange(false)
+   695→                            }}
+   696→                            onMouseEnter={() => setSelectedIndex(globalIdx)}
+   697→                            className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100 ${
+   698→                              isSelected
+   699→                                ? 'bg-[#038387]/10 text-[#038387]'
+   700→                                : 'text-foreground hover:bg-muted/50'
+   701→                            }`}
+   702→                          >
+   703→                            <div
+   704→                              className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+   705→                                categoryColors[item.category] || 'bg-muted text-muted-foreground'
+   706→                              }`}
+   707→                            >
+   708→                              <IconComp className="w-4 h-4" />
+   709→                            </div>
+   710→                            <div className="flex-1 min-w-0" dir={isAr ? 'rtl' : 'ltr'}>
+   711→                              <div className="text-sm font-medium truncate">{item.title}</div>
+   712→                              <div className="text-xs text-muted-foreground truncate">{item.subtitle}</div>
+   713→                            </div>
+   714→                            {isSelected && (
+   715→                              <motion.div
+   716→                                layoutId="arrow"
+   717→                                className="shrink-0 text-[#038387]"
+   718→                                initial={{ opacity: 0, scale: 0.5 }}
+   719→                                animate={{ opacity: 1, scale: 1 }}
+   720→                                transition={{ duration: 0.15 }}
+   721→                              >
+   722→                                {isAr ? (
+   723→                                  <ArrowRight className="w-4 h-4 rotate-180" />
+   724→                                ) : (
+   725→                                  <ArrowRight className="w-4 h-4" />
+   726→                                )}
+   727→                              </motion.div>
+   728→                            )}
+   729→                          </motion.button>
+   730→                        )
+   731→                      })}
+   732→                    </div>
+   733→                  )
+   734→                })}
+   735→              </motion.div>
+   736→            ) : (
+   737→              /* ── No results ── */
+   738→              <motion.div
+   739→                key="noresults"
+   740→                initial={{ opacity: 0, scale: 0.95 }}
+   741→                animate={{ opacity: 1, scale: 1 }}
+   742→                exit={{ opacity: 0, scale: 0.95 }}
+   743→                className="flex flex-col items-center justify-center py-12 px-4 text-center"
+   744→              >
+   745→                <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mb-3">
+   746→                  <Search className="w-5 h-5 text-muted-foreground/50" />
+   747→                </div>
+   748→                <p className="text-sm font-medium text-muted-foreground" dir={isAr ? 'rtl' : 'ltr'}>
+   749→                  {isAr
+   750→                    ? `لم يتم العثور على نتائج لـ "${query}"`
+   751→                    : `No results found for "${query}"`}
+   752→                </p>
+   753→                <p className="text-xs text-muted-foreground/50 mt-1" dir={isAr ? 'rtl' : 'ltr'}>
+   754→                  {isAr ? 'حاول البحث بكلمات مختلفة' : 'Try searching with different keywords'}
+   755→                </p>
+   756→              </motion.div>
+   757→            )}
+   758→          </AnimatePresence>
+   759→        </div>
+   760→
+   761→        {/* Footer */}
+   762→        <motion.div
+   763→          initial={{ opacity: 0 }}
+   764→          animate={{ opacity: 1 }}
+   765→          transition={{ delay: 0.1 }}
+   766→          className="flex items-center justify-between px-4 py-2 border-t border-border/50 bg-muted/20"
+   767→        >
+   768→          <div className="flex items-center gap-3 text-[10px] text-muted-foreground/60" dir={isAr ? 'rtl' : 'ltr'}>
+   769→            <span className="flex items-center gap-1">
+   770→              <kbd className="rounded border border-border/60 bg-muted/50 px-1 py-px font-mono text-[9px]">
+   771→                {isAr ? '↑' : '↑'} {isAr ? '↓' : '↓'}
+   772→              </kbd>
+   773→              {isAr ? 'تنقل' : 'Navigate'}
+   774→            </span>
+   775→            <span className="flex items-center gap-1">
+   776→              <kbd className="rounded border border-border/60 bg-muted/50 px-1.5 py-px font-mono text-[9px]">
+   777→                {isAr ? 'إدخال' : '↵'}
+   778→              </kbd>
+   779→              {isAr ? 'اختيار' : 'Select'}
+   780→            </span>
+   781→            <span className="flex items-center gap-1">
+   782→              <kbd className="rounded border border-border/60 bg-muted/50 px-1 py-px font-mono text-[9px]">
+   783→                esc
+   784→              </kbd>
+   785→              {isAr ? 'إغلاق' : 'Close'}
+   786→            </span>
+   787→          </div>
+   788→          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground/50">
+   789→            <div className="w-4 h-4 rounded bg-[#038387] flex items-center justify-center">
+   790→              <span className="text-white text-[7px] font-bold">M</span>
+   791→            </div>
+   792→            MedCore ERP
+   793→          </div>
+   794→        </motion.div>
+   795→      </DialogContent>
+   796→    </Dialog>
+   797→  )
+   798→}
+   799→
