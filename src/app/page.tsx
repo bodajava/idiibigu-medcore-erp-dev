@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAppStore } from '@/store/app-store'
 import { AppSidebar } from '@/components/layout/sidebar'
 import { AppHeader } from '@/components/layout/header'
@@ -23,6 +24,8 @@ import { ReportsPage } from '@/components/reports/reports-page'
 import { AIAssistantPage } from '@/components/ai-assistant/ai-assistant-page'
 import { SettingsPage } from '@/components/settings/settings-page'
 import { NotificationsPage } from '@/components/notifications/notifications-page'
+import { PatientRegistrationDialog } from '@/components/dialogs/patient-registration-dialog'
+import { NewAppointmentDialog } from '@/components/dialogs/new-appointment-dialog'
 import { motion, AnimatePresence } from 'framer-motion'
 
 const pageComponents: Record<string, React.ComponentType> = {
@@ -47,8 +50,17 @@ const pageComponents: Record<string, React.ComponentType> = {
   'notifications': NotificationsPage,
 }
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30 * 1000,
+      retry: 1,
+    },
+  },
+})
+
 export default function Home() {
-  const { currentPage, sidebarOpen, language, dir } = useAppStore()
+  const { currentPage, sidebarOpen, language, dir, patientDialogOpen, appointmentDialogOpen, closePatientDialog, closeAppointmentDialog } = useAppStore()
 
   useEffect(() => {
     document.documentElement.dir = dir
@@ -58,31 +70,54 @@ export default function Home() {
   const PageComponent = pageComponents[currentPage] || DashboardPage
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppSidebar />
-      <motion.main
-        initial={false}
-        animate={{
-          marginRight: dir === 'rtl' && sidebarOpen ? 272 : 0,
-          marginLeft: dir === 'ltr' && sidebarOpen ? 272 : 0,
-        }}
-        transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-        className="min-h-screen flex flex-col"
-      >
-        <AppHeader />
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentPage}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-            className="flex-1 p-6"
-          >
-            <PageComponent />
-          </motion.div>
-        </AnimatePresence>
-      </motion.main>
-    </div>
+    <QueryClientProvider client={queryClient}>
+      <div className="min-h-screen bg-background">
+        <AppSidebar />
+        <motion.main
+          initial={false}
+          animate={{
+            marginRight: dir === 'rtl' && sidebarOpen ? 272 : 0,
+            marginLeft: dir === 'ltr' && sidebarOpen ? 272 : 0,
+          }}
+          transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+          className="min-h-screen flex flex-col"
+        >
+          <AppHeader />
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentPage}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+              className="flex-1 p-4 md:p-6"
+            >
+              <PageComponent />
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Footer */}
+          <footer className="border-t border-border bg-card/50 px-6 py-3">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 rounded bg-[#038387] flex items-center justify-center">
+                  <span className="text-white text-[8px] font-bold">M</span>
+                </div>
+                <span>MedCore ERP v1.0 — {language === 'ar' ? 'منصة إدارة الرعاية الصحية' : 'Enterprise Healthcare Platform'}</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span>Built by <span className="font-medium text-[#038387]">idiibi</span></span>
+                <span className="hidden sm:inline">·</span>
+                <span className="hidden sm:inline">© {new Date().getFullYear()}</span>
+              </div>
+            </div>
+          </footer>
+        </motion.main>
+
+        {/* Global Dialogs */}
+        <PatientRegistrationDialog open={patientDialogOpen} onOpenChange={(v) => { if (!v) closePatientDialog(); else useAppStore.getState().openPatientDialog() }} />
+        <NewAppointmentDialog open={appointmentDialogOpen} onOpenChange={(v) => { if (!v) closeAppointmentDialog(); else useAppStore.getState().openAppointmentDialog() }} />
+      </div>
+    </QueryClientProvider>
   )
 }

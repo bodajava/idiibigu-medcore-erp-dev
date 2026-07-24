@@ -28,12 +28,20 @@ export interface AppState {
   sidebarOpen: boolean
   language: 'en' | 'ar'
   dir: 'ltr' | 'rtl'
+  // Dialogs
+  patientDialogOpen: boolean
+  appointmentDialogOpen: boolean
+  // Actions
   setCurrentPage: (page: PageKey) => void
   setSelectedPatientId: (id: string | null) => void
   setSelectedDoctorId: (id: string | null) => void
   setSidebarOpen: (open: boolean) => void
   toggleSidebar: () => void
   setLanguage: (lang: 'en' | 'ar') => void
+  openPatientDialog: () => void
+  closePatientDialog: () => void
+  openAppointmentDialog: () => void
+  closeAppointmentDialog: () => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -43,10 +51,16 @@ export const useAppStore = create<AppState>((set) => ({
   sidebarOpen: true,
   language: 'en',
   dir: 'ltr',
+  patientDialogOpen: false,
+  appointmentDialogOpen: false,
   setCurrentPage: (page) => set({ currentPage: page }),
   setSelectedPatientId: (id) => set({ selectedPatientId: id }),
   setSelectedDoctorId: (id) => set({ selectedDoctorId: id }),
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
   setLanguage: (lang) => set({ language: lang, dir: lang === 'ar' ? 'rtl' : 'ltr' }),
+  openPatientDialog: () => set({ patientDialogOpen: true }),
+  closePatientDialog: () => set({ patientDialogOpen: false }),
+  openAppointmentDialog: () => set({ appointmentDialogOpen: true }),
+  closeAppointmentDialog: () => set({ appointmentDialogOpen: false }),
 }))

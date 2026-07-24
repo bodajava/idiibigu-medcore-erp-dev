@@ -45,19 +45,23 @@ function getStatusColor(status: string) {
 }
 
 export function DashboardPage() {
-  const { language, setCurrentPage, setSelectedPatientId, setSelectedDoctorId } = useAppStore()
+  const { language, setCurrentPage, setSelectedPatientId, setSelectedDoctorId, openPatientDialog, openAppointmentDialog } = useAppStore()
   const isAr = language === 'ar'
 
   const todayAppointments = mockAppointments.filter(a => a.date === '2025-01-15' && a.status !== 'cancelled' && a.status !== 'no-show')
   const criticalPatients = mockPatients.filter(p => p.status === 'critical')
 
+  const hour = new Date().getHours()
+  const greeting = hour < 12 ? (isAr ? 'صباح الخير' : 'Good Morning') : hour < 17 ? (isAr ? 'مساء الخير' : 'Good Afternoon') : (isAr ? 'مساء الخير' : 'Good Evening')
+  const today = new Date().toLocaleDateString(isAr ? 'ar-EG' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex items-center justify-between">
+      {/* Welcome Section */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isAr ? 'لوحة التحكم' : 'Dashboard'}</h1>
-          <p className="text-muted-foreground text-sm mt-1">{isAr ? 'نظرة عامة على العمليات اليومية' : 'Real-time overview of hospital operations'}</p>
+          <h1 className="text-2xl font-bold tracking-tight">{greeting}, Dr. Emily</h1>
+          <p className="text-muted-foreground text-sm mt-1">{today}</p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="gap-1.5 px-3 py-1.5 text-xs">
@@ -315,8 +319,8 @@ export function DashboardPage() {
       {/* Quick Actions Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: isAr ? 'تسجيل مريض جديد' : 'New Patient', icon: Users, color: 'bg-[#038387] hover:bg-[#038387]/90', onClick: () => setCurrentPage('patients') },
-          { label: isAr ? 'موعد جديد' : 'New Appointment', icon: CalendarDays, color: 'bg-emerald-600 hover:bg-emerald-700', onClick: () => setCurrentPage('appointments') },
+          { label: isAr ? 'تسجيل مريض جديد' : 'New Patient', icon: Users, color: 'bg-[#038387] hover:bg-[#038387]/90', onClick: openPatientDialog },
+          { label: isAr ? 'موعد جديد' : 'New Appointment', icon: CalendarDays, color: 'bg-emerald-600 hover:bg-emerald-700', onClick: openAppointmentDialog },
           { label: isAr ? 'وصفة طبية' : 'Prescription', icon: FileText, color: 'bg-violet-600 hover:bg-violet-700', onClick: () => setCurrentPage('prescriptions') },
           { label: isAr ? 'طلب تحليل' : 'Lab Order', icon: TestTubes, color: 'bg-cyan-600 hover:bg-cyan-700', onClick: () => setCurrentPage('laboratory') },
         ].map((action) => {
