@@ -31,6 +31,8 @@ export interface AppState {
   // Dialogs
   patientDialogOpen: boolean
   appointmentDialogOpen: boolean
+  labOrderDialogOpen: boolean
+  prescriptionDialogOpen: boolean
   // Actions
   setCurrentPage: (page: PageKey) => void
   setSelectedPatientId: (id: string | null) => void
@@ -42,6 +44,10 @@ export interface AppState {
   closePatientDialog: () => void
   openAppointmentDialog: () => void
   closeAppointmentDialog: () => void
+  openLabOrderDialog: () => void
+  closeLabOrderDialog: () => void
+  openPrescriptionDialog: () => void
+  closePrescriptionDialog: () => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -53,6 +59,8 @@ export const useAppStore = create<AppState>((set) => ({
   dir: 'ltr',
   patientDialogOpen: false,
   appointmentDialogOpen: false,
+  labOrderDialogOpen: false,
+  prescriptionDialogOpen: false,
   setCurrentPage: (page) => set({ currentPage: page }),
   setSelectedPatientId: (id) => set({ selectedPatientId: id }),
   setSelectedDoctorId: (id) => set({ selectedDoctorId: id }),
@@ -63,4 +71,8 @@ export const useAppStore = create<AppState>((set) => ({
   closePatientDialog: () => set({ patientDialogOpen: false }),
   openAppointmentDialog: () => set({ appointmentDialogOpen: true }),
   closeAppointmentDialog: () => set({ appointmentDialogOpen: false }),
+  openLabOrderDialog: () => set({ labOrderDialogOpen: true }),
+  closeLabOrderDialog: () => set({ labOrderDialogOpen: false }),
+  openPrescriptionDialog: () => set({ prescriptionDialogOpen: true }),
+  closePrescriptionDialog: () => set({ prescriptionDialogOpen: false }),
 }))

@@ -45,7 +45,7 @@ function getStatusColor(status: string) {
 }
 
 export function DashboardPage() {
-  const { language, setCurrentPage, setSelectedPatientId, setSelectedDoctorId, openPatientDialog, openAppointmentDialog } = useAppStore()
+  const { language, setCurrentPage, setSelectedPatientId, setSelectedDoctorId, openPatientDialog, openAppointmentDialog, openLabOrderDialog, openPrescriptionDialog } = useAppStore()
   const isAr = language === 'ar'
 
   const todayAppointments = mockAppointments.filter(a => a.date === '2025-01-15' && a.status !== 'cancelled' && a.status !== 'no-show')
@@ -321,8 +321,8 @@ export function DashboardPage() {
         {[
           { label: isAr ? 'تسجيل مريض جديد' : 'New Patient', icon: Users, color: 'bg-[#038387] hover:bg-[#038387]/90', onClick: openPatientDialog },
           { label: isAr ? 'موعد جديد' : 'New Appointment', icon: CalendarDays, color: 'bg-emerald-600 hover:bg-emerald-700', onClick: openAppointmentDialog },
-          { label: isAr ? 'وصفة طبية' : 'Prescription', icon: FileText, color: 'bg-violet-600 hover:bg-violet-700', onClick: () => setCurrentPage('prescriptions') },
-          { label: isAr ? 'طلب تحليل' : 'Lab Order', icon: TestTubes, color: 'bg-cyan-600 hover:bg-cyan-700', onClick: () => setCurrentPage('laboratory') },
+          { label: isAr ? 'وصفة طبية' : 'Prescription', icon: FileText, color: 'bg-violet-600 hover:bg-violet-700', onClick: openPrescriptionDialog },
+          { label: isAr ? 'طلب تحليل' : 'Lab Order', icon: TestTubes, color: 'bg-cyan-600 hover:bg-cyan-700', onClick: openLabOrderDialog },
         ].map((action) => {
           const Icon = action.icon
           return (

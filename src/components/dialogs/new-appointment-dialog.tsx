@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { CalendarPlus, Clock, MapPin, User, Stethoscope } from 'lucide-react'
+import { toast } from 'sonner'
 import { mockDoctors, mockPatients } from '@/lib/mock-data'
 
 export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -34,8 +35,34 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
     setFormData(prev => ({ ...prev, [field]: value }))
   }
 
-  const handleSubmit = () => {
-    onOpenChange(false)
+  const [submitting, setSubmitting] = useState(false)
+
+  const handleSubmit = async () => {
+    if (!formData.patientId || !formData.doctorId || !formData.date || !formData.time) {
+      toast.error(isAr ? 'يرجى ملء جميع الحقول المطلوبة' : 'Please fill all required fields')
+      return
+    }
+    setSubmitting(true)
+    try {
+      const response = await fetch('/api/appointments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      })
+      if (response.ok) {
+        const patient = mockPatients.find(p => p.id === formData.patientId)
+        toast.success(isAr ? 'تم جدولة الموعد بنجاح' : 'Appointment scheduled successfully', {
+          description: `${isAr ? 'المريض' : 'Patient'}: ${patient?.name || formData.patientId}`,
+        })
+        onOpenChange(false)
+      } else {
+        toast.error(isAr ? 'فشل جدولة الموعد' : 'Failed to schedule appointment')
+      }
+    } catch {
+      toast.error(isAr ? 'خطأ في الاتصال' : 'Connection error')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const availableDoctors = mockDoctors.filter(d => d.status === 'available')
@@ -176,9 +203,9 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
           <Button variant="outline" onClick={() => onOpenChange(false)} className="text-sm">
             {isAr ? 'إلغاء' : 'Cancel'}
           </Button>
-          <Button onClick={handleSubmit} className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white">
-            <CalendarPlus className="w-4 h-4 mr-2" />
-            {isAr ? 'جدول الموعد' : 'Schedule'}
+          <Button onClick={handleSubmit} disabled={submitting} className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white disabled:opacity-50">
+            {submitting ? <span className="animate-spin mr-2">⏳</span> : <CalendarPlus className="w-4 h-4 mr-2" />}
+            {submitting ? (isAr ? 'جارٍ الجدولة...' : 'Scheduling...') : (isAr ? 'جدول الموعد' : 'Schedule')}
           </Button>
         </div>
       </DialogContent>

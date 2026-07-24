@@ -26,6 +26,8 @@ import { SettingsPage } from '@/components/settings/settings-page'
 import { NotificationsPage } from '@/components/notifications/notifications-page'
 import { PatientRegistrationDialog } from '@/components/dialogs/patient-registration-dialog'
 import { NewAppointmentDialog } from '@/components/dialogs/new-appointment-dialog'
+import { LabOrderDialog } from '@/components/dialogs/lab-order-dialog'
+import { NewPrescriptionDialog } from '@/components/dialogs/new-prescription-dialog'
 import { motion, AnimatePresence } from 'framer-motion'
 
 const pageComponents: Record<string, React.ComponentType> = {
@@ -60,7 +62,7 @@ const queryClient = new QueryClient({
 })
 
 export default function Home() {
-  const { currentPage, sidebarOpen, language, dir, patientDialogOpen, appointmentDialogOpen, closePatientDialog, closeAppointmentDialog } = useAppStore()
+  const { currentPage, sidebarOpen, language, dir, patientDialogOpen, appointmentDialogOpen, labOrderDialogOpen, prescriptionDialogOpen, closePatientDialog, closeAppointmentDialog, closeLabOrderDialog, closePrescriptionDialog } = useAppStore()
 
   useEffect(() => {
     document.documentElement.dir = dir
@@ -117,6 +119,8 @@ export default function Home() {
         {/* Global Dialogs */}
         <PatientRegistrationDialog open={patientDialogOpen} onOpenChange={(v) => { if (!v) closePatientDialog(); else useAppStore.getState().openPatientDialog() }} />
         <NewAppointmentDialog open={appointmentDialogOpen} onOpenChange={(v) => { if (!v) closeAppointmentDialog(); else useAppStore.getState().openAppointmentDialog() }} />
+        <LabOrderDialog open={labOrderDialogOpen} onOpenChange={(v) => { if (!v) closeLabOrderDialog(); else useAppStore.getState().openLabOrderDialog() }} />
+        <NewPrescriptionDialog open={prescriptionDialogOpen} onOpenChange={(v) => { if (!v) closePrescriptionDialog(); else useAppStore.getState().openPrescriptionDialog() }} />
       </div>
     </QueryClientProvider>
   )

@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { X, Plus, UserPlus, Camera, Upload, Shield } from 'lucide-react'
+import { toast } from 'sonner'
 
 interface PatientFormData {
   name: string
@@ -74,10 +75,44 @@ export function PatientRegistrationDialog({ open, onOpenChange }: { open: boolea
     }))
   }
 
-  const handleSubmit = () => {
-    // In a real app, this would call the API
-    onOpenChange(false)
-    setStep(1)
+  const [submitting, setSubmitting] = useState(false)
+
+  const handleSubmit = async () => {
+    setSubmitting(true)
+    try {
+      const response = await fetch('/api/patients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: formData.name,
+          nationalId: formData.nationalId,
+          phone: formData.phone,
+          email: formData.email,
+          gender: formData.gender,
+          dob: formData.dob,
+          bloodType: formData.bloodType,
+          insurance: formData.insurance === 'yes' ? 'yes' : 'no',
+          insuranceProvider: formData.insuranceProvider,
+          address: formData.address,
+          emergencyContact: formData.emergencyContact,
+          allergies: formData.allergies,
+          chronicDiseases: formData.chronicDiseases,
+        }),
+      })
+      if (response.ok) {
+        toast.success(isAr ? 'تم تسجيل المريض بنجاح' : 'Patient registered successfully', {
+            description: formData.name,
+          })
+        onOpenChange(false)
+        setStep(1)
+      } else {
+        toast.error(isAr ? 'فشل تسجيل المريض' : 'Failed to register patient')
+      }
+    } catch {
+      toast.error(isAr ? 'خطأ في الاتصال بالخادم' : 'Server connection error')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown']
@@ -345,9 +380,9 @@ export function PatientRegistrationDialog({ open, onOpenChange }: { open: boolea
                   {isAr ? 'التالي' : 'Next'}
                 </Button>
               ) : (
-                <Button onClick={handleSubmit} className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white">
-                  <UserPlus className="w-4 h-4 mr-2" />
-                  {isAr ? 'تسجيل المريض' : 'Register Patient'}
+                <Button onClick={handleSubmit} disabled={submitting} className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white disabled:opacity-50">
+                  {submitting ? <span className="animate-spin mr-2">⏳</span> : <UserPlus className="w-4 h-4 mr-2" />}
+                  {submitting ? (isAr ? 'جارٍ التسجيل...' : 'Registering...') : (isAr ? 'تسجيل المريض' : 'Register Patient')}
                 </Button>
               )}
             </div>
