@@ -13,7 +13,7 @@ import { Bell, Search, Sun, Moon, Languages, User, LogOut, Settings, HelpCircle,
 import { mockEmployees } from '@/lib/mock-data'
 
 export function AppHeader() {
-  const { language, setLanguage, setCurrentPage } = useAppStore()
+  const { language, setLanguage, setCurrentPage, openCommandPalette } = useAppStore()
   const { theme, setTheme } = useTheme()
   const currentUser = mockEmployees[1] // Dr. Emily Carter as logged in user
 
@@ -22,7 +22,7 @@ export function AppHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 h-16 border-b border-border bg-card/80 backdrop-blur-md">
+    <header className="sticky top-0 z-30 h-16 border-b border-border/50 header-glass shadow-[0_1px_3px_-1px_oklch(0_0_0/0.06)] dark:shadow-[0_1px_3px_-1px_oklch(0_0_0/0.2)]">
       <div className="flex items-center justify-between h-full px-4 md:px-6 gap-3">
         {/* Left side - Search */}
         <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -34,8 +34,10 @@ export function AppHeader() {
           <div className="relative w-full max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
+              readOnly
+              onClick={openCommandPalette}
               placeholder={language === 'ar' ? 'بحث عن مرضى، أطباء، مواعيد...' : 'Search patients, doctors, appointments...'}
-              className="pl-10 h-9 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-primary/30 text-sm"
+              className="pl-10 h-9 bg-muted/50 border-0 focus-visible:ring-1 focus-visible:ring-primary/30 text-sm cursor-pointer hover:bg-muted/70 transition-all duration-200 input-glow"
             />
             <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 md:flex text-muted-foreground">
               <Command className="w-3 h-3" />K

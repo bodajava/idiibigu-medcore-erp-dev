@@ -105,7 +105,7 @@ export function DashboardPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
             >
-              <Card className="medical-card cursor-pointer hover:border-primary/20">
+              <Card className="medical-card kpi-card cursor-pointer hover:border-primary/20">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div className="space-y-2">
@@ -319,17 +319,17 @@ export function DashboardPage() {
       {/* Quick Actions Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: isAr ? 'تسجيل مريض جديد' : 'New Patient', icon: Users, color: 'bg-[#038387] hover:bg-[#038387]/90', onClick: openPatientDialog },
-          { label: isAr ? 'موعد جديد' : 'New Appointment', icon: CalendarDays, color: 'bg-emerald-600 hover:bg-emerald-700', onClick: openAppointmentDialog },
-          { label: isAr ? 'وصفة طبية' : 'Prescription', icon: FileText, color: 'bg-violet-600 hover:bg-violet-700', onClick: openPrescriptionDialog },
-          { label: isAr ? 'طلب تحليل' : 'Lab Order', icon: TestTubes, color: 'bg-cyan-600 hover:bg-cyan-700', onClick: openLabOrderDialog },
+          { label: isAr ? 'تسجيل مريض جديد' : 'New Patient', icon: Users, color: 'bg-gradient-to-br from-[#038387] to-[#04a0a5]', onClick: openPatientDialog },
+          { label: isAr ? 'موعد جديد' : 'New Appointment', icon: CalendarDays, color: 'bg-gradient-to-br from-emerald-500 to-emerald-600', onClick: openAppointmentDialog },
+          { label: isAr ? 'وصفة طبية' : 'Prescription', icon: FileText, color: 'bg-gradient-to-br from-violet-500 to-violet-600', onClick: openPrescriptionDialog },
+          { label: isAr ? 'طلب تحليل' : 'Lab Order', icon: TestTubes, color: 'bg-gradient-to-br from-cyan-500 to-cyan-600', onClick: openLabOrderDialog },
         ].map((action) => {
           const Icon = action.icon
           return (
             <Button
               key={action.label}
               onClick={action.onClick}
-              className={`${action.color} text-white h-auto py-4 flex flex-col items-center gap-2 rounded-xl transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5`}
+              className={`${action.color} text-white h-auto py-4 flex flex-col items-center gap-2 rounded-xl transition-all duration-200 hover:shadow-lg hover:-translate-y-1 active:translate-y-0 shadow-md`}
             >
               <Icon className="w-5 h-5" />
               <span className="text-xs font-medium">{action.label}</span>
@@ -339,7 +339,7 @@ export function DashboardPage() {
       </div>
 
       {/* AI Insights Card */}
-      <Card className="border-[#038387]/20 bg-gradient-to-br from-[#038387]/5 to-transparent">
+      <Card className="medical-card-premium border-[#038387]/20 bg-gradient-to-br from-[#038387]/5 to-transparent">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#038387]/10 flex items-center justify-center">

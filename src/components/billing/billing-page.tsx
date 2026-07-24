@@ -7,9 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
 import {
   Receipt, DollarSign, CreditCard, Clock, AlertTriangle, CheckCircle2,
-  Search, Plus, Download, Eye, Printer, TrendingUp
+  Search, Plus, Download, Eye, Printer, TrendingUp, Shield, CalendarDays, Percent
 } from 'lucide-react'
 import { mockInvoices } from '@/lib/mock-data'
 
@@ -24,27 +25,35 @@ function getStatusBadge(status: string) {
   return styles[status] || styles.pending
 }
 
-function getStatusLabel(status: string) {
-  const labels: Record<string, string> = {
-    paid: 'Paid', pending: 'Pending', overdue: 'Overdue', partial: 'Partial', cancelled: 'Cancelled',
+function getStatusLabel(status: string, isAr: boolean) {
+  const labels: Record<string, { en: string; ar: string }> = {
+    paid: { en: 'Paid', ar: 'مدفوع' },
+    pending: { en: 'Pending', ar: 'معلق' },
+    overdue: { en: 'Overdue', ar: 'متأخر' },
+    partial: { en: 'Partial', ar: 'جزئي' },
+    cancelled: { en: 'Cancelled', ar: 'ملغي' },
   }
-  return labels[status] || status
+  return isAr ? labels[status]?.ar : labels[status]?.en || status
 }
 
-function getPaymentIcon(method: string) {
-  return method === 'insurance' ? Shield : method === 'card' ? CreditCard : DollarSign
-}
-
-function Shield(props: { className?: string }) {
+function getPaymentMethodBadge(method: string, isAr: boolean) {
+  const config: Record<string, { label: string; labelAr: string; color: string }> = {
+    cash: { label: 'Cash', labelAr: 'نقدي', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-200' },
+    card: { label: 'Card', labelAr: 'بطاقة', color: 'bg-violet-500/10 text-violet-600 border-violet-200' },
+    insurance: { label: 'Insurance', labelAr: 'تأمين', color: 'bg-[#038387]/10 text-[#038387] border-[#038387]/30' },
+    installment: { label: 'Installment', labelAr: 'تقسيط', color: 'bg-amber-500/10 text-amber-600 border-amber-200' },
+  }
+  const c = config[method] || config.cash
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={props.className}>
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
-    </svg>
+    <Badge variant="outline" className={`text-[10px] ${c.color}`}>
+      {isAr ? c.labelAr : c.label}
+    </Badge>
   )
 }
 
+
 export function BillingPage() {
-  const { language, setCurrentPage, setSelectedPatientId } = useAppStore()
+  const { language, setCurrentPage, setSelectedPatientId, openInvoiceDialog } = useAppStore()
   const isAr = language === 'ar'
   const [searchQuery, setSearchQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState('all')
@@ -69,9 +78,11 @@ export function BillingPage() {
   const totalPaid = mockInvoices.reduce((s, i) => s + i.paid, 0)
   const totalPending = mockInvoices.filter(i => i.status === 'pending').reduce((s, i) => s + i.amount, 0)
   const totalOverdue = mockInvoices.filter(i => i.status === 'overdue').reduce((s, i) => s + i.amount, 0)
+  const collectionRate = totalRevenue > 0 ? ((totalPaid / totalRevenue) * 100).toFixed(1) : '0'
 
   return (
     <div className="space-y-6">
+      {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{isAr ? 'الفواتير والمدفوعات' : 'Billing & Invoicing'}</h1>
@@ -82,9 +93,13 @@ export function BillingPage() {
             <Download className="w-4 h-4 mr-2" />
             {isAr ? 'تصدير' : 'Export'}
           </Button>
-          <Button className="bg-[#038387] hover:bg-[#038387]/90 text-white" size="sm">
+          <Button
+            className="bg-[#038387] hover:bg-[#038387]/90 text-white"
+            size="sm"
+            onClick={openInvoiceDialog}
+          >
             <Plus className="w-4 h-4 mr-2" />
-            {isAr ? 'فاتورة جديدة' : 'New Invoice'}
+            {isAr ? 'إنشاء فاتورة' : 'Create Invoice'}
           </Button>
         </div>
       </div>
@@ -119,6 +134,43 @@ export function BillingPage() {
         })}
       </div>
 
+      {/* Collection Summary */}
+      <Card className="bg-gradient-to-r from-[#038387]/5 to-transparent border-[#038387]/20">
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-9 h-9 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+              <Percent className="w-4 h-4 text-[#038387]" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold">{isAr ? 'ملخص التحصيلات' : 'Collection Summary'}</p>
+              <p className="text-xs text-muted-foreground">{isAr ? 'نظرة عامة على حالة التحصيل' : 'Overview of collection performance'}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div>
+              <p className="text-xs text-muted-foreground">{isAr ? 'نسبة التحصيل' : 'Collection Rate'}</p>
+              <p className="text-2xl font-bold text-[#038387] mt-1">{collectionRate}%</p>
+              <Progress value={parseFloat(collectionRate)} className="h-1.5 mt-2" />
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">{isAr ? 'المبلغ المتحصل' : 'Amount Collected'}</p>
+              <p className="text-2xl font-bold text-emerald-600 mt-1">${totalPaid.toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">{isAr ? 'الإجمالي المستحق' : 'Total Due'}</p>
+              <p className="text-2xl font-bold text-amber-600 mt-1">${(totalRevenue - totalPaid).toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">{isAr ? 'المتأخر السداد' : 'Overdue Total'}</p>
+              <p className="text-2xl font-bold text-rose-600 mt-1">${totalOverdue.toLocaleString()}</p>
+              <p className="text-[10px] text-rose-500 mt-1">
+                {mockInvoices.filter(i => i.status === 'overdue').length} {isAr ? 'فاتورة متأخرة' : 'overdue invoice(s)'}
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="flex items-center gap-2 flex-wrap">
@@ -144,6 +196,8 @@ export function BillingPage() {
         {filteredInvoices.map((inv, index) => {
           const balance = inv.amount - inv.paid
           const isOverdue = inv.status === 'overdue'
+          const dueDate = new Date(inv.date)
+          dueDate.setDate(dueDate.getDate() + 30)
           return (
             <motion.div key={inv.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.03 }}>
               <Card className={`medical-card cursor-pointer ${isOverdue ? 'border-rose-200 dark:border-rose-800/50' : ''}`}
@@ -164,16 +218,22 @@ export function BillingPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="text-sm font-semibold">{inv.id}</h3>
                           <Badge className={`text-[10px] ${getStatusBadge(inv.status)}`}>
-                            {getStatusLabel(inv.status)}
+                            {getStatusLabel(inv.status, isAr)}
                           </Badge>
-                          {inv.paymentMethod === 'insurance' && (
+                          {inv.insuranceProvider && (
                             <Badge variant="outline" className="text-[10px]">{inv.insuranceProvider}</Badge>
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">{inv.patientName} · {inv.date}</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">
-                          {inv.items.length} {isAr ? 'عناصر' : 'items'} · {inv.paymentMethod}
-                        </p>
+
+                        {/* Payment method badge + due date */}
+                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                          {getPaymentMethodBadge(inv.paymentMethod, isAr)}
+                          <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                            <CalendarDays className="w-3 h-3" />
+                            {isAr ? 'تاريخ الاستحقاق' : 'Due'}: {dueDate.toISOString().split('T')[0]}
+                          </span>
+                        </div>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
@@ -189,6 +249,14 @@ export function BillingPage() {
                           {isAr ? 'مدفوع بالكامل' : 'Fully Paid'}
                         </p>
                       )}
+                      {inv.status === 'partial' && (
+                        <div className="mt-1">
+                          <Progress value={(inv.paid / inv.amount) * 100} className="h-1.5 w-16" />
+                          <p className="text-[10px] text-muted-foreground mt-0.5">
+                            {((inv.paid / inv.amount) * 100).toFixed(0)}% {isAr ? 'مدفوع' : 'paid'}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -197,7 +265,7 @@ export function BillingPage() {
                     <div className="flex flex-wrap gap-1.5">
                       {inv.items.slice(0, 3).map((item, i) => (
                         <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                          {item.description} ${item.price}
+                          {item.description} ×{item.qty} = ${(item.qty * item.price).toLocaleString()}
                         </span>
                       ))}
                       {inv.items.length > 3 && (
@@ -232,7 +300,7 @@ export function BillingPage() {
         })}
       </div>
 
-      {/* Summary */}
+      {/* Bottom Summary */}
       <Card className="bg-muted/30">
         <CardContent className="p-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
@@ -250,7 +318,7 @@ export function BillingPage() {
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{isAr ? 'نسبة التحصيل' : 'Collection Rate'}</p>
-              <p className="text-lg font-bold text-[#038387] mt-1">{totalRevenue > 0 ? ((totalPaid / totalRevenue) * 100).toFixed(1) : 0}%</p>
+              <p className="text-lg font-bold text-[#038387] mt-1">{collectionRate}%</p>
             </div>
           </div>
         </CardContent>

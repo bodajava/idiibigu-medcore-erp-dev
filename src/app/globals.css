@@ -130,10 +130,15 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
-/* Custom scrollbar */
+/* ========================================
+   CUSTOM SCROLLBAR
+   ======================================== */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -160,32 +165,417 @@
   text-align: right;
 }
 
-/* Medical pulse animation */
+/* ========================================
+   MEDICAL ANIMATIONS
+   ======================================== */
 @keyframes medical-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.1); }
+}
+
+@keyframes medical-glow {
+  0%, 100% { box-shadow: 0 0 5px oklch(0.495 0.09 195 / 0.3); }
+  50% { box-shadow: 0 0 15px oklch(0.495 0.09 195 / 0.5); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes heartbeat {
+  0%, 100% { transform: scale(1); }
+  10% { transform: scale(1.15); }
+  20% { transform: scale(1); }
+  30% { transform: scale(1.1); }
+  40% { transform: scale(1); }
+}
+
+@keyframes gradient-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes count-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .animate-medical-pulse {
   animation: medical-pulse 2s ease-in-out infinite;
 }
 
-/* Smooth transitions */
+.animate-medical-glow {
+  animation: medical-glow 3s ease-in-out infinite;
+}
+
+.animate-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(0.95 0 0 / 0.6) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
+}
+
+.dark .animate-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(0.25 0 0 / 0.6) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-heartbeat {
+  animation: heartbeat 1.5s ease-in-out infinite;
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradient-shift 3s ease infinite;
+}
+
+.animate-count-up {
+  animation: count-up 0.4s ease-out forwards;
+}
+
+/* ========================================
+   SMOOTH TRANSITIONS
+   ======================================== */
 .sidebar-transition {
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Card hover effects */
+/* ========================================
+   CARD EFFECTS
+   ======================================== */
 .medical-card {
-  transition: all 0.2s ease;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+.medical-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, oklch(0.495 0.09 195 / 0), transparent);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.medical-card:hover::before {
+  opacity: 1;
 }
 .medical-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px -2px oklch(0.495 0.09 195 / 0.15);
+  transform: translateY(-2px);
+  box-shadow:
+    0 4px 16px -4px oklch(0.495 0.09 195 / 0.15),
+    0 2px 4px -2px oklch(0 0 0 / 0.08);
 }
 
-/* Status indicators */
+/* Premium card variant */
+.medical-card-premium {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+  border: 1px solid oklch(0.91 0.005 180 / 0.6);
+}
+.dark .medical-card-premium {
+  border-color: oklch(0.28 0.015 200 / 0.6);
+}
+.medical-card-premium:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    0 8px 32px -8px oklch(0.495 0.09 195 / 0.2),
+    0 4px 8px -4px oklch(0 0 0 / 0.1);
+  border-color: oklch(0.495 0.09 195 / 0.3);
+}
+
+/* ========================================
+   GLASSMORPHISM EFFECTS
+   ======================================== */
+.glass {
+  background: oklch(1 0 0 / 0.7);
+  backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid oklch(1 0 0 / 0.3);
+}
+.dark .glass {
+  background: oklch(0.18 0.015 200 / 0.7);
+  backdrop-filter: blur(16px) saturate(180%);
+  border-color: oklch(0.18 0.015 200 / 0.3);
+}
+
+.glass-strong {
+  background: oklch(1 0 0 / 0.85);
+  backdrop-filter: blur(24px) saturate(200%);
+  border: 1px solid oklch(1 0 0 / 0.5);
+}
+.dark .glass-strong {
+  background: oklch(0.18 0.015 200 / 0.85);
+  backdrop-filter: blur(24px) saturate(200%);
+  border-color: oklch(0.18 0.015 200 / 0.5);
+}
+
+/* ========================================
+   STATUS INDICATORS
+   ======================================== */
 .status-online { color: oklch(0.65 0.2 140); }
 .status-busy { color: oklch(0.6 0.2 40); }
 .status-offline { color: oklch(0.6 0 0); }
 .status-urgent { color: oklch(0.577 0.245 27.325); }
+
+/* Status dot with ring */
+.status-dot {
+  position: relative;
+}
+.status-dot::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  opacity: 0.3;
+}
+.status-dot.online::after {
+  animation: medical-pulse 2s ease-in-out infinite;
+}
+
+/* ========================================
+   SKELETON LOADING
+   ======================================== */
+.skeleton-medical {
+  background: linear-gradient(
+    90deg,
+    oklch(0.96 0.005 180) 25%,
+    oklch(0.93 0.005 180) 50%,
+    oklch(0.96 0.005 180) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 0.375rem;
+}
+.dark .skeleton-medical {
+  background: linear-gradient(
+    90deg,
+    oklch(0.22 0.015 200) 25%,
+    oklch(0.26 0.015 200) 50%,
+    oklch(0.22 0.015 200) 75%
+  );
+  background-size: 200% 100%;
+}
+
+/* ========================================
+   GRADIENT BACKGROUNDS
+   ======================================== */
+.gradient-brand {
+  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.55 0.12 200));
+}
+.gradient-brand-soft {
+  background: linear-gradient(135deg, oklch(0.495 0.09 195 / 0.08), oklch(0.55 0.12 200 / 0.04));
+}
+.gradient-brand-glow {
+  background: radial-gradient(ellipse at top right, oklch(0.495 0.09 195 / 0.08), transparent 70%);
+}
+
+.gradient-success {
+  background: linear-gradient(135deg, oklch(0.65 0.15 140), oklch(0.7 0.12 155));
+}
+.gradient-warning {
+  background: linear-gradient(135deg, oklch(0.6 0.2 40), oklch(0.65 0.18 55));
+}
+.gradient-danger {
+  background: linear-gradient(135deg, oklch(0.577 0.245 27.325), oklch(0.55 0.22 15));
+}
+
+/* ========================================
+   BRAND TEXT GRADIENT
+   ======================================== */
+.text-gradient-brand {
+  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.55 0.12 200));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ========================================
+   KPI CARD ENHANCEMENTS
+   ======================================== */
+.kpi-card {
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, oklch(0.495 0.09 195), oklch(0.65 0.12 200));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+.kpi-card:hover::after {
+  transform: scaleX(1);
+}
+
+/* ========================================
+   TABLE ENHANCEMENTS
+   ======================================== */
+.table-row-hover {
+  transition: all 0.15s ease;
+}
+.table-row-hover:hover {
+  background: oklch(0.97 0.005 180 / 0.5);
+}
+.dark .table-row-hover:hover {
+  background: oklch(0.2 0.015 200 / 0.5);
+}
+
+/* ========================================
+   BADGE ENHANCEMENTS
+   ======================================== */
+.badge-glow {
+  box-shadow: 0 0 8px oklch(0.495 0.09 195 / 0.3);
+}
+
+/* ========================================
+   BUTTON ENHANCEMENTS
+   ======================================== */
+.btn-brand {
+  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.52 0.1 198));
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px oklch(0.495 0.09 195 / 0.3);
+}
+.btn-brand:hover {
+  background: linear-gradient(135deg, oklch(0.52 0.1 195), oklch(0.55 0.11 198));
+  box-shadow: 0 4px 16px oklch(0.495 0.09 195 / 0.4);
+  transform: translateY(-1px);
+}
+.btn-brand:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 4px oklch(0.495 0.09 195 / 0.3);
+}
+
+/* ========================================
+   DIALOG/COMMAND PALETTE EFFECTS
+   ======================================== */
+.dialog-glass {
+  background: oklch(1 0 0 / 0.92);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    0 8px 32px oklch(0 0 0 / 0.12),
+    0 2px 8px oklch(0 0 0 / 0.06);
+}
+.dark .dialog-glass {
+  background: oklch(0.16 0.02 200 / 0.92);
+  box-shadow:
+    0 8px 32px oklch(0 0 0 / 0.4),
+    0 2px 8px oklch(0 0 0 / 0.2),
+    inset 0 1px 0 oklch(1 0 0 / 0.05);
+}
+
+/* ========================================
+   HEADER ENHANCEMENTS
+   ======================================== */
+.header-glass {
+  background: oklch(1 0 0 / 0.8);
+  backdrop-filter: blur(16px) saturate(180%);
+}
+.dark .header-glass {
+  background: oklch(0.16 0.02 200 / 0.8);
+  backdrop-filter: blur(16px) saturate(180%);
+}
+
+/* ========================================
+   SIDEBAR ENHANCEMENTS
+   ======================================== */
+.sidebar-active-indicator {
+  position: relative;
+}
+.sidebar-active-indicator::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 60%;
+  background: oklch(0.65 0.1 195);
+  border-radius: 0 3px 3px 0;
+  box-shadow: 0 0 8px oklch(0.65 0.1 195 / 0.4);
+}
+[dir="rtl"] .sidebar-active-indicator::before {
+  left: auto;
+  right: 0;
+  border-radius: 3px 0 0 3px;
+}
+
+/* ========================================
+   TOOLTIP ENHANCEMENTS
+   ======================================== */
+.tooltip-medical {
+  background: oklch(0.16 0.02 200 / 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid oklch(0.28 0.015 200 / 0.5);
+  box-shadow: 0 4px 12px oklch(0 0 0 / 0.15);
+}
+
+/* ========================================
+   INPUT ENHANCEMENTS
+   ======================================== */
+.input-glow:focus {
+  box-shadow: 0 0 0 3px oklch(0.495 0.09 195 / 0.15);
+  border-color: oklch(0.495 0.09 195 / 0.5);
+}
+
+/* ========================================
+   SCROLL AREA ENHANCEMENTS
+   ======================================== */
+.scroll-fade-bottom {
+  mask-image: linear-gradient(to bottom, black 85%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 85%, transparent 100%);
+}
+
+/* ========================================
+   RESPONSIVE UTILITIES
+   ======================================== */
+@media (max-width: 768px) {
+  .medical-card:hover {
+    transform: none;
+    box-shadow: 0 2px 8px -2px oklch(0.495 0.09 195 / 0.1);
+  }
+  .medical-card-premium:hover {
+    transform: none;
+  }
+}
+
+/* ========================================
+   SELECTION COLOR
+   ======================================== */
+::selection {
+  background: oklch(0.495 0.09 195 / 0.2);
+  color: oklch(0.195 0.01 200);
+}
+.dark ::selection {
+  background: oklch(0.6 0.1 195 / 0.3);
+  color: oklch(0.93 0.005 180);
+}

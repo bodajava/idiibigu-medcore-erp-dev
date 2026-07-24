@@ -28,6 +28,9 @@ import { PatientRegistrationDialog } from '@/components/dialogs/patient-registra
 import { NewAppointmentDialog } from '@/components/dialogs/new-appointment-dialog'
 import { LabOrderDialog } from '@/components/dialogs/lab-order-dialog'
 import { NewPrescriptionDialog } from '@/components/dialogs/new-prescription-dialog'
+import { NewInvoiceDialog } from '@/components/dialogs/new-invoice-dialog'
+import { PharmacyReorderDialog } from '@/components/dialogs/pharmacy-reorder-dialog'
+import { CommandPalette } from '@/components/layout/command-palette'
 import { motion, AnimatePresence } from 'framer-motion'
 
 const pageComponents: Record<string, React.ComponentType> = {
@@ -62,7 +65,7 @@ const queryClient = new QueryClient({
 })
 
 export default function Home() {
-  const { currentPage, sidebarOpen, language, dir, patientDialogOpen, appointmentDialogOpen, labOrderDialogOpen, prescriptionDialogOpen, closePatientDialog, closeAppointmentDialog, closeLabOrderDialog, closePrescriptionDialog } = useAppStore()
+  const { currentPage, sidebarOpen, language, dir, patientDialogOpen, appointmentDialogOpen, labOrderDialogOpen, prescriptionDialogOpen, invoiceDialogOpen, reorderDialogOpen, commandPaletteOpen, closePatientDialog, closeAppointmentDialog, closeLabOrderDialog, closePrescriptionDialog, closeInvoiceDialog, closeReorderDialog, openCommandPalette, closeCommandPalette } = useAppStore()
 
   useEffect(() => {
     document.documentElement.dir = dir
@@ -99,16 +102,16 @@ export default function Home() {
           </AnimatePresence>
 
           {/* Footer */}
-          <footer className="border-t border-border bg-card/50 px-6 py-3">
+          <footer className="border-t border-border/50 bg-card/30 backdrop-blur-sm px-6 py-3">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded bg-[#038387] flex items-center justify-center">
+                <div className="w-5 h-5 rounded-md gradient-brand flex items-center justify-center shadow-sm">
                   <span className="text-white text-[8px] font-bold">M</span>
                 </div>
                 <span>MedCore ERP v1.0 — {language === 'ar' ? 'منصة إدارة الرعاية الصحية' : 'Enterprise Healthcare Platform'}</span>
               </div>
               <div className="flex items-center gap-3">
-                <span>Built by <span className="font-medium text-[#038387]">idiibi</span></span>
+                <span>Built by <span className="font-semibold text-gradient-brand">idiibi</span></span>
                 <span className="hidden sm:inline">·</span>
                 <span className="hidden sm:inline">© {new Date().getFullYear()}</span>
               </div>
@@ -121,6 +124,11 @@ export default function Home() {
         <NewAppointmentDialog open={appointmentDialogOpen} onOpenChange={(v) => { if (!v) closeAppointmentDialog(); else useAppStore.getState().openAppointmentDialog() }} />
         <LabOrderDialog open={labOrderDialogOpen} onOpenChange={(v) => { if (!v) closeLabOrderDialog(); else useAppStore.getState().openLabOrderDialog() }} />
         <NewPrescriptionDialog open={prescriptionDialogOpen} onOpenChange={(v) => { if (!v) closePrescriptionDialog(); else useAppStore.getState().openPrescriptionDialog() }} />
+        <NewInvoiceDialog open={invoiceDialogOpen} onOpenChange={(v) => { if (!v) closeInvoiceDialog(); else useAppStore.getState().openInvoiceDialog() }} />
+        <PharmacyReorderDialog open={reorderDialogOpen} onOpenChange={(v) => { if (!v) closeReorderDialog(); else useAppStore.getState().openReorderDialog() }} />
+
+        {/* Command Palette */}
+        <CommandPalette open={commandPaletteOpen} onOpenChange={(v) => { if (v) openCommandPalette(); else closeCommandPalette() }} />
       </div>
     </QueryClientProvider>
   )

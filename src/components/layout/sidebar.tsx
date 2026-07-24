@@ -144,7 +144,7 @@ export function AppSidebar() {
                             "w-full h-10 flex items-center gap-3 text-sm font-medium transition-all duration-200",
                             "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                             isActive
-                              ? "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90 hover:text-sidebar-primary-foreground shadow-sm"
+                              ? "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90 hover:text-sidebar-primary-foreground shadow-md shadow-[#038387]/20"
                               : "text-sidebar-foreground/80",
                             !sidebarOpen && "justify-center px-0"
                           )}
