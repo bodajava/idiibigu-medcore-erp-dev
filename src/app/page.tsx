@@ -24,6 +24,7 @@ import { ReportsPage } from '@/components/reports/reports-page'
 import { AIAssistantPage } from '@/components/ai-assistant/ai-assistant-page'
 import { SettingsPage } from '@/components/settings/settings-page'
 import { NotificationsPage } from '@/components/notifications/notifications-page'
+import { ProfilePage } from '@/components/profile/profile-page'
 import { TelemedicinePage } from '@/components/telemedicine/telemedicine-page'
 import { PatientRegistrationDialog } from '@/components/dialogs/patient-registration-dialog'
 import { NewAppointmentDialog } from '@/components/dialogs/new-appointment-dialog'
@@ -33,6 +34,7 @@ import { NewInvoiceDialog } from '@/components/dialogs/new-invoice-dialog'
 import { PharmacyReorderDialog } from '@/components/dialogs/pharmacy-reorder-dialog'
 import { CommandPalette } from '@/components/layout/command-palette'
 import { PageBreadcrumb } from '@/components/layout/page-breadcrumb'
+import { LoginPage } from '@/components/auth/login-page'
 import { motion, AnimatePresence } from 'framer-motion'
 
 const pageComponents: Record<string, React.ComponentType> = {
@@ -55,6 +57,7 @@ const pageComponents: Record<string, React.ComponentType> = {
   'ai-assistant': AIAssistantPage,
   'settings': SettingsPage,
   'notifications': NotificationsPage,
+  'profile': ProfilePage,
   'telemedicine': TelemedicinePage,
 }
 
@@ -68,7 +71,7 @@ const queryClient = new QueryClient({
 })
 
 export default function Home() {
-  const { currentPage, sidebarOpen, language, dir, patientDialogOpen, appointmentDialogOpen, labOrderDialogOpen, prescriptionDialogOpen, invoiceDialogOpen, reorderDialogOpen, commandPaletteOpen, closePatientDialog, closeAppointmentDialog, closeLabOrderDialog, closePrescriptionDialog, closeInvoiceDialog, closeReorderDialog, openCommandPalette, closeCommandPalette } = useAppStore()
+  const { currentPage, sidebarOpen, language, dir, isAuthenticated, loginPage, patientDialogOpen, appointmentDialogOpen, labOrderDialogOpen, prescriptionDialogOpen, invoiceDialogOpen, reorderDialogOpen, commandPaletteOpen, closePatientDialog, closeAppointmentDialog, closeLabOrderDialog, closePrescriptionDialog, closeInvoiceDialog, closeReorderDialog, openCommandPalette, closeCommandPalette } = useAppStore()
 
   useEffect(() => {
     document.documentElement.dir = dir
@@ -88,6 +91,15 @@ export default function Home() {
   }, [openCommandPalette])
 
   const PageComponent = pageComponents[currentPage] || DashboardPage
+
+  // Show login page if not authenticated
+  if (loginPage || !isAuthenticated) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <LoginPage />
+      </QueryClientProvider>
+    )
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

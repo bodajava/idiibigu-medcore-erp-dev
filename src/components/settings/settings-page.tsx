@@ -17,11 +17,20 @@ import {
   Sun, Moon, MonitorDot, Volume2, VolumeX, Eye, EyeOff,
   ShieldCheck, Timer, KeyRound, Copy, Webhook, Activity,
   Heart, Cpu, Database, Wifi, ChevronRight, SlidersHorizontal,
-  LayoutDashboard, PaletteIcon
+  LayoutDashboard, PaletteIcon, Users, Pencil, Trash2, Plus, UserPlus
 } from 'lucide-react'
 import { motion } from 'framer-motion'
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { toast } from 'sonner'
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table'
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Textarea } from '@/components/ui/textarea'
+import { ScrollArea } from '@/components/ui/scroll-area'
 
 /* ─── Reusable Sub-Components ─── */
 
@@ -152,6 +161,16 @@ export function SettingsPage() {
   const [autoBackup, setAutoBackup] = useState(true)
   const [auditLog, setAuditLog] = useState(true)
 
+  // Audit log entries for Security tab
+  const [securityAuditLogs, setSecurityAuditLogs] = useState<Array<{
+    id: string
+    action: string
+    entity: string
+    details: string | null
+    createdAt: string
+    user: { name: string; nameAr: string | null } | null
+  }>>([])
+
   // Integration
   const [apiKeyEnabled, setApiKeyEnabled] = useState(true)
   const [apiKeyValue] = useState('mcr_live_sk_a1b2c3d4e5f6g7h8')
@@ -164,6 +183,24 @@ export function SettingsPage() {
   const [pharmacyConnected, setPharmacyConnected] = useState(true)
 
   const markChanged = useCallback(() => setHasChanges(true), [])
+
+  // Fetch last 5 audit logs for Security tab
+  const fetchSecurityAuditLogs = async () => {
+    try {
+      const res = await fetch('/api/audit?limit=5')
+      if (res.ok) {
+        const data = await res.json()
+        setSecurityAuditLogs(data.logs || [])
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchSecurityAuditLogs()
+  }, [])
 
   const handleSave = useCallback(() => {
     setSaving(true)
@@ -184,8 +221,241 @@ export function SettingsPage() {
     toast.success(isAr ? 'تم نسخ مفتاح API' : 'API key copied to clipboard')
   }, [isAr, apiKeyValue])
 
+  /* ─── Users & Roles State ─── */
+  const [usersList, setUsersList] = useState<any[]>([])
+  const [rolesList, setRolesList] = useState<any[]>([])
+  const [usersLoading, setUsersLoading] = useState(false)
+  const [rolesLoading, setRolesLoading] = useState(false)
+
+  // User dialog
+  const [userDialogOpen, setUserDialogOpen] = useState(false)
+  const [userEditingId, setUserEditingId] = useState<string | null>(null)
+  const [userForm, setUserForm] = useState({ name: '', nameAr: '', email: '', phone: '', password: '', role: 'staff' })
+
+  // Role dialog
+  const [roleDialogOpen, setRoleDialogOpen] = useState(false)
+  const [roleEditingId, setRoleEditingId] = useState<string | null>(null)
+  const [roleForm, setRoleForm] = useState({ name: '', nameAr: '', description: '', permissions: '{}' })
+
+  // Permissions modules
+  const permissionModules = [
+    'dashboard', 'patients', 'appointments', 'doctors', 'prescriptions',
+    'laboratory', 'pharmacy', 'billing', 'rooms', 'nursing', 'hr', 'crm',
+    'accounting', 'reports', 'ai-assistant', 'settings', 'notifications', 'telemedicine'
+  ]
+  const permissionActions = ['read', 'write', 'delete', 'manage']
+
+  // Fetch users
+  const fetchUsers = async () => {
+    setUsersLoading(true)
+    try {
+      const res = await fetch('/api/auth/users')
+      if (res.ok) {
+        const data = await res.json()
+        setUsersList(data.users || [])
+      }
+    } catch (err) {
+      console.error('Fetch users error:', err)
+    }
+    setUsersLoading(false)
+  }
+
+  // Fetch roles
+  const fetchRoles = async () => {
+    setRolesLoading(true)
+    try {
+      const res = await fetch('/api/auth/roles')
+      if (res.ok) {
+        const data = await res.json()
+        setRolesList(data.roles || [])
+      }
+    } catch (err) {
+      console.error('Fetch roles error:', err)
+    }
+    setRolesLoading(false)
+  }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchUsers()
+    void fetchRoles()
+  }, [])
+
+  // User CRUD handlers
+  const openAddUserDialog = useCallback(() => {
+    setUserEditingId(null)
+    setUserForm({ name: '', nameAr: '', email: '', phone: '', password: '', role: 'staff' })
+    setUserDialogOpen(true)
+  }, [])
+
+  const openEditUserDialog = useCallback((user: any) => {
+    setUserEditingId(user.id)
+    setUserForm({
+      name: user.name || '',
+      nameAr: user.nameAr || '',
+      email: user.email || '',
+      phone: user.phone || '',
+      password: '',
+      role: user.role || 'staff',
+    })
+    setUserDialogOpen(true)
+  }, [])
+
+  const handleSaveUser = useCallback(async () => {
+    if (!userForm.name || !userForm.email) {
+      toast.error(isAr ? 'الاسم والبريد الإلكتروني مطلوبان' : 'Name and email are required')
+      return
+    }
+    try {
+      const payload: any = {
+        name: userForm.name,
+        nameAr: userForm.nameAr || undefined,
+        email: userForm.email,
+        phone: userForm.phone || undefined,
+        role: userForm.role,
+      }
+      if (!userEditingId && !userForm.password) {
+        toast.error(isAr ? 'كلمة المرور مطلوبة للمستخدم الجديد' : 'Password is required for new user')
+        return
+      }
+      if (userForm.password) {
+        payload.password = userForm.password
+      }
+
+      let res: Response
+      if (userEditingId) {
+        res = await fetch('/api/auth/users', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: userEditingId, ...payload }) })
+      } else {
+        res = await fetch('/api/auth/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      }
+
+      if (res.ok) {
+        toast.success(userEditingId ? (isAr ? 'تم تحديث المستخدم' : 'User updated') : (isAr ? 'تم إنشاء المستخدم' : 'User created'))
+        setUserDialogOpen(false)
+        fetchUsers()
+      } else {
+        const err = await res.json()
+        toast.error(err.error || (isAr ? 'فشل العملية' : 'Operation failed'))
+      }
+    } catch (err) {
+      toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
+    }
+  }, [userForm, userEditingId, isAr, fetchUsers])
+
+  const handleDeleteUser = useCallback(async (userId: string) => {
+    try {
+      const res = await fetch(`/api/auth/users?id=${userId}`, { method: 'DELETE' })
+      if (res.ok) {
+        toast.success(isAr ? 'تم حذف المستخدم' : 'User deleted')
+        fetchUsers()
+      } else {
+        const err = await res.json()
+        toast.error(err.error || (isAr ? 'فشل الحذف' : 'Delete failed'))
+      }
+    } catch (err) {
+      toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
+    }
+  }, [isAr, fetchUsers])
+
+  // Role CRUD handlers
+  const openAddRoleDialog = useCallback(() => {
+    setRoleEditingId(null)
+    setRoleForm({ name: '', nameAr: '', description: '', permissions: '{}' })
+    setRoleDialogOpen(true)
+  }, [])
+
+  const openEditRoleDialog = useCallback((role: any) => {
+    setRoleEditingId(role.id)
+    setRoleForm({
+      name: role.name || '',
+      nameAr: role.nameAr || '',
+      description: role.description || '',
+      permissions: role.permissions || '{}',
+    })
+    setRoleDialogOpen(true)
+  }, [])
+
+  const handleTogglePermission = useCallback((module: string, action: string) => {
+    setRoleForm(prev => {
+      const perms = JSON.parse(prev.permissions || '{}')
+      if (!perms[module]) perms[module] = []
+      const idx = perms[module].indexOf(action)
+      if (idx === -1) {
+        perms[module].push(action)
+      } else {
+        perms[module] = perms[module].filter((a: string) => a !== action)
+        if (perms[module].length === 0) delete perms[module]
+      }
+      return { ...prev, permissions: JSON.stringify(perms) }
+    })
+  }, [])
+
+  const handleSaveRole = useCallback(async () => {
+    if (!roleForm.name) {
+      toast.error(isAr ? 'اسم الدور مطلوب' : 'Role name is required')
+      return
+    }
+    try {
+      const payload = {
+        name: roleForm.name,
+        nameAr: roleForm.nameAr || undefined,
+        description: roleForm.description || undefined,
+        permissions: roleForm.permissions,
+      }
+
+      let res: Response
+      if (roleEditingId) {
+        res = await fetch('/api/auth/roles', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: roleEditingId, ...payload }) })
+      } else {
+        res = await fetch('/api/auth/roles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      }
+
+      if (res.ok) {
+        toast.success(roleEditingId ? (isAr ? 'تم تحديث الدور' : 'Role updated') : (isAr ? 'تم إنشاء الدور' : 'Role created'))
+        setRoleDialogOpen(false)
+        fetchRoles()
+      } else {
+        const err = await res.json()
+        toast.error(err.error || (isAr ? 'فشل العملية' : 'Operation failed'))
+      }
+    } catch (err) {
+      toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
+    }
+  }, [roleForm, roleEditingId, isAr, fetchRoles])
+
+  const handleDeleteRole = useCallback(async (roleId: string) => {
+    try {
+      const res = await fetch(`/api/auth/roles?id=${roleId}`, { method: 'DELETE' })
+      if (res.ok) {
+        toast.success(isAr ? 'تم حذف الدور' : 'Role deleted')
+        fetchRoles()
+        fetchUsers()
+      } else {
+        const err = await res.json()
+        toast.error(err.error || (isAr ? 'فشل الحذف' : 'Delete failed'))
+      }
+    } catch (err) {
+      toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
+    }
+  }, [isAr, fetchRoles, fetchUsers])
+
+  // Count total permissions for a role
+  const countPermissions = useCallback((permissionsStr: string) => {
+    try {
+      const perms = JSON.parse(permissionsStr || '{}')
+      let count = 0
+      for (const mod of Object.values(perms) as string[][]) {
+        count += mod.length
+      }
+      return count
+    } catch {
+      return 0
+    }
+  }, [])
+
   const tabs = [
     { id: 'general', label: isAr ? 'عام' : 'General', icon: Building2 },
+    { id: 'users-roles', label: isAr ? 'المستخدمين والأدوار' : 'Users & Roles', icon: Users },
     { id: 'appearance', label: isAr ? 'المظهر' : 'Appearance', icon: Palette },
     { id: 'notifications', label: isAr ? 'الإشعارات' : 'Notifications', icon: Bell },
     { id: 'security', label: isAr ? 'الأمان' : 'Security', icon: Shield },
@@ -383,6 +653,444 @@ export function SettingsPage() {
               </div>
             </SectionCard>
           </div>
+        </TabsContent>
+
+        {/* ═══════ Users & Roles Tab ═══════ */}
+        <TabsContent value="users-roles" className="space-y-6">
+          {/* ── Users Management ── */}
+          <SectionCard
+            title={isAr ? 'إدارة المستخدمين' : 'Users Management'}
+            description={isAr ? 'إدارة حسابات المستخدمين والأدوار' : 'Manage user accounts and roles'}
+            icon={UserPlus}
+          >
+            <div className="pt-2">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="text-xs bg-[#038387]/10 text-[#038387]">
+                    {usersList.length} {isAr ? 'مستخدم' : 'users'}
+                  </Badge>
+                </div>
+                <Button
+                  size="sm"
+                  className="bg-[#038387] hover:bg-[#038387]/90 text-white text-xs gap-1.5"
+                  onClick={openAddUserDialog}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  {isAr ? 'إضافة مستخدم' : 'Add User'}
+                </Button>
+              </div>
+
+              {usersLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <RefreshCw className="w-5 h-5 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <div className="border rounded-lg overflow-hidden">
+                  <div className="max-h-[400px] overflow-y-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/30 hover:bg-muted/30">
+                          <TableHead className="text-xs font-semibold">{isAr ? 'الاسم' : 'Name'}</TableHead>
+                          <TableHead className="text-xs font-semibold">{isAr ? 'البريد الإلكتروني' : 'Email'}</TableHead>
+                          <TableHead className="text-xs font-semibold">{isAr ? 'الدور' : 'Role'}</TableHead>
+                          <TableHead className="text-xs font-semibold">{isAr ? 'الحالة' : 'Status'}</TableHead>
+                          <TableHead className="text-xs font-semibold">{isAr ? 'آخر دخول' : 'Last Login'}</TableHead>
+                          <TableHead className="text-xs font-semibold text-end">{isAr ? 'إجراءات' : 'Actions'}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {usersList.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={6} className="text-center py-8 text-muted-foreground text-xs">
+                              {isAr ? 'لا يوجد مستخدمين بعد' : 'No users yet'}
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          usersList.map((user) => (
+                            <TableRow key={user.id} className="group">
+                              <TableCell className="text-xs font-medium">
+                                <div className="flex items-center gap-2">
+                                  <div className="w-7 h-7 rounded-full bg-[#038387]/10 flex items-center justify-center shrink-0">
+                                    <span className="text-[10px] font-bold text-[#038387]">
+                                      {user.name?.charAt(0)?.toUpperCase() || '?'}
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <div className="font-medium">{user.name}</div>
+                                    {user.nameAr && (
+                                      <div className="text-[10px] text-muted-foreground">{user.nameAr}</div>
+                                    )}
+                                  </div>
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-xs">{user.email}</TableCell>
+                              <TableCell className="text-xs">
+                                <Badge
+                                  variant="secondary"
+                                  className={`text-[10px] font-medium ${
+                                    user.role === 'admin'
+                                      ? 'bg-amber-500/10 text-amber-600'
+                                      : user.role === 'doctor'
+                                        ? 'bg-emerald-500/10 text-emerald-600'
+                                        : user.role === 'nurse'
+                                          ? 'bg-sky-500/10 text-sky-600'
+                                          : 'bg-[#038387]/10 text-[#038387]'
+                                  }`}
+                                >
+                                  {user.roleObj?.nameAr || user.role}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-xs">
+                                <Badge
+                                  variant="secondary"
+                                  className={`text-[10px] ${
+                                    user.status === 'active'
+                                      ? 'bg-emerald-500/10 text-emerald-600'
+                                      : 'bg-rose-500/10 text-rose-600'
+                                  }`}
+                                >
+                                  <div className={`w-1.5 h-1.5 rounded-full me-1 ${user.status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                  {user.status === 'active'
+                                    ? (isAr ? 'نشط' : 'Active')
+                                    : (isAr ? 'غير نشط' : 'Inactive')}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="text-xs text-muted-foreground">
+                                {user.lastLogin
+                                  ? new Date(user.lastLogin).toLocaleDateString(isAr ? 'ar' : 'en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                                  : '—'}
+                              </TableCell>
+                              <TableCell className="text-end">
+                                <div className="flex items-center justify-end gap-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="w-7 h-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={() => openEditUserDialog(user)}
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="w-7 h-7 opacity-0 group-hover:opacity-100 transition-opacity text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+                                    onClick={() => handleDeleteUser(user.id)}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              )}
+            </div>
+          </SectionCard>
+
+          {/* ── Roles Management ── */}
+          <SectionCard
+            title={isAr ? 'إدارة الأدوار' : 'Roles Management'}
+            description={isAr ? 'إنشاء وتكوين أدوار وصلاحيات المستخدمين' : 'Create and configure user roles and permissions'}
+            icon={ShieldCheck}
+          >
+            <div className="pt-2">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="text-xs bg-[#038387]/10 text-[#038387]">
+                    {rolesList.length} {isAr ? 'دور' : 'roles'}
+                  </Badge>
+                </div>
+                <Button
+                  size="sm"
+                  className="bg-[#038387] hover:bg-[#038387]/90 text-white text-xs gap-1.5"
+                  onClick={openAddRoleDialog}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  {isAr ? 'إضافة دور' : 'Add Role'}
+                </Button>
+              </div>
+
+              {rolesLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <RefreshCw className="w-5 h-5 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                  {rolesList.length === 0 ? (
+                    <div className="col-span-full text-center py-8 text-muted-foreground text-xs">
+                      {isAr ? 'لا توجد أدوار بعد' : 'No roles yet'}
+                    </div>
+                  ) : (
+                    rolesList.map((role) => (
+                      <motion.div
+                        key={role.id}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="border rounded-xl p-4 hover:border-[#038387]/30 hover:shadow-sm transition-all group"
+                      >
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-lg bg-[#038387]/10 flex items-center justify-center shrink-0">
+                              <ShieldCheck className="w-4 h-4 text-[#038387]" />
+                            </div>
+                            <div>
+                              <h4 className="text-sm font-semibold">{role.name}</h4>
+                              {role.nameAr && (
+                                <p className="text-[10px] text-muted-foreground">{role.nameAr}</p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="w-7 h-7"
+                              onClick={() => openEditRoleDialog(role)}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="w-7 h-7 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+                              onClick={() => handleDeleteRole(role.id)}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                        {role.description && (
+                          <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{role.description}</p>
+                        )}
+                        <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                            <Users className="w-3 h-3" />
+                            <span>{role._count?.users || 0} {isAr ? 'مستخدم' : 'users'}</span>
+                          </div>
+                          <div className="w-px h-3 bg-border" />
+                          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                            <Key className="w-3 h-3" />
+                            <span>{countPermissions(role.permissions)} {isAr ? 'صلاحية' : 'permissions'}</span>
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          </SectionCard>
+
+          {/* ── User Add/Edit Dialog ── */}
+          <Dialog open={userDialogOpen} onOpenChange={setUserDialogOpen}>
+            <DialogContent className="sm:max-w-[480px]">
+              <DialogHeader>
+                <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 text-[#038387]" />
+                  {userEditingId
+                    ? (isAr ? 'تعديل المستخدم' : 'Edit User')
+                    : (isAr ? 'إضافة مستخدم جديد' : 'Add New User')}
+                </DialogTitle>
+                <DialogDescription className="text-xs">
+                  {userEditingId
+                    ? (isAr ? 'تحديث بيانات المستخدم' : 'Update user information')
+                    : (isAr ? 'إنشاء حساب مستخدم جديد' : 'Create a new user account')}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-3 py-2">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium">{isAr ? 'الاسم (إنجليزي)' : 'Name (English)'}</Label>
+                    <Input
+                      value={userForm.name}
+                      onChange={(e) => setUserForm(p => ({ ...p, name: e.target.value }))}
+                      className="h-9 text-sm"
+                      placeholder={isAr ? 'John Doe' : 'John Doe'}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium">{isAr ? 'الاسم (عربي)' : 'Name (Arabic)'}</Label>
+                    <Input
+                      value={userForm.nameAr}
+                      onChange={(e) => setUserForm(p => ({ ...p, nameAr: e.target.value }))}
+                      className="h-9 text-sm"
+                      placeholder={isAr ? 'محمد أحمد' : 'محمد أحمد'}
+                      dir="rtl"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">{isAr ? 'البريد الإلكتروني' : 'Email'}</Label>
+                  <Input
+                    type="email"
+                    value={userForm.email}
+                    onChange={(e) => setUserForm(p => ({ ...p, email: e.target.value }))}
+                    className="h-9 text-sm"
+                    placeholder="user@example.com"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">{isAr ? 'الهاتف' : 'Phone'}</Label>
+                  <Input
+                    value={userForm.phone}
+                    onChange={(e) => setUserForm(p => ({ ...p, phone: e.target.value }))}
+                    className="h-9 text-sm"
+                    placeholder="+966 5xx xxx xxxx"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">
+                    {isAr ? 'كلمة المرور' : 'Password'}
+                    {!userEditingId && <span className="text-rose-500 ms-1">*</span>}
+                  </Label>
+                  <Input
+                    type="password"
+                    value={userForm.password}
+                    onChange={(e) => setUserForm(p => ({ ...p, password: e.target.value }))}
+                    className="h-9 text-sm"
+                    placeholder={userEditingId ? (isAr ? 'اتركها فارغة للإبقاء' : 'Leave empty to keep') : '••••••••'}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">{isAr ? 'الدور' : 'Role'}</Label>
+                  <Select value={userForm.role} onValueChange={(v) => setUserForm(p => ({ ...p, role: v }))}>
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {rolesList.map((r) => (
+                        <SelectItem key={r.id} value={r.name} className="text-xs">
+                          {isAr && r.nameAr ? r.nameAr : r.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <DialogFooter className="gap-2">
+                <Button variant="outline" size="sm" onClick={() => setUserDialogOpen(false)}>
+                  {isAr ? 'إلغاء' : 'Cancel'}
+                </Button>
+                <Button
+                  size="sm"
+                  className="bg-[#038387] hover:bg-[#038387]/90 text-white"
+                  onClick={handleSaveUser}
+                >
+                  <Check className="w-3.5 h-3.5 me-1.5" />
+                  {userEditingId ? (isAr ? 'تحديث' : 'Update') : (isAr ? 'إنشاء' : 'Create')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          {/* ── Role Add/Edit Dialog ── */}
+          <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
+            <DialogContent className="sm:max-w-[580px] max-h-[90vh]">
+              <DialogHeader>
+                <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#038387]" />
+                  {roleEditingId
+                    ? (isAr ? 'تعديل الدور' : 'Edit Role')
+                    : (isAr ? 'إضافة دور جديد' : 'Add New Role')}
+                </DialogTitle>
+                <DialogDescription className="text-xs">
+                  {isAr ? 'تحديد اسم الدور والصلاحيات' : 'Define the role name and permissions'}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-3 py-2">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium">{isAr ? 'اسم الدور (إنجليزي)' : 'Role Name (English)'}</Label>
+                    <Input
+                      value={roleForm.name}
+                      onChange={(e) => setRoleForm(p => ({ ...p, name: e.target.value }))}
+                      className="h-9 text-sm"
+                      placeholder="manager"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium">{isAr ? 'اسم الدور (عربي)' : 'Role Name (Arabic)'}</Label>
+                    <Input
+                      value={roleForm.nameAr}
+                      onChange={(e) => setRoleForm(p => ({ ...p, nameAr: e.target.value }))}
+                      className="h-9 text-sm"
+                      placeholder={isAr ? 'مدير' : 'مدير'}
+                      dir="rtl"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">{isAr ? 'الوصف' : 'Description'}</Label>
+                  <Textarea
+                    value={roleForm.description}
+                    onChange={(e) => setRoleForm(p => ({ ...p, description: e.target.value }))}
+                    className="text-sm min-h-[60px]"
+                    placeholder={isAr ? 'وصف مختصر للدور' : 'Brief role description'}
+                    rows={2}
+                  />
+                </div>
+
+                {/* Permissions */}
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <Key className="w-3 h-3 text-muted-foreground" />
+                    {isAr ? 'الصلاحيات' : 'Permissions'}
+                  </Label>
+                  <ScrollArea className="h-[260px] rounded-lg border p-3">
+                    <div className="space-y-3">
+                      {permissionModules.map((mod) => {
+                        const perms: Record<string, string[]> = JSON.parse(roleForm.permissions || '{}')
+                        const modPerms = perms[mod] || []
+                        return (
+                          <div key={mod} className="space-y-1.5">
+                            <div className="flex items-center gap-2">
+                              <div className="w-1.5 h-1.5 rounded-full bg-[#038387]/50" />
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{mod}</span>
+                            </div>
+                            <div className="flex items-center gap-4 ps-3.5">
+                              {permissionActions.map((action) => (
+                                <label
+                                  key={`${mod}-${action}`}
+                                  className="flex items-center gap-1.5 cursor-pointer group/perm"
+                                >
+                                  <Checkbox
+                                    checked={modPerms.includes(action)}
+                                    onCheckedChange={() => handleTogglePermission(mod, action)}
+                                    className="w-3.5 h-3.5 data-[state=checked]:bg-[#038387] data-[state=checked]:border-[#038387]"
+                                  />
+                                  <span className="text-[10px] text-muted-foreground group-hover/perm:text-foreground transition-colors">
+                                    {action}
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </ScrollArea>
+                </div>
+              </div>
+              <DialogFooter className="gap-2">
+                <Button variant="outline" size="sm" onClick={() => setRoleDialogOpen(false)}>
+                  {isAr ? 'إلغاء' : 'Cancel'}
+                </Button>
+                <Button
+                  size="sm"
+                  className="bg-[#038387] hover:bg-[#038387]/90 text-white"
+                  onClick={handleSaveRole}
+                >
+                  <Check className="w-3.5 h-3.5 me-1.5" />
+                  {roleEditingId ? (isAr ? 'تحديث' : 'Update') : (isAr ? 'إنشاء' : 'Create')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </TabsContent>
 
         {/* ═══════ Appearance Tab ═══════ */}
@@ -683,6 +1391,74 @@ export function SettingsPage() {
                 />
               </div>
             </SectionCard>
+
+            {/* ── Audit Log Section ── */}
+            <Card className="medical-card lg:col-span-2">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+                      <Eye className="w-4 h-4 text-[#038387]" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-sm font-semibold">
+                        {isAr ? 'سجل التدقيق' : 'Audit Log'}
+                      </CardTitle>
+                      <CardDescription className="text-[10px]">
+                        {isAr ? 'آخر 5 سجلات تدقيق' : 'Last 5 audit log entries'}
+                      </CardDescription>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => useAppStore.getState().setCurrentPage('notifications')}
+                  >
+                    {isAr ? 'عرض سجل التدقيق الكامل' : 'View Full Audit Log'}
+                    <ChevronRight className="w-3 h-3 ms-1 rtl:rotate-180" />
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {securityAuditLogs.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Eye className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                    <p className="text-sm">{isAr ? 'لا توجد سجلات تدقيق حتى الآن' : 'No audit log entries yet'}</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {securityAuditLogs.map((log) => (
+                      <div
+                        key={log.id}
+                        className="flex items-center gap-3 p-2.5 rounded-lg border hover:bg-muted/20 transition-colors"
+                      >
+                        <div className="w-8 h-8 rounded-full bg-[#038387]/10 flex items-center justify-center shrink-0">
+                          <Activity className="w-3.5 h-3.5 text-[#038387]" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs font-medium truncate">
+                            {isAr && log.user?.nameAr ? log.user.nameAr : log.user?.name || '—'}
+                            {' · '}
+                            <span className="text-muted-foreground">{log.action}</span>
+                            {' → '}
+                            <Badge variant="outline" className="text-[10px] font-normal">{log.entity}</Badge>
+                          </div>
+                          {log.details && (
+                            <div className="text-[10px] text-muted-foreground truncate">{log.details}</div>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                          {new Date(log.createdAt).toLocaleString(isAr ? 'ar-SA' : 'en-US', {
+                            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                          })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
         </TabsContent>
 

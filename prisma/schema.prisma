@@ -215,6 +215,36 @@ model Medicine {
   updatedAt  DateTime @updatedAt
 }
 
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  nameAr      String?
+  description String?
+  permissions String   @default("[]")
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String
+  name          String
+  nameAr        String?
+  phone         String?
+  avatar        String?
+  role          String    @default("staff")
+  roleId        String?
+  roleObj       Role?     @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  status        String    @default("active")
+  lastLogin     DateTime?
+  preferences   String    @default("{}")
+  auditLogs     AuditLog[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
 model Notification {
   id        String   @id @default(cuid())
   type      String
@@ -228,6 +258,7 @@ model Notification {
 model AuditLog {
   id        String   @id @default(cuid())
   userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   action    String
   entity    String
   entityId  String?

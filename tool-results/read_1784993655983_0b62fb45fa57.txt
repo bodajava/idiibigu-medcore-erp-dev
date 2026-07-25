@@ -1,0 +1,2002 @@
+     1→@import "tailwindcss";
+     2→@import "tw-animate-css";
+     3→
+     4→@custom-variant dark (&:is(.dark *));
+     5→
+     6→@theme inline {
+     7→  --color-background: var(--background);
+     8→  --color-foreground: var(--foreground);
+     9→  --font-sans: var(--font-geist-sans);
+    10→  --font-mono: var(--font-geist-mono);
+    11→  --color-sidebar-ring: var(--sidebar-ring);
+    12→  --color-sidebar-border: var(--sidebar-border);
+    13→  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    14→  --color-sidebar-accent: var(--sidebar-accent);
+    15→  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    16→  --color-sidebar-primary: var(--sidebar-primary);
+    17→  --color-sidebar-foreground: var(--sidebar-foreground);
+    18→  --color-sidebar: var(--sidebar);
+    19→  --color-chart-5: var(--chart-5);
+    20→  --color-chart-4: var(--chart-4);
+    21→  --color-chart-3: var(--chart-3);
+    22→  --color-chart-2: var(--chart-2);
+    23→  --color-chart-1: var(--chart-1);
+    24→  --color-ring: var(--ring);
+    25→  --color-input: var(--input);
+    26→  --color-border: var(--border);
+    27→  --color-destructive: var(--destructive);
+    28→  --color-accent-foreground: var(--accent-foreground);
+    29→  --color-accent: var(--accent);
+    30→  --color-muted-foreground: var(--muted-foreground);
+    31→  --color-muted: var(--muted);
+    32→  --color-secondary-foreground: var(--secondary-foreground);
+    33→  --color-secondary: var(--secondary);
+    34→  --color-primary-foreground: var(--primary-foreground);
+    35→  --color-primary: var(--primary);
+    36→  --color-popover-foreground: var(--popover-foreground);
+    37→  --color-popover: var(--popover);
+    38→  --color-card-foreground: var(--card-foreground);
+    39→  --color-card: var(--card);
+    40→  --radius-sm: calc(var(--radius) - 4px);
+    41→  --radius-md: calc(var(--radius) - 2px);
+    42→  --radius-lg: var(--radius);
+    43→  --radius-xl: calc(var(--radius) + 4px);
+    44→  --color-medical: var(--medical);
+    45→  --color-medical-light: var(--medical-light);
+    46→  --color-medical-dark: var(--medical-dark);
+    47→  --color-medical-foreground: var(--medical-foreground);
+    48→}
+    49→
+    50→:root {
+    51→  --radius: 0.625rem;
+    52→  --background: oklch(0.985 0.002 180);
+    53→  --foreground: oklch(0.195 0.01 200);
+    54→  --card: oklch(1 0 0);
+    55→  --card-foreground: oklch(0.195 0.01 200);
+    56→  --popover: oklch(1 0 0);
+    57→  --popover-foreground: oklch(0.195 0.01 200);
+    58→  --primary: oklch(0.495 0.09 195);
+    59→  --primary-foreground: oklch(0.99 0 0);
+    60→  --secondary: oklch(0.96 0.005 180);
+    61→  --secondary-foreground: oklch(0.205 0.01 200);
+    62→  --muted: oklch(0.96 0.005 180);
+    63→  --muted-foreground: oklch(0.5 0.01 200);
+    64→  --accent: oklch(0.94 0.02 180);
+    65→  --accent-foreground: oklch(0.205 0.01 200);
+    66→  --destructive: oklch(0.577 0.245 27.325);
+    67→  --border: oklch(0.91 0.005 180);
+    68→  --input: oklch(0.91 0.005 180);
+    69→  --ring: oklch(0.495 0.09 195);
+    70→  --chart-1: oklch(0.495 0.09 195);
+    71→  --chart-2: oklch(0.65 0.15 140);
+    72→  --chart-3: oklch(0.6 0.2 40);
+    73→  --chart-4: oklch(0.55 0.15 260);
+    74→  --chart-5: oklch(0.7 0.15 330);
+    75→  --sidebar: oklch(0.22 0.04 195);
+    76→  --sidebar-foreground: oklch(0.92 0.005 180);
+    77→  --sidebar-primary: oklch(0.65 0.1 195);
+    78→  --sidebar-primary-foreground: oklch(0.99 0 0);
+    79→  --sidebar-accent: oklch(0.28 0.04 195);
+    80→  --sidebar-accent-foreground: oklch(0.92 0.005 180);
+    81→  --sidebar-border: oklch(0.35 0.03 195);
+    82→  --sidebar-ring: oklch(0.65 0.1 195);
+    83→  --medical: oklch(0.495 0.09 195);
+    84→  --medical-light: oklch(0.92 0.02 195);
+    85→  --medical-dark: oklch(0.38 0.08 195);
+    86→  --medical-foreground: oklch(0.99 0 0);
+    87→}
+    88→
+    89→.dark {
+    90→  --background: oklch(0.13 0.01 200);
+    91→  --foreground: oklch(0.93 0.005 180);
+    92→  --card: oklch(0.18 0.015 200);
+    93→  --card-foreground: oklch(0.93 0.005 180);
+    94→  --popover: oklch(0.18 0.015 200);
+    95→  --popover-foreground: oklch(0.93 0.005 180);
+    96→  --primary: oklch(0.6 0.1 195);
+    97→  --primary-foreground: oklch(0.13 0.01 200);
+    98→  --secondary: oklch(0.22 0.015 200);
+    99→  --secondary-foreground: oklch(0.93 0.005 180);
+   100→  --muted: oklch(0.22 0.015 200);
+   101→  --muted-foreground: oklch(0.65 0.01 200);
+   102→  --accent: oklch(0.25 0.02 195);
+   103→  --accent-foreground: oklch(0.93 0.005 180);
+   104→  --destructive: oklch(0.704 0.191 22.216);
+   105→  --border: oklch(0.28 0.015 200);
+   106→  --input: oklch(0.28 0.015 200);
+   107→  --ring: oklch(0.6 0.1 195);
+   108→  --chart-1: oklch(0.6 0.1 195);
+   109→  --chart-2: oklch(0.65 0.15 140);
+   110→  --chart-3: oklch(0.6 0.2 40);
+   111→  --chart-4: oklch(0.55 0.15 260);
+   112→  --chart-5: oklch(0.7 0.15 330);
+   113→  --sidebar: oklch(0.15 0.02 195);
+   114→  --sidebar-foreground: oklch(0.92 0.005 180);
+   115→  --sidebar-primary: oklch(0.6 0.1 195);
+   116→  --sidebar-primary-foreground: oklch(0.99 0 0);
+   117→  --sidebar-accent: oklch(0.22 0.03 195);
+   118→  --sidebar-accent-foreground: oklch(0.92 0.005 180);
+   119→  --sidebar-border: oklch(0.3 0.02 195);
+   120→  --sidebar-ring: oklch(0.6 0.1 195);
+   121→  --medical: oklch(0.6 0.1 195);
+   122→  --medical-light: oklch(0.3 0.03 195);
+   123→  --medical-dark: oklch(0.45 0.08 195);
+   124→  --medical-foreground: oklch(0.99 0 0);
+   125→}
+   126→
+   127→@layer base {
+   128→  * {
+   129→    @apply border-border outline-ring/50;
+   130→  }
+   131→  body {
+   132→    @apply bg-background text-foreground;
+   133→    font-feature-settings: "cv11", "ss01";
+   134→    -webkit-font-smoothing: antialiased;
+   135→    -moz-osx-font-smoothing: grayscale;
+   136→  }
+   137→}
+   138→
+   139→/* ========================================
+   140→   CUSTOM SCROLLBAR
+   141→   ======================================== */
+   142→::-webkit-scrollbar {
+   143→  width: 8px;
+   144→  height: 8px;
+   145→}
+   146→::-webkit-scrollbar-track {
+   147→  background: oklch(0.97 0.002 180);
+   148→  border-radius: 4px;
+   149→}
+   150→::-webkit-scrollbar-thumb {
+   151→  background: oklch(0.75 0.02 195);
+   152→  border-radius: 4px;
+   153→  border: 2px solid oklch(0.97 0.002 180);
+   154→  background-clip: content-box;
+   155→  transition: background 0.2s ease;
+   156→}
+   157→::-webkit-scrollbar-thumb:hover {
+   158→  background: oklch(0.495 0.09 195);
+   159→  border-color: oklch(0.97 0.002 180);
+   160→  background-clip: content-box;
+   161→}
+   162→::-webkit-scrollbar-corner {
+   163→  background: oklch(0.97 0.002 180);
+   164→}
+   165→.dark ::-webkit-scrollbar-track {
+   166→  background: oklch(0.14 0.01 200);
+   167→  border-radius: 4px;
+   168→}
+   169→.dark ::-webkit-scrollbar-thumb {
+   170→  background: oklch(0.35 0.03 195);
+   171→  border: 2px solid oklch(0.14 0.01 200);
+   172→  background-clip: content-box;
+   173→}
+   174→.dark ::-webkit-scrollbar-thumb:hover {
+   175→  background: oklch(0.6 0.1 195);
+   176→  border-color: oklch(0.14 0.01 200);
+   177→  background-clip: content-box;
+   178→}
+   179→.dark ::-webkit-scrollbar-corner {
+   180→  background: oklch(0.14 0.01 200);
+   181→}
+   182→
+   183→/* RTL support */
+   184→[dir="rtl"] {
+   185→  text-align: right;
+   186→}
+   187→
+   188→/* RTL-aware transitions - translateX respects direction */
+   189→[dir="rtl"] .medical-card:hover,
+   190→[dir="rtl"] .card-glass:hover,
+   191→[dir="rtl"] .kpi-card:hover,
+   192→[dir="rtl"] .hover-elevate:hover,
+   193→[dir="rtl"] .btn-brand:hover,
+   194→[dir="rtl"] .pipeline-card:hover {
+   195→  transform: translateY(var(--hover-y, -4px));
+   196→}
+   197→
+   198→/* RTL page enter animation */
+   199→[dir="rtl"] .page-enter {
+   200→  animation: page-enter-rtl 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+   201→}
+   202→@keyframes page-enter-rtl {
+   203→  from { opacity: 0; transform: translateY(12px); }
+   204→  to { opacity: 1; transform: translateY(0); }
+   205→}
+   206→
+   207→/* RTL slide-up uses same vertical, slide-left uses inverse */
+   208→[dir="rtl"] .animate-slide-up {
+   209→  animation: slide-up-rtl 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+   210→}
+   211→@keyframes slide-up-rtl {
+   212→  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+   213→  to { opacity: 1; transform: translateY(0) scale(1); }
+   214→}
+   215→
+   216→/* ========================================
+   217→   MEDICAL ANIMATIONS
+   218→   ======================================== */
+   219→@keyframes medical-pulse {
+   220→  0%, 100% { opacity: 1; transform: scale(1); }
+   221→  50% { opacity: 0.5; transform: scale(1.1); }
+   222→}
+   223→
+   224→@keyframes medical-glow {
+   225→  0%, 100% { box-shadow: 0 0 5px oklch(0.495 0.09 195 / 0.3); }
+   226→  50% { box-shadow: 0 0 15px oklch(0.495 0.09 195 / 0.5); }
+   227→}
+   228→
+   229→@keyframes shimmer {
+   230→  0% { background-position: -200% 0; }
+   231→  100% { background-position: 200% 0; }
+   232→}
+   233→
+   234→@keyframes float {
+   235→  0%, 100% { transform: translateY(0px); }
+   236→  50% { transform: translateY(-4px); }
+   237→}
+   238→
+   239→@keyframes heartbeat {
+   240→  0%, 100% { transform: scale(1); }
+   241→  10% { transform: scale(1.15); }
+   242→  20% { transform: scale(1); }
+   243→  30% { transform: scale(1.1); }
+   244→  40% { transform: scale(1); }
+   245→}
+   246→
+   247→@keyframes gradient-shift {
+   248→  0% { background-position: 0% 50%; }
+   249→  50% { background-position: 100% 50%; }
+   250→  100% { background-position: 0% 50%; }
+   251→}
+   252→
+   253→@keyframes count-up {
+   254→  from { opacity: 0; transform: translateY(8px); }
+   255→  to { opacity: 1; transform: translateY(0); }
+   256→}
+   257→
+   258→.animate-medical-pulse {
+   259→  animation: medical-pulse 2s ease-in-out infinite;
+   260→}
+   261→
+   262→.animate-medical-glow {
+   263→  animation: medical-glow 3s ease-in-out infinite;
+   264→}
+   265→
+   266→.animate-shimmer {
+   267→  background: linear-gradient(
+   268→    90deg,
+   269→    transparent 0%,
+   270→    oklch(0.95 0 0 / 0.6) 50%,
+   271→    transparent 100%
+   272→  );
+   273→  background-size: 200% 100%;
+   274→  animation: shimmer 2s infinite;
+   275→}
+   276→
+   277→.dark .animate-shimmer {
+   278→  background: linear-gradient(
+   279→    90deg,
+   280→    transparent 0%,
+   281→    oklch(0.25 0 0 / 0.6) 50%,
+   282→    transparent 100%
+   283→  );
+   284→  background-size: 200% 100%;
+   285→}
+   286→
+   287→.animate-float {
+   288→  animation: float 3s ease-in-out infinite;
+   289→}
+   290→
+   291→.animate-heartbeat {
+   292→  animation: heartbeat 1.5s ease-in-out infinite;
+   293→}
+   294→
+   295→.animate-gradient {
+   296→  background-size: 200% 200%;
+   297→  animation: gradient-shift 3s ease infinite;
+   298→}
+   299→
+   300→.animate-count-up {
+   301→  animation: count-up 0.4s ease-out forwards;
+   302→}
+   303→
+   304→/* Pulse brand for important indicators */
+   305→@keyframes pulse-brand {
+   306→  0%, 100% { box-shadow: 0 0 0 0 oklch(0.495 0.09 195 / 0.45); }
+   307→  50% { box-shadow: 0 0 0 8px oklch(0.495 0.09 195 / 0); }
+   308→}
+   309→.animate-pulse-brand {
+   310→  animation: pulse-brand 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+   311→}
+   312→
+   313→/* Spring-like entrance animations */
+   314→@keyframes fade-in {
+   315→  from { opacity: 0; }
+   316→  to { opacity: 1; }
+   317→}
+   318→@keyframes slide-up {
+   319→  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+   320→  to { opacity: 1; transform: translateY(0) scale(1); }
+   321→}
+   322→@keyframes scale-in {
+   323→  from { opacity: 0; transform: scale(0.92); }
+   324→  to { opacity: 1; transform: scale(1); }
+   325→}
+   326→@keyframes slide-down {
+   327→  from { opacity: 0; transform: translateY(-12px); }
+   328→  to { opacity: 1; transform: translateY(0); }
+   329→}
+   330→.animate-fade-in {
+   331→  animation: fade-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+   332→}
+   333→.animate-slide-up {
+   334→  animation: slide-up 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+   335→}
+   336→.animate-scale-in {
+   337→  animation: scale-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+   338→}
+   339→.animate-slide-down {
+   340→  animation: slide-down 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+   341→}
+   342→
+   343→/* ========================================
+   344→   SMOOTH TRANSITIONS
+   345→   ======================================== */
+   346→.sidebar-transition {
+   347→  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+   348→}
+   349→
+   350→/* ========================================
+   351→   CARD EFFECTS
+   352→   ======================================== */
+   353→.medical-card {
+   354→  transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+   355→  position: relative;
+   356→  overflow: hidden;
+   357→  border-radius: 0.75rem;
+   358→  box-shadow:
+   359→    0 1px 2px oklch(0 0 0 / 0.04),
+   360→    inset 0 1px 0 oklch(1 0 0 / 0.4);
+   361→}
+   362→.dark .medical-card {
+   363→  box-shadow:
+   364→    0 1px 2px oklch(0 0 0 / 0.15),
+   365→    inset 0 1px 0 oklch(1 0 0 / 0.04);
+   366→}
+   367→/* Gradient border effect on hover */
+   368→.medical-card::before {
+   369→  content: '';
+   370→  position: absolute;
+   371→  inset: 0;
+   372→  border-radius: inherit;
+   373→  padding: 1.5px;
+   374→  background: linear-gradient(135deg, oklch(0.495 0.09 195 / 0.5), oklch(0.55 0.12 180 / 0.2), oklch(0.6 0.1 200 / 0.5));
+   375→  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+   376→  -webkit-mask-composite: xor;
+   377→  mask-composite: exclude;
+   378→  opacity: 0;
+   379→  transition: opacity 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+   380→  pointer-events: none;
+   381→}
+   382→.medical-card:hover::before {
+   383→  opacity: 1;
+   384→}
+   385→.medical-card:hover {
+   386→  transform: translateY(-4px) scale(1.005);
+   387→  box-shadow:
+   388→    0 8px 24px -6px oklch(0.495 0.09 195 / 0.18),
+   389→    0 4px 8px -2px oklch(0 0 0 / 0.08),
+   390→    0 0 0 1px oklch(0.495 0.09 195 / 0.06);
+   391→}
+   392→.dark .medical-card:hover {
+   393→  box-shadow:
+   394→    0 8px 24px -6px oklch(0.495 0.09 195 / 0.25),
+   395→    0 4px 8px -2px oklch(0 0 0 / 0.25),
+   396→    0 0 0 1px oklch(0.495 0.09 195 / 0.1);
+   397→}
+   398→
+   399→/* Premium card variant */
+   400→.medical-card-premium {
+   401→  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+   402→  position: relative;
+   403→  overflow: hidden;
+   404→  backdrop-filter: blur(12px);
+   405→  border: 1px solid oklch(0.91 0.005 180 / 0.6);
+   406→}
+   407→.dark .medical-card-premium {
+   408→  border-color: oklch(0.28 0.015 200 / 0.6);
+   409→}
+   410→.medical-card-premium:hover {
+   411→  transform: translateY(-3px);
+   412→  box-shadow:
+   413→    0 8px 32px -8px oklch(0.495 0.09 195 / 0.2),
+   414→    0 4px 8px -4px oklch(0 0 0 / 0.1);
+   415→  border-color: oklch(0.495 0.09 195 / 0.3);
+   416→}
+   417→
+   418→/* ========================================
+   419→   GLASSMORPHISM EFFECTS
+   420→   ======================================== */
+   421→.glass {
+   422→  background: oklch(1 0 0 / 0.7);
+   423→  backdrop-filter: blur(16px) saturate(180%);
+   424→  border: 1px solid oklch(1 0 0 / 0.3);
+   425→}
+   426→.dark .glass {
+   427→  background: oklch(0.18 0.015 200 / 0.7);
+   428→  backdrop-filter: blur(16px) saturate(180%);
+   429→  border-color: oklch(0.18 0.015 200 / 0.3);
+   430→}
+   431→
+   432→.glass-strong {
+   433→  background: oklch(1 0 0 / 0.85);
+   434→  backdrop-filter: blur(24px) saturate(200%);
+   435→  border: 1px solid oklch(1 0 0 / 0.5);
+   436→}
+   437→.dark .glass-strong {
+   438→  background: oklch(0.18 0.015 200 / 0.85);
+   439→  backdrop-filter: blur(24px) saturate(200%);
+   440→  border-color: oklch(0.18 0.015 200 / 0.5);
+   441→}
+   442→
+   443→/* Card glass for medical cards */
+   444→.card-glass {
+   445→  background: oklch(1 0 0 / 0.65);
+   446→  backdrop-filter: blur(16px) saturate(180%);
+   447→  border: 1px solid oklch(0.495 0.09 195 / 0.08);
+   448→  box-shadow:
+   449→    0 1px 3px oklch(0 0 0 / 0.04),
+   450→    0 4px 12px -2px oklch(0.495 0.09 195 / 0.08);
+   451→  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+   452→}
+   453→.dark .card-glass {
+   454→  background: oklch(0.18 0.015 200 / 0.65);
+   455→  border-color: oklch(0.495 0.09 195 / 0.12);
+   456→  box-shadow:
+   457→    0 1px 3px oklch(0 0 0 / 0.2),
+   458→    0 4px 12px -2px oklch(0.495 0.09 195 / 0.12);
+   459→}
+   460→.card-glass:hover {
+   461→  box-shadow:
+   462→    0 4px 16px -4px oklch(0.495 0.09 195 / 0.15),
+   463→    0 8px 24px -8px oklch(0 0 0 / 0.06);
+   464→  border-color: oklch(0.495 0.09 195 / 0.18);
+   465→  transform: translateY(-2px);
+   466→}
+   467→.dark .card-glass:hover {
+   468→  box-shadow:
+   469→    0 4px 16px -4px oklch(0.495 0.09 195 / 0.2),
+   470→    0 8px 24px -8px oklch(0 0 0 / 0.25);
+   471→  border-color: oklch(0.495 0.09 195 / 0.25);
+   472→}
+   473→
+   474→/* ========================================
+   475→   STATUS INDICATORS
+   476→   ======================================== */
+   477→.status-online { color: oklch(0.65 0.2 140); }
+   478→.status-busy { color: oklch(0.6 0.2 40); }
+   479→.status-offline { color: oklch(0.6 0 0); }
+   480→.status-urgent { color: oklch(0.577 0.245 27.325); }
+   481→
+   482→/* Status dot with ring */
+   483→.status-dot {
+   484→  position: relative;
+   485→  display: inline-block;
+   486→  width: 8px;
+   487→  height: 8px;
+   488→  border-radius: 9999px;
+   489→  flex-shrink: 0;
+   490→}
+   491→.status-dot::after {
+   492→  content: '';
+   493→  position: absolute;
+   494→  inset: -3px;
+   495→  border-radius: 9999px;
+   496→  opacity: 0;
+   497→  transition: opacity 0.3s ease;
+   498→}
+   499→
+   500→/* Status dot: online - green pulse */
+   501→.status-dot.status-online,
+   502→.status-dot.online {
+   503→  background: oklch(0.65 0.2 140);
+   504→}
+   505→.status-dot.status-online::after,
+   506→.status-dot.online::after {
+   507→  border: 2px solid oklch(0.65 0.2 140);
+   508→  opacity: 1;
+   509→  animation: status-pulse-green 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+   510→}
+   511→@keyframes status-pulse-green {
+   512→  0%, 100% { box-shadow: 0 0 0 0 oklch(0.65 0.2 140 / 0.5); transform: scale(1); }
+   513→  50% { box-shadow: 0 0 0 6px oklch(0.65 0.2 140 / 0); transform: scale(1.15); }
+   514→}
+   515→
+   516→/* Status dot: warning - amber pulse */
+   517→.status-dot.status-warning,
+   518→.status-warning {
+   519→  color: oklch(0.7 0.15 85);
+   520→  background: oklch(0.7 0.15 85);
+   521→}
+   522→.status-dot.status-warning::after,
+   523→.status-warning::after {
+   524→  border: 2px solid oklch(0.7 0.15 85);
+   525→  opacity: 1;
+   526→  animation: status-pulse-amber 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+   527→}
+   528→@keyframes status-pulse-amber {
+   529→  0%, 100% { box-shadow: 0 0 0 0 oklch(0.7 0.15 85 / 0.5); }
+   530→  50% { box-shadow: 0 0 0 5px oklch(0.7 0.15 85 / 0); }
+   531→}
+   532→
+   533→/* Status dot: critical - red pulse */
+   534→.status-dot.status-critical,
+   535→.status-critical {
+   536→  color: oklch(0.577 0.245 27.325);
+   537→  background: oklch(0.577 0.245 27.325);
+   538→}
+   539→.status-dot.status-critical::after,
+   540→.status-critical::after {
+   541→  border: 2px solid oklch(0.577 0.245 27.325);
+   542→  opacity: 1;
+   543→  animation: status-pulse-red 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+   544→}
+   545→@keyframes status-pulse-red {
+   546→  0%, 100% { box-shadow: 0 0 0 0 oklch(0.577 0.245 27.325 / 0.6); transform: scale(1); }
+   547→  50% { box-shadow: 0 0 0 5px oklch(0.577 0.245 27.325 / 0); transform: scale(1.2); }
+   548→}
+   549→
+   550→/* Status dot: offline - gray, no pulse */
+   551→.status-dot.status-offline,
+   552→.status-offline {
+   553→  background: oklch(0.7 0 0);
+   554→  opacity: 0.5;
+   555→}
+   556→.status-dot.status-offline::after,
+   557→.status-offline::after {
+   558→  border: 2px solid oklch(0.7 0 0);
+   559→  opacity: 0.2;
+   560→  animation: none;
+   561→}
+   562→
+   563→/* ========================================
+   564→   SKELETON LOADING
+   565→   ======================================== */
+   566→.skeleton-medical {
+   567→  background: linear-gradient(
+   568→    90deg,
+   569→    oklch(0.96 0.005 180) 25%,
+   570→    oklch(0.93 0.005 180) 50%,
+   571→    oklch(0.96 0.005 180) 75%
+   572→  );
+   573→  background-size: 200% 100%;
+   574→  animation: shimmer 1.5s ease-in-out infinite;
+   575→  border-radius: 0.375rem;
+   576→}
+   577→.dark .skeleton-medical {
+   578→  background: linear-gradient(
+   579→    90deg,
+   580→    oklch(0.22 0.015 200) 25%,
+   581→    oklch(0.26 0.015 200) 50%,
+   582→    oklch(0.22 0.015 200) 75%
+   583→  );
+   584→  background-size: 200% 100%;
+   585→}
+   586→
+   587→/* ========================================
+   588→   GRADIENT BACKGROUNDS
+   589→   ======================================== */
+   590→.gradient-brand {
+   591→  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.55 0.12 200));
+   592→}
+   593→.gradient-brand-soft {
+   594→  background: linear-gradient(135deg, oklch(0.495 0.09 195 / 0.08), oklch(0.55 0.12 200 / 0.04));
+   595→}
+   596→.gradient-brand-subtle {
+   597→  background: linear-gradient(135deg, oklch(0.495 0.09 195 / 0.04), oklch(0.55 0.12 200 / 0.02));
+   598→}
+   599→.gradient-brand-glow {
+   600→  background: radial-gradient(ellipse at top right, oklch(0.495 0.09 195 / 0.08), transparent 70%);
+   601→}
+   602→
+   603→.gradient-brand-text {
+   604→  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.55 0.12 200));
+   605→  -webkit-background-clip: text;
+   606→  -webkit-text-fill-color: transparent;
+   607→  background-clip: text;
+   608→}
+   609→
+   610→.gradient-success {
+   611→  background: linear-gradient(135deg, oklch(0.65 0.15 140), oklch(0.7 0.12 155));
+   612→}
+   613→.gradient-warning {
+   614→  background: linear-gradient(135deg, oklch(0.6 0.2 40), oklch(0.65 0.18 55));
+   615→}
+   616→.gradient-danger {
+   617→  background: linear-gradient(135deg, oklch(0.577 0.245 27.325), oklch(0.55 0.22 15));
+   618→}
+   619→
+   620→/* ========================================
+   621→   BRAND TEXT GRADIENT
+   622→   ======================================== */
+   623→.text-gradient-brand {
+   624→  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.55 0.12 200));
+   625→  -webkit-background-clip: text;
+   626→  -webkit-text-fill-color: transparent;
+   627→  background-clip: text;
+   628→}
+   629→
+   630→/* ========================================
+   631→   KPI CARD ENHANCEMENTS
+   632→   ======================================== */
+   633→.kpi-card {
+   634→  position: relative;
+   635→  overflow: hidden;
+   636→  border-left: 3px solid oklch(0.495 0.09 195);
+   637→  background: linear-gradient(135deg, oklch(1 0 0 / 0.9), oklch(0.985 0.002 180 / 0.95));
+   638→  border-radius: 0 0.5rem 0.5rem 0;
+   639→  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+   640→}
+   641→[dir="rtl"] .kpi-card {
+   642→  border-left: none;
+   643→  border-right: 3px solid oklch(0.495 0.09 195);
+   644→  border-radius: 0.5rem 0 0 0.5rem;
+   645→}
+   646→.dark .kpi-card {
+   647→  background: linear-gradient(135deg, oklch(0.18 0.015 200 / 0.9), oklch(0.16 0.02 195 / 0.95));
+   648→  border-left-color: oklch(0.6 0.1 195);
+   649→}
+   650→[dir="rtl"] .dark .kpi-card {
+   651→  border-left-color: transparent;
+   652→  border-right-color: oklch(0.6 0.1 195);
+   653→}
+   654→/* Bottom bar animation on hover */
+   655→.kpi-card::after {
+   656→  content: '';
+   657→  position: absolute;
+   658→  bottom: 0;
+   659→  left: 0;
+   660→  right: 0;
+   661→  height: 3px;
+   662→  background: linear-gradient(90deg, oklch(0.495 0.09 195), oklch(0.65 0.12 200));
+   663→  transform: scaleX(0);
+   664→  transform-origin: left;
+   665→  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+   666→}
+   667→[dir="rtl"] .kpi-card::after {
+   668→  transform-origin: right;
+   669→}
+   670→.kpi-card:hover::after {
+   671→  transform: scaleX(1);
+   672→}
+   673→.kpi-card:hover {
+   674→  transform: translateY(-2px);
+   675→  box-shadow:
+   676→    0 6px 20px -4px oklch(0.495 0.09 195 / 0.12),
+   677→    0 2px 6px -2px oklch(0 0 0 / 0.06);
+   678→}
+   679→.dark .kpi-card:hover {
+   680→  box-shadow:
+   681→    0 6px 20px -4px oklch(0.495 0.09 195 / 0.2),
+   682→    0 2px 6px -2px oklch(0 0 0 / 0.2);
+   683→}
+   684→/* KPI number styling */
+   685→.kpi-card .kpi-value {
+   686→  font-variant-numeric: tabular-nums;
+   687→  font-feature-settings: "tnum";
+   688→  letter-spacing: -0.02em;
+   689→  line-height: 1;
+   690→}
+   691→
+   692→/* ========================================
+   693→   TABLE ENHANCEMENTS
+   694→   ======================================== */
+   695→.table-row-hover {
+   696→  transition: all 0.15s ease;
+   697→}
+   698→.table-row-hover:hover {
+   699→  background: oklch(0.97 0.005 180 / 0.5);
+   700→}
+   701→.dark .table-row-hover:hover {
+   702→  background: oklch(0.2 0.015 200 / 0.5);
+   703→}
+   704→
+   705→/* ========================================
+   706→   BADGE ENHANCEMENTS
+   707→   ======================================== */
+   708→.badge-glow {
+   709→  box-shadow: 0 0 8px oklch(0.495 0.09 195 / 0.3);
+   710→}
+   711→
+   712→/* Brand gradient badge */
+   713→.badge-brand {
+   714→  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.55 0.12 200));
+   715→  color: oklch(0.99 0 0);
+   716→  font-weight: 600;
+   717→  padding: 0.25rem 0.75rem;
+   718→  border-radius: 9999px;
+   719→  font-size: 0.75rem;
+   720→  letter-spacing: 0.02em;
+   721→  box-shadow: 0 2px 8px oklch(0.495 0.09 195 / 0.25);
+   722→  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+   723→}
+   724→.badge-brand:hover {
+   725→  box-shadow: 0 4px 12px oklch(0.495 0.09 195 / 0.35);
+   726→  transform: scale(1.05);
+   727→}
+   728→.badge-brand-outline {
+   729→  background: oklch(0.495 0.09 195 / 0.08);
+   730→  color: oklch(0.495 0.09 195);
+   731→  border: 1px solid oklch(0.495 0.09 195 / 0.25);
+   732→  font-weight: 600;
+   733→  padding: 0.25rem 0.75rem;
+   734→  border-radius: 9999px;
+   735→  font-size: 0.75rem;
+   736→  transition: all 0.2s ease;
+   737→}
+   738→.dark .badge-brand-outline {
+   739→  background: oklch(0.495 0.09 195 / 0.12);
+   740→  color: oklch(0.6 0.1 195);
+   741→  border-color: oklch(0.495 0.09 195 / 0.3);
+   742→}
+   743→.badge-brand-outline:hover {
+   744→  background: oklch(0.495 0.09 195 / 0.15);
+   745→}
+   746→.dark .badge-brand-outline:hover {
+   747→  background: oklch(0.495 0.09 195 / 0.2);
+   748→}
+   749→
+   750→/* ========================================
+   751→   BUTTON ENHANCEMENTS
+   752→   ======================================== */
+   753→.btn-brand {
+   754→  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.52 0.1 198));
+   755→  transition: all 0.2s ease;
+   756→  box-shadow: 0 2px 8px oklch(0.495 0.09 195 / 0.3);
+   757→}
+   758→.btn-brand:hover {
+   759→  background: linear-gradient(135deg, oklch(0.52 0.1 195), oklch(0.55 0.11 198));
+   760→  box-shadow: 0 4px 16px oklch(0.495 0.09 195 / 0.4);
+   761→  transform: translateY(-1px);
+   762→}
+   763→.btn-brand:active {
+   764→  transform: translateY(0);
+   765→  box-shadow: 0 1px 4px oklch(0.495 0.09 195 / 0.3);
+   766→}
+   767→
+   768→/* ========================================
+   769→   DIALOG/COMMAND PALETTE EFFECTS
+   770→   ======================================== */
+   771→.dialog-glass {
+   772→  background: oklch(1 0 0 / 0.92);
+   773→  backdrop-filter: blur(20px) saturate(180%);
+   774→  box-shadow:
+   775→    0 8px 32px oklch(0 0 0 / 0.12),
+   776→    0 2px 8px oklch(0 0 0 / 0.06);
+   777→}
+   778→.dark .dialog-glass {
+   779→  background: oklch(0.16 0.02 200 / 0.92);
+   780→  box-shadow:
+   781→    0 8px 32px oklch(0 0 0 / 0.4),
+   782→    0 2px 8px oklch(0 0 0 / 0.2),
+   783→    inset 0 1px 0 oklch(1 0 0 / 0.05);
+   784→}
+   785→
+   786→/* ========================================
+   787→   HEADER ENHANCEMENTS
+   788→   ======================================== */
+   789→.header-glass {
+   790→  background: oklch(1 0 0 / 0.72);
+   791→  backdrop-filter: blur(20px) saturate(200%) brightness(1.02);
+   792→  border-bottom: 1px solid oklch(0.495 0.09 195 / 0.08);
+   793→  box-shadow:
+   794→    0 1px 3px oklch(0 0 0 / 0.04),
+   795→    0 4px 16px -4px oklch(0 0 0 / 0.06),
+   796→    inset 0 -1px 0 oklch(0.495 0.09 195 / 0.04);
+   797→  transition: box-shadow 0.3s ease, background 0.3s ease;
+   798→}
+   799→.dark .header-glass {
+   800→  background: oklch(0.16 0.02 200 / 0.78);
+   801→  backdrop-filter: blur(20px) saturate(200%);
+   802→  border-bottom-color: oklch(0.495 0.09 195 / 0.12);
+   803→  box-shadow:
+   804→    0 1px 3px oklch(0 0 0 / 0.2),
+   805→    0 4px 16px -4px oklch(0 0 0 / 0.3),
+   806→    inset 0 -1px 0 oklch(0.495 0.09 195 / 0.06);
+   807→}
+   808→
+   809→/* ========================================
+   810→   SIDEBAR ENHANCEMENTS
+   811→   ======================================== */
+   812→.sidebar-active-indicator {
+   813→  position: relative;
+   814→}
+   815→.sidebar-active-indicator::before {
+   816→  content: '';
+   817→  position: absolute;
+   818→  left: 0;
+   819→  top: 50%;
+   820→  transform: translateY(-50%);
+   821→  width: 3px;
+   822→  height: 60%;
+   823→  background: oklch(0.65 0.1 195);
+   824→  border-radius: 0 3px 3px 0;
+   825→  box-shadow: 0 0 8px oklch(0.65 0.1 195 / 0.4);
+   826→}
+   827→[dir="rtl"] .sidebar-active-indicator::before {
+   828→  left: auto;
+   829→  right: 0;
+   830→  border-radius: 3px 0 0 3px;
+   831→}
+   832→
+   833→/* ========================================
+   834→   TOOLTIP ENHANCEMENTS
+   835→   ======================================== */
+   836→.tooltip-medical {
+   837→  background: oklch(0.16 0.02 200 / 0.95);
+   838→  backdrop-filter: blur(8px);
+   839→  border: 1px solid oklch(0.28 0.015 200 / 0.5);
+   840→  box-shadow: 0 4px 12px oklch(0 0 0 / 0.15);
+   841→}
+   842→
+   843→/* ========================================
+   844→   INPUT ENHANCEMENTS
+   845→   ======================================== */
+   846→.input-glow:focus {
+   847→  box-shadow: 0 0 0 3px oklch(0.495 0.09 195 / 0.15);
+   848→  border-color: oklch(0.495 0.09 195 / 0.5);
+   849→}
+   850→
+   851→/* ========================================
+   852→   SCROLL AREA ENHANCEMENTS
+   853→   ======================================== */
+   854→.scroll-fade-bottom {
+   855→  mask-image: linear-gradient(to bottom, black 85%, transparent 100%);
+   856→  -webkit-mask-image: linear-gradient(to bottom, black 85%, transparent 100%);
+   857→}
+   858→
+   859→/* ========================================
+   860→   RESPONSIVE UTILITIES
+   861→   ======================================== */
+   862→@media (max-width: 768px) {
+   863→  .medical-card:hover {
+   864→    transform: none;
+   865→    box-shadow: 0 2px 8px -2px oklch(0.495 0.09 195 / 0.1);
+   866→  }
+   867→  .medical-card-premium:hover {
+   868→    transform: none;
+   869→  }
+   870→}
+   871→
+   872→/* ========================================
+   873→   SELECTION COLOR
+   874→   ======================================== */
+   875→::selection {
+   876→  background: oklch(0.495 0.09 195 / 0.2);
+   877→  color: oklch(0.195 0.01 200);
+   878→}
+   879→.dark ::selection {
+   880→  background: oklch(0.6 0.1 195 / 0.3);
+   881→  color: oklch(0.93 0.005 180);
+   882→}
+   883→
+   884→/* ========================================
+   885→   ADVANCED CARD EFFECTS
+   886→   ======================================== */
+   887→.card-shine {
+   888→  position: relative;
+   889→  overflow: hidden;
+   890→}
+   891→.card-shine::after {
+   892→  content: '';
+   893→  position: absolute;
+   894→  top: -50%;
+   895→  left: -50%;
+   896→  width: 200%;
+   897→  height: 200%;
+   898→  background: linear-gradient(
+   899→    to bottom right,
+   900→    oklch(1 0 0 / 0) 40%,
+   901→    oklch(0.495 0.09 195 / 0.04) 50%,
+   902→    oklch(1 0 0 / 0) 60%
+   903→  );
+   904→  transform: rotate(30deg) translateX(-100%);
+   905→  transition: transform 0.6s ease;
+   906→}
+   907→.card-shine:hover::after {
+   908→  transform: rotate(30deg) translateX(100%);
+   909→}
+   910→
+   911→/* Pulse ring effect */
+   912→.pulse-ring {
+   913→  animation: pulse-ring 2s ease-in-out infinite;
+   914→}
+   915→@keyframes pulse-ring {
+   916→  0% { box-shadow: 0 0 0 0 oklch(0.495 0.09 195 / 0.4); }
+   917→  70% { box-shadow: 0 0 0 8px oklch(0.495 0.09 195 / 0); }
+   918→  100% { box-shadow: 0 0 0 0 oklch(0.495 0.09 195 / 0); }
+   919→}
+   920→
+   921→/* Breathing glow */
+   922→.breathing-glow {
+   923→  animation: breathing-glow 4s ease-in-out infinite;
+   924→}
+   925→@keyframes breathing-glow {
+   926→  0%, 100% { box-shadow: 0 0 8px oklch(0.495 0.09 195 / 0.2); }
+   927→  50% { box-shadow: 0 0 20px oklch(0.495 0.09 195 / 0.4); }
+   928→}
+   929→
+   930→/* ========================================
+   931→   STAT CARD ANIMATED BORDER
+   932→   ======================================== */
+   933→.stat-card-gradient {
+   934→  position: relative;
+   935→  overflow: hidden;
+   936→}
+   937→.stat-card-gradient::before {
+   938→  content: '';
+   939→  position: absolute;
+   940→  top: 0;
+   941→  left: 0;
+   942→  right: 0;
+   943→  height: 3px;
+   944→  background: linear-gradient(90deg, oklch(0.495 0.09 195), oklch(0.65 0.12 180), oklch(0.495 0.09 195));
+   945→  background-size: 200% 100%;
+   946→  animation: gradient-shift 3s ease infinite;
+   947→}
+   948→
+   949→/* ========================================
+   950→   TABLE ENHANCEMENTS
+   951→   ======================================== */
+   952→.table-medical thead th {
+   953→  font-weight: 600;
+   954→  font-size: 0.6875rem;
+   955→  text-transform: uppercase;
+   956→  letter-spacing: 0.05em;
+   957→  color: oklch(0.5 0.01 200);
+   958→}
+   959→.dark .table-medical thead th {
+   960→  color: oklch(0.65 0.01 200);
+   961→}
+   962→
+   963→/* ========================================
+   964→   STATUS BADGES
+   965→   ======================================== */
+   966→.badge-pulse {
+   967→  position: relative;
+   968→}
+   969→.badge-pulse::before {
+   970→  content: '';
+   971→  position: absolute;
+   972→  inset: 0;
+   973→  border-radius: inherit;
+   974→  animation: medical-glow 2s ease-in-out infinite;
+   975→}
+   976→
+   977→/* ========================================
+   978→   NOTIFICATION DOT ANIMATIONS
+   979→   ======================================== */
+   980→.notification-dot {
+   981→  position: relative;
+   982→}
+   983→.notification-dot::after {
+   984→  content: '';
+   985→  position: absolute;
+   986→  top: -1px;
+   987→  right: -1px;
+   988→  width: 8px;
+   989→  height: 8px;
+   990→  background: oklch(0.577 0.245 27.325);
+   991→  border-radius: 9999px;
+   992→  border: 2px solid oklch(1 0 0);
+   993→  animation: notification-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+   994→}
+   995→.dark .notification-dot::after {
+   996→  border-color: oklch(0.18 0.015 200);
+   997→}
+   998→@keyframes notification-ping {
+   999→  75%, 100% { transform: scale(2); opacity: 0; }
+  1000→}
+  1001→
+  1002→/* ========================================
+  1003→   MOBILE RESPONSIVE REFINEMENTS
+  1004→   ======================================== */
+  1005→@media (max-width: 640px) {
+  1006→  .medical-card-premium:hover {
+  1007→    transform: none;
+  1008→  }
+  1009→  .kpi-card:hover::after {
+  1010→    transform: scaleX(0);
+  1011→  }
+  1012→  .stat-card-gradient::before {
+  1013→    height: 2px;
+  1014→  }
+  1015→}
+  1016→
+  1017→/* ========================================
+  1018→   DARK MODE TABLE ROWS
+  1019→   ======================================== */
+  1020→.dark .table-row-hover:hover {
+  1021→  background: oklch(0.22 0.03 195 / 0.15);
+  1022→}
+  1023→
+  1024→/* ========================================
+  1025→   FOCUS VISIBLE RING
+  1026→   ======================================== */
+  1027→.focus-ring-teal:focus-visible {
+  1028→  outline: 2px solid oklch(0.495 0.09 195 / 0.5);
+  1029→  outline-offset: 2px;
+  1030→}
+  1031→
+  1032→/* ========================================
+  1033→   SMOOTH SCROLL
+  1034→   ======================================== */
+  1035→html {
+  1036→  scroll-behavior: smooth;
+  1037→}
+  1038→
+  1039→/* ========================================
+  1040→   NUMBER TABULAR FIGURES
+  1041→   ======================================== */
+  1042→.tabular-nums {
+  1043→  font-variant-numeric: tabular-nums;
+  1044→}
+  1045→
+  1046→/* ========================================
+  1047→   GRADIENT TEXT ANIMATION
+  1048→   ======================================== */
+  1049→.text-gradient-animated {
+  1050→  background: linear-gradient(90deg, oklch(0.495 0.09 195), oklch(0.65 0.12 180), oklch(0.495 0.09 195));
+  1051→  background-size: 200% auto;
+  1052→  -webkit-background-clip: text;
+  1053→  -webkit-text-fill-color: transparent;
+  1054→  background-clip: text;
+  1055→  animation: gradient-shift 3s ease infinite;
+  1056→}
+  1057→
+  1058→/* ========================================
+  1059→   CHAT BUBBLE STYLES
+  1060→   ======================================== */
+  1061→.chat-bubble-doctor {
+  1062→  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.52 0.1 198));
+  1063→  color: white;
+  1064→  border-radius: 1rem 1rem 0.25rem 1rem;
+  1065→  padding: 0.75rem 1rem;
+  1066→  box-shadow: 0 2px 8px oklch(0.495 0.09 195 / 0.2);
+  1067→  animation: chat-bubble-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  1068→}
+  1069→@keyframes chat-bubble-in {
+  1070→  from { opacity: 0; transform: translateY(8px) scale(0.95); }
+  1071→  to { opacity: 1; transform: translateY(0) scale(1); }
+  1072→}
+  1073→[dir="rtl"] .chat-bubble-doctor {
+  1074→  border-radius: 1rem 1rem 1rem 0.25rem;
+  1075→}
+  1076→.chat-bubble-patient {
+  1077→  background: oklch(0.96 0.005 180);
+  1078→  color: oklch(0.195 0.01 200);
+  1079→  border-radius: 1rem 1rem 1rem 0.25rem;
+  1080→  padding: 0.75rem 1rem;
+  1081→  box-shadow: 0 1px 4px oklch(0 0 0 / 0.04);
+  1082→  animation: chat-bubble-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  1083→}
+  1084→[dir="rtl"] .chat-bubble-patient {
+  1085→  border-radius: 1rem 1rem 0.25rem 1rem;
+  1086→}
+  1087→.dark .chat-bubble-patient {
+  1088→  background: oklch(0.22 0.015 200);
+  1089→  color: oklch(0.93 0.005 180);
+  1090→  box-shadow: 0 1px 4px oklch(0 0 0 / 0.15);
+  1091→}
+  1092→/* AI assistant bubble */
+  1093→.chat-bubble-ai {
+  1094→  background: linear-gradient(135deg, oklch(0.495 0.09 195 / 0.06), oklch(0.55 0.12 200 / 0.03));
+  1095→  color: oklch(0.195 0.01 200);
+  1096→  border: 1px solid oklch(0.495 0.09 195 / 0.12);
+  1097→  border-radius: 1rem 1rem 1rem 0.25rem;
+  1098→  padding: 0.75rem 1rem;
+  1099→  animation: chat-bubble-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  1100→}
+  1101→[dir="rtl"] .chat-bubble-ai {
+  1102→  border-radius: 1rem 1rem 0.25rem 1rem;
+  1103→}
+  1104→.dark .chat-bubble-ai {
+  1105→  background: linear-gradient(135deg, oklch(0.495 0.09 195 / 0.08), oklch(0.55 0.12 200 / 0.04));
+  1106→  color: oklch(0.93 0.005 180);
+  1107→  border-color: oklch(0.495 0.09 195 / 0.18);
+  1108→}
+  1109→/* Typing indicator */
+  1110→.chat-typing {
+  1111→  display: flex;
+  1112→  gap: 4px;
+  1113→  align-items: center;
+  1114→  padding: 0.75rem 1rem;
+  1115→}
+  1116→.chat-typing span {
+  1117→  width: 6px;
+  1118→  height: 6px;
+  1119→  border-radius: 9999px;
+  1120→  background: oklch(0.495 0.09 195 / 0.5);
+  1121→  animation: typing-dot 1.4s ease-in-out infinite;
+  1122→}
+  1123→.chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+  1124→.chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+  1125→@keyframes typing-dot {
+  1126→  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  1127→  30% { transform: translateY(-6px); opacity: 1; }
+  1128→}
+  1129→
+  1130→/* ========================================
+  1131→   VIDEO CALL OVERLAY
+  1132→   ======================================== */
+  1133→.video-overlay-dark {
+  1134→  background: linear-gradient(
+  1135→    to bottom,
+  1136→    oklch(0 0 0 / 0.6) 0%,
+  1137→    oklch(0 0 0 / 0) 30%,
+  1138→    oklch(0 0 0 / 0) 60%,
+  1139→    oklch(0 0 0 / 0.8) 100%
+  1140→  );
+  1141→}
+  1142→
+  1143→/* ========================================
+  1144→   TIMELINE STYLES
+  1145→   ======================================== */
+  1146→.timeline-dot {
+  1147→  position: relative;
+  1148→}
+  1149→.timeline-dot::before {
+  1150→  content: '';
+  1151→  position: absolute;
+  1152→  left: 50%;
+  1153→  top: 50%;
+  1154→  transform: translate(-50%, -50%);
+  1155→  width: 12px;
+  1156→  height: 12px;
+  1157→  border-radius: 50%;
+  1158→  background: oklch(0.495 0.09 195);
+  1159→  z-index: 1;
+  1160→}
+  1161→.timeline-dot::after {
+  1162→  content: '';
+  1163→  position: absolute;
+  1164→  left: 50%;
+  1165→  top: calc(50% + 8px);
+  1166→  transform: translateX(-50%);
+  1167→  width: 2px;
+  1168→  height: calc(100% - 8px);
+  1169→  background: oklch(0.91 0.005 180);
+  1170→}
+  1171→.dark .timeline-dot::after {
+  1172→  background: oklch(0.28 0.015 200);
+  1173→}
+  1174→
+  1175→/* ========================================
+  1176→   PROGRESS BAR ENHANCED
+  1177→   ======================================== */
+  1178→.progress-brand [role="progressbar"] {
+  1179→  background: linear-gradient(90deg, oklch(0.495 0.09 195), oklch(0.55 0.11 195));
+  1180→  border-radius: 9999px;
+  1181→  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  1182→}
+  1183→
+  1184→/* ========================================
+  1185→   ENHANCED PAGE HEADER STYLING
+  1186→   ======================================== */
+  1187→.page-header-gradient {
+  1188→  position: relative;
+  1189→  overflow: hidden;
+  1190→}
+  1191→.page-header-gradient::after {
+  1192→  content: '';
+  1193→  position: absolute;
+  1194→  top: 0;
+  1195→  right: 0;
+  1196→  width: 200px;
+  1197→  height: 200px;
+  1198→  background: radial-gradient(circle, oklch(0.495 0.09 195 / 0.06), transparent 70%);
+  1199→  pointer-events: none;
+  1200→}
+  1201→
+  1202→/* ========================================
+  1203→   SMOOTH CARD APPEARANCE ANIMATION
+  1204→   ======================================== */
+  1205→.card-enter {
+  1206→  animation: card-enter 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  1207→}
+  1208→@keyframes card-enter {
+  1209→  from {
+  1210→    opacity: 0;
+  1211→    transform: translateY(12px) scale(0.98);
+  1212→  }
+  1213→  to {
+  1214→    opacity: 1;
+  1215→    transform: translateY(0) scale(1);
+  1216→  }
+  1217→}
+  1218→
+  1219→/* ========================================
+  1220→   HOVER ELEVATION EFFECT
+  1221→   ======================================== */
+  1222→.hover-elevate {
+  1223→  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  1224→}
+  1225→.hover-elevate:hover {
+  1226→  transform: translateY(-3px);
+  1227→  box-shadow: 
+  1228→    0 10px 25px -5px oklch(0 0 0 / 0.08),
+  1229→    0 4px 6px -2px oklch(0 0 0 / 0.04);
+  1230→}
+  1231→.dark .hover-elevate:hover {
+  1232→  box-shadow: 
+  1233→    0 10px 25px -5px oklch(0 0 0 / 0.3),
+  1234→    0 4px 6px -2px oklch(0 0 0 / 0.15);
+  1235→}
+  1236→
+  1237→/* ========================================
+  1238→   RIPPLE BUTTON EFFECT
+  1239→   ======================================== */
+  1240→.btn-ripple {
+  1241→  position: relative;
+  1242→  overflow: hidden;
+  1243→}
+  1244→.btn-ripple::after {
+  1245→  content: '';
+  1246→  position: absolute;
+  1247→  inset: 0;
+  1248→  background: radial-gradient(circle at var(--ripple-x, 50%) var(--ripple-y, 50%), oklch(1 0 0 / 0.2) 0%, transparent 60%);
+  1249→  opacity: 0;
+  1250→  transition: opacity 0.3s;
+  1251→}
+  1252→.btn-ripple:active::after {
+  1253→  opacity: 1;
+  1254→}
+  1255→
+  1256→/* ========================================
+  1257→   FOCUS GLOW INPUT
+  1258→   ======================================== */
+  1259→.input-focus-glow {
+  1260→  transition: all 0.2s ease;
+  1261→}
+  1262→.input-focus-glow:focus {
+  1263→  box-shadow: 0 0 0 3px oklch(0.495 0.09 195 / 0.12), 0 0 12px oklch(0.495 0.09 195 / 0.08);
+  1264→  border-color: oklch(0.495 0.09 195 / 0.5);
+  1265→}
+  1266→
+  1267→/* ========================================
+  1268→   TOOLTIP ANIMATION
+  1269→   ======================================== */
+  1270→.tooltip-animate {
+  1271→  animation: tooltip-in 0.15s ease-out;
+  1272→}
+  1273→@keyframes tooltip-in {
+  1274→  from {
+  1275→    opacity: 0;
+  1276→    transform: translateY(4px) scale(0.96);
+  1277→  }
+  1278→  to {
+  1279→    opacity: 1;
+  1280→    transform: translateY(0) scale(1);
+  1281→  }
+  1282→}
+  1283→
+  1284→/* ========================================
+  1285→   SKELETON SHIMMER ROWS
+  1286→   ======================================== */
+  1287→.skeleton-row {
+  1288→  height: 48px;
+  1289→  border-radius: 0.5rem;
+  1290→}
+  1291→.skeleton-row::after {
+  1292→  content: '';
+  1293→  display: block;
+  1294→  width: 100%;
+  1295→  height: 100%;
+  1296→  background: linear-gradient(
+  1297→    90deg,
+  1298→    oklch(0.96 0.005 180) 0%,
+  1299→    oklch(0.93 0.005 180) 40%,
+  1300→    oklch(0.96 0.005 180) 80%
+  1301→  );
+  1302→  background-size: 200% 100%;
+  1303→  animation: shimmer 1.5s ease-in-out infinite;
+  1304→  border-radius: 0.5rem;
+  1305→}
+  1306→.dark .skeleton-row::after {
+  1307→  background: linear-gradient(
+  1308→    90deg,
+  1309→    oklch(0.22 0.015 200) 0%,
+  1310→    oklch(0.26 0.015 200) 40%,
+  1311→    oklch(0.22 0.015 200) 80%
+  1312→  );
+  1313→  background-size: 200% 100%;
+  1314→}
+  1315→
+  1316→/* ========================================
+  1317→   STATUS INDICATOR BAR
+  1318→   ======================================== */
+  1319→.status-bar-animated {
+  1320→  position: relative;
+  1321→  overflow: hidden;
+  1322→}
+  1323→.status-bar-animated::after {
+  1324→  content: '';
+  1325→  position: absolute;
+  1326→  top: 0;
+  1327→  left: -100%;
+  1328→  width: 50%;
+  1329→  height: 100%;
+  1330→  background: linear-gradient(
+  1331→    90deg,
+  1332→    transparent,
+  1333→    oklch(1 0 0 / 0.15),
+  1334→    transparent
+  1335→  );
+  1336→  animation: status-shimmer 2s ease-in-out infinite;
+  1337→}
+  1338→@keyframes status-shimmer {
+  1339→  0% { left: -100%; }
+  1340→  100% { left: 200%; }
+  1341→}
+  1342→
+  1343→/* ========================================
+  1344→   NOTIFICATION TOAST ENHANCEMENTS
+  1345→   ======================================== */
+  1346→[data-sonner-toast][data-type="success"] {
+  1347→  border-left: 3px solid oklch(0.65 0.15 140);
+  1348→}
+  1349→[data-sonner-toast][data-type="error"] {
+  1350→  border-left: 3px solid oklch(0.577 0.245 27.325);
+  1351→}
+  1352→[data-sonner-toast][data-type="info"] {
+  1353→  border-left: 3px solid oklch(0.495 0.09 195);
+  1354→}
+  1355→
+  1356→/* ========================================
+  1357→   ENHANCED TABLE ROW STYLES
+  1358→   ======================================== */
+  1359→.table-row-stripe:nth-child(even) {
+  1360→  background: oklch(0.985 0.002 180 / 0.4);
+  1361→}
+  1362→.dark .table-row-stripe:nth-child(even) {
+  1363→  background: oklch(0.18 0.015 200 / 0.3);
+  1364→}
+  1365→.table-row-stripe {
+  1366→  transition: all 0.15s ease;
+  1367→}
+  1368→.table-row-stripe:hover {
+  1369→  background: oklch(0.495 0.09 195 / 0.04) !important;
+  1370→}
+  1371→.dark .table-row-stripe:hover {
+  1372→  background: oklch(0.495 0.09 195 / 0.08) !important;
+  1373→}
+  1374→
+  1375→/* ========================================
+  1376→   GRADIENT BORDER EFFECT
+  1377→   ======================================== */
+  1378→.gradient-border {
+  1379→  position: relative;
+  1380→}
+  1381→.gradient-border::before {
+  1382→  content: '';
+  1383→  position: absolute;
+  1384→  inset: 0;
+  1385→  border-radius: inherit;
+  1386→  padding: 1px;
+  1387→  background: linear-gradient(135deg, oklch(0.495 0.09 195 / 0.4), oklch(0.65 0.12 180 / 0.1), oklch(0.495 0.09 195 / 0.4));
+  1388→  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  1389→  -webkit-mask-composite: xor;
+  1390→  mask-composite: exclude;
+  1391→  pointer-events: none;
+  1392→}
+  1393→
+  1394→/* ========================================
+  1395→   BADGE ANIMATION ENTRANCE
+  1396→   ======================================== */
+  1397→.badge-animate {
+  1398→  animation: badge-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  1399→}
+  1400→@keyframes badge-pop {
+  1401→  from {
+  1402→    opacity: 0;
+  1403→    transform: scale(0.7);
+  1404→  }
+  1405→  to {
+  1406→    opacity: 1;
+  1407→    transform: scale(1);
+  1408→  }
+  1409→}
+  1410→
+  1411→/* ========================================
+  1412→   DOT PATTERN BACKGROUND
+  1413→   ======================================== */
+  1414→.dot-pattern {
+  1415→  background-image: radial-gradient(circle, oklch(0.5 0.01 200 / 0.08) 1px, transparent 1px);
+  1416→  background-size: 16px 16px;
+  1417→}
+  1418→.dark .dot-pattern {
+  1419→  background-image: radial-gradient(circle, oklch(0.5 0.01 200 / 0.12) 1px, transparent 1px);
+  1420→}
+  1421→
+  1422→/* ========================================
+  1423→   GLOW ACCENT FOR ACTIVE ELEMENTS
+  1424→   ======================================== */
+  1425→.glow-accent {
+  1426→  box-shadow: 
+  1427→    0 0 15px oklch(0.495 0.09 195 / 0.1),
+  1428→    0 0 30px oklch(0.495 0.09 195 / 0.05);
+  1429→}
+  1430→.dark .glow-accent {
+  1431→  box-shadow: 
+  1432→    0 0 15px oklch(0.495 0.09 195 / 0.15),
+  1433→    0 0 30px oklch(0.495 0.09 195 / 0.08);
+  1434→}
+  1435→
+  1436→/* ========================================
+  1437→   CHART CONTAINER ENHANCEMENT
+  1438→   ======================================== */
+  1439→.chart-container {
+  1440→  position: relative;
+  1441→  background: oklch(1 0 0 / 0.6);
+  1442→  backdrop-filter: blur(12px) saturate(150%);
+  1443→  border: 1px solid oklch(0.91 0.005 180 / 0.5);
+  1444→  border-radius: 0.75rem;
+  1445→  padding: 1.25rem;
+  1446→  min-height: 280px;
+  1447→  box-shadow:
+  1448→    0 1px 3px oklch(0 0 0 / 0.03),
+  1449→    inset 0 1px 0 oklch(1 0 0 / 0.3);
+  1450→  transition: box-shadow 0.3s ease;
+  1451→}
+  1452→.chart-container:hover {
+  1453→  box-shadow:
+  1454→    0 4px 16px -4px oklch(0.495 0.09 195 / 0.08),
+  1455→    0 1px 3px oklch(0 0 0 / 0.03);
+  1456→}
+  1457→.dark .chart-container {
+  1458→  background: oklch(0.18 0.015 200 / 0.6);
+  1459→  backdrop-filter: blur(12px) saturate(150%);
+  1460→  border-color: oklch(0.28 0.015 200 / 0.4);
+  1461→  box-shadow:
+  1462→    0 1px 3px oklch(0 0 0 / 0.15),
+  1463→    inset 0 1px 0 oklch(1 0 0 / 0.04);
+  1464→}
+  1465→.dark .chart-container:hover {
+  1466→  box-shadow:
+  1467→    0 4px 16px -4px oklch(0.495 0.09 195 / 0.12),
+  1468→    0 1px 3px oklch(0 0 0 / 0.15);
+  1469→}
+  1470→
+  1471→/* ========================================
+  1472→   MOBILE OPTIMIZATION
+  1473→   ======================================== */
+  1474→@media (max-width: 768px) {
+  1475→  .hover-elevate:hover {
+  1476→    transform: none;
+  1477→    box-shadow: none;
+  1478→  }
+  1479→  .gradient-border::before {
+  1480→    display: none;
+  1481→  }
+  1482→}
+  1483→
+  1484→/* ========================================
+  1485→   PRINT STYLES
+  1486→   ======================================== */
+  1487→@media print {
+  1488→  .no-print {
+  1489→    display: none !important;
+  1490→  }
+  1491→  body {
+  1492→    background: white !important;
+  1493→    color: black !important;
+  1494→  }
+  1495→}
+  1496→
+  1497→/* ========================================
+  1498→   DATA TABLE
+  1499→   ======================================== */
+  1500→.data-table {
+  1501→  width: 100%;
+  1502→  border-collapse: separate;
+  1503→  border-spacing: 0;
+  1504→  border-radius: 0.5rem;
+  1505→  overflow: hidden;
+  1506→  border: 1px solid oklch(0.91 0.005 180 / 0.5);
+  1507→}
+  1508→.dark .data-table {
+  1509→  border-color: oklch(0.28 0.015 200 / 0.4);
+  1510→}
+  1511→.data-table thead {
+  1512→  position: sticky;
+  1513→  top: 0;
+  1514→  z-index: 10;
+  1515→}
+  1516→.data-table thead th {
+  1517→  background: oklch(0.985 0.002 180 / 0.85);
+  1518→  backdrop-filter: blur(12px) saturate(150%);
+  1519→  border-bottom: 2px solid oklch(0.495 0.09 195 / 0.12);
+  1520→  font-weight: 600;
+  1521→  font-size: 0.6875rem;
+  1522→  text-transform: uppercase;
+  1523→  letter-spacing: 0.05em;
+  1524→  color: oklch(0.4 0.02 200);
+  1525→  padding: 0.75rem 1rem;
+  1526→  text-align: start;
+  1527→  white-space: nowrap;
+  1528→}
+  1529→.dark .data-table thead th {
+  1530→  background: oklch(0.16 0.02 200 / 0.9);
+  1531→  backdrop-filter: blur(12px) saturate(150%);
+  1532→  border-bottom-color: oklch(0.495 0.09 195 / 0.18);
+  1533→  color: oklch(0.7 0.05 180);
+  1534→}
+  1535→.data-table tbody td {
+  1536→  padding: 0.75rem 1rem;
+  1537→  border-bottom: 1px solid oklch(0.91 0.005 180 / 0.4);
+  1538→  font-size: 0.875rem;
+  1539→  transition: background 0.2s ease, color 0.2s ease;
+  1540→}
+  1541→.dark .data-table tbody td {
+  1542→  border-bottom-color: oklch(0.28 0.015 200 / 0.3);
+  1543→}
+  1544→/* Alternating row colors */
+  1545→.data-table tbody tr:nth-child(even) {
+  1546→  background: oklch(0.985 0.002 180 / 0.3);
+  1547→}
+  1548→.dark .data-table tbody tr:nth-child(even) {
+  1549→  background: oklch(0.18 0.01 200 / 0.3);
+  1550→}
+  1551→/* Smooth hover transition */
+  1552→.data-table tbody tr {
+  1553→  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  1554→}
+  1555→.data-table tbody tr:hover {
+  1556→  background: oklch(0.495 0.09 195 / 0.05) !important;
+  1557→}
+  1558→.dark .data-table tbody tr:hover {
+  1559→  background: oklch(0.495 0.09 195 / 0.1) !important;
+  1560→}
+  1561→.data-table tbody tr:last-child td {
+  1562→  border-bottom: none;
+  1563→}
+  1564→.table-medical-enhanced {
+  1565→  border-collapse: separate;
+  1566→  border-spacing: 0;
+  1567→}
+  1568→.table-medical-enhanced thead th {
+  1569→  background: linear-gradient(
+  1570→    135deg,
+  1571→    oklch(0.985 0.002 180 / 0.5),
+  1572→    oklch(0.98 0 0 / 0.5)
+  1573→  );
+  1574→  font-weight: 600;
+  1575→  letter-spacing: 0.03em;
+  1576→  text-transform: uppercase;
+  1577→  font-size: 0.7rem;
+  1578→  color: oklch(0.45 0.02 200);
+  1579→  border-bottom: 2px solid oklch(0.495 0.09 195 / 0.15);
+  1580→}
+  1581→.dark .table-medical-enhanced thead th {
+  1582→  background: linear-gradient(
+  1583→    135deg,
+  1584→    oklch(0.2 0.015 200 / 0.5),
+  1585→    oklch(0.18 0 0 / 0.5)
+  1586→  );
+  1587→  color: oklch(0.7 0.05 180);
+  1588→  border-bottom-color: oklch(0.495 0.09 195 / 0.2);
+  1589→}
+  1590→.table-medical-enhanced tbody tr {
+  1591→  transition: all 0.15s ease;
+  1592→}
+  1593→.table-medical-enhanced tbody tr:hover {
+  1594→  background: oklch(0.495 0.09 195 / 0.04);
+  1595→}
+  1596→.dark .table-medical-enhanced tbody tr:hover {
+  1597→  background: oklch(0.495 0.09 195 / 0.08);
+  1598→}
+  1599→.table-medical-enhanced tbody tr:nth-child(even) {
+  1600→  background: oklch(0.985 0 0 / 0.3);
+  1601→}
+  1602→.dark .table-medical-enhanced tbody tr:nth-child(even) {
+  1603→  background: oklch(0.2 0 0 / 0.3);
+  1604→}
+  1605→
+  1606→/* ========================================
+  1607→   STATUS BADGE ANIMATIONS
+  1608→   ======================================== */
+  1609→@keyframes badge-pulse-border {
+  1610→  0%, 100% { box-shadow: 0 0 0 0 oklch(0.65 0.2 25 / 0.3); }
+  1611→  50% { box-shadow: 0 0 0 3px oklch(0.65 0.2 25 / 0); }
+  1612→}
+  1613→.badge-critical {
+  1614→  animation: badge-pulse-border 2s ease-in-out infinite;
+  1615→  font-weight: 600;
+  1616→}
+  1617→
+  1618→/* ========================================
+  1619→   TOOLTIP ENHANCEMENT
+  1620→   ======================================== */
+  1621→.tooltip-enhanced {
+  1622→  animation: tooltip-enter 0.15s ease-out;
+  1623→  backdrop-filter: blur(12px);
+  1624→  box-shadow: 
+  1625→    0 4px 6px -1px oklch(0 0 0 / 0.1),
+  1626→    0 2px 4px -2px oklch(0 0 0 / 0.1),
+  1627→    0 0 0 1px oklch(0.495 0.09 195 / 0.1);
+  1628→}
+  1629→@keyframes tooltip-enter {
+  1630→  from { opacity: 0; transform: translateY(4px) scale(0.96); }
+  1631→  to { opacity: 1; transform: translateY(0) scale(1); }
+  1632→}
+  1633→
+  1634→/* ========================================
+  1635→   BUTTON HOVER GLOW
+  1636→   ======================================== */
+  1637→.btn-hover-glow {
+  1638→  transition: all 0.3s ease;
+  1639→}
+  1640→.btn-hover-glow:hover {
+  1641→  box-shadow: 
+  1642→    0 0 15px oklch(0.495 0.09 195 / 0.25),
+  1643→    0 4px 12px oklch(0.495 0.09 195 / 0.15);
+  1644→  transform: translateY(-1px);
+  1645→}
+  1646→
+  1647→/* ========================================
+  1648→   CARD PREMIUM SHADOW
+  1649→   ======================================== */
+  1650→.card-premium-shadow {
+  1651→  box-shadow: 
+  1652→    0 1px 3px oklch(0 0 0 / 0.06),
+  1653→    0 1px 2px oklch(0 0 0 / 0.04);
+  1654→  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  1655→}
+  1656→.card-premium-shadow:hover {
+  1657→  box-shadow: 
+  1658→    0 10px 25px -5px oklch(0 0 0 / 0.08),
+  1659→    0 8px 10px -6px oklch(0 0 0 / 0.04),
+  1660→    0 0 0 1px oklch(0.495 0.09 195 / 0.08);
+  1661→}
+  1662→
+  1663→/* ========================================
+  1664→   SMOOTH SCROLL EVERYWHERE
+  1665→   ======================================== */
+  1666→* {
+  1667→  scroll-behavior: smooth;
+  1668→}
+  1669→
+  1670→/* ========================================
+  1671→   PAGE TRANSITION ENHANCED
+  1672→   ======================================== */
+  1673→@keyframes page-enter {
+  1674→  from {
+  1675→    opacity: 0;
+  1676→    transform: translateY(12px);
+  1677→  }
+  1678→  to {
+  1679→    opacity: 1;
+  1680→    transform: translateY(0);
+  1681→  }
+  1682→}
+  1683→.page-enter {
+  1684→  animation: page-enter 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  1685→}
+  1686→
+  1687→/* ========================================
+  1688→   BORDER LEFT COLORS (Notification Types)
+  1689→   ======================================== */
+  1690→.border-l-3 {
+  1691→  border-left-width: 3px;
+  1692→}
+  1693→.border-l-4 {
+  1694→  border-left-width: 4px;
+  1695→}
+  1696→
+  1697→/* ========================================
+  1698→   KANBAN COLUMN
+  1699→   ======================================== */
+  1700→.kanban-column {
+  1701→  background: oklch(0.985 0 0);
+  1702→  border: 1px solid oklch(0.92 0.004 286);
+  1703→  border-radius: 12px;
+  1704→  min-height: 200px;
+  1705→}
+  1706→.dark .kanban-column {
+  1707→  background: oklch(0.17 0.005 286);
+  1708→  border-color: oklch(0.25 0.005 286);
+  1709→}
+  1710→
+  1711→/* ========================================
+  1712→   BED CELL GRID
+  1713→   ======================================== */
+  1714→.bed-cell {
+  1715→  border: 2px solid transparent;
+  1716→  border-radius: 10px;
+  1717→  padding: 8px;
+  1718→  transition: all 0.2s ease;
+  1719→  cursor: pointer;
+  1720→}
+  1721→.bed-cell:hover {
+  1722→  transform: translateY(-2px);
+  1723→  box-shadow: 0 4px 12px oklch(0 0 0 / 0.1);
+  1724→}
+  1725→.bed-cell-available {
+  1726→  background: oklch(0.95 0.02 160);
+  1727→  border-color: oklch(0.72 0.14 160);
+  1728→}
+  1729→.bed-cell-occupied {
+  1730→  background: oklch(0.97 0.02 85);
+  1731→  border-color: oklch(0.78 0.15 75);
+  1732→}
+  1733→.bed-cell-maintenance {
+  1734→  background: oklch(0.96 0.02 25);
+  1735→  border-color: oklch(0.65 0.22 25);
+  1736→}
+  1737→.bed-cell-cleaning {
+  1738→  background: oklch(0.96 0.01 250);
+  1739→  border-color: oklch(0.65 0.18 250);
+  1740→}
+  1741→
+  1742→/* ========================================
+  1743→   FUNNEL BAR (CRM Engagement)
+  1744→   ======================================== */
+  1745→.funnel-bar {
+  1746→  height: 36px;
+  1747→  border-radius: 6px;
+  1748→  display: flex;
+  1749→  align-items: center;
+  1750→  justify-content: center;
+  1751→  font-size: 12px;
+  1752→  font-weight: 600;
+  1753→  color: white;
+  1754→  transition: all 0.3s ease;
+  1755→  cursor: pointer;
+  1756→}
+  1757→.funnel-bar:hover {
+  1758→  filter: brightness(1.1);
+  1759→  transform: scaleX(1.02);
+  1760→}
+  1761→
+  1762→/* ========================================
+  1763→   HEAT MAP CELL
+  1764→   ======================================== */
+  1765→.heat-cell {
+  1766→  border-radius: 6px;
+  1767→  padding: 6px 8px;
+  1768→  font-size: 11px;
+  1769→  font-weight: 600;
+  1770→  text-align: center;
+  1771→  transition: all 0.2s ease;
+  1772→}
+  1773→.heat-low { background: oklch(0.95 0.04 160); color: oklch(0.35 0.08 160); }
+  1774→.heat-medium { background: oklch(0.95 0.04 85); color: oklch(0.45 0.15 60); }
+  1775→.heat-high { background: oklch(0.95 0.04 50); color: oklch(0.45 0.2 40); }
+  1776→.heat-critical { background: oklch(0.93 0.06 25); color: oklch(0.35 0.22 25); }
+  1777→
+  1778→/* ========================================
+  1779→   PIPELINE CARD (CRM)
+  1780→   ======================================== */
+  1781→.pipeline-card {
+  1782→  border: 1px solid oklch(0.92 0.004 286);
+  1783→  border-radius: 10px;
+  1784→  padding: 12px;
+  1785→  transition: all 0.2s ease;
+  1786→  cursor: pointer;
+  1787→}
+  1788→.pipeline-card:hover {
+  1789→  border-color: oklch(0.495 0.09 195 / 0.3);
+  1790→  box-shadow: 0 2px 8px oklch(0.495 0.09 195 / 0.08);
+  1791→  transform: translateY(-1px);
+  1792→}
+  1793→
+  1794→/* ========================================
+  1795→   CASH FLOW BAR (Accounting)
+  1796→   ======================================== */
+  1797→.cashflow-positive {
+  1798→  background: linear-gradient(135deg, oklch(0.72 0.14 160), oklch(0.65 0.12 162));
+  1799→}
+  1800→.cashflow-negative {
+  1801→  background: linear-gradient(135deg, oklch(0.65 0.22 25), oklch(0.6 0.2 27));
+  1802→}
+  1803→.cashflow-summary {
+  1804→  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.45 0.1 200));
+  1805→  color: white;
+  1806→  border-radius: 12px;
+  1807→  padding: 16px 20px;
+  1808→}
+  1809→
+  1810→/* ========================================
+  1811→   SHIFT TIMELINE (Nursing)
+  1812→   ======================================== */
+  1813→.shift-timeline {
+  1814→  height: 6px;
+  1815→  border-radius: 3px;
+  1816→  overflow: hidden;
+  1817→  display: flex;
+  1818→}
+  1819→.shift-timeline > div {
+  1820→  height: 100%;
+  1821→  transition: all 0.3s ease;
+  1822→}
+  1823→
+  1824→/* ========================================
+  1825→   MAR CELL (Medication Admin Record)
+  1826→   ======================================== */
+  1827→.mar-status-given {
+  1828→  color: oklch(0.65 0.2 145);
+  1829→  font-weight: 700;
+  1830→}
+  1831→.mar-status-pending {
+  1832→  color: oklch(0.7 0.15 85);
+  1833→  font-weight: 600;
+  1834→}
+  1835→.mar-status-missed {
+  1836→  color: oklch(0.6 0.22 25);
+  1837→  font-weight: 700;
+  1838→}
+  1839→.mar-status-scheduled {
+  1840→  color: oklch(0.55 0.15 250);
+  1841→  font-weight: 600;
+  1842→}
+  1843→
+  1844→/* ========================================
+  1845→   RECRUITMENT FUNNEL (HR)
+  1846→   ======================================== */
+  1847→.funnel-stage {
+  1848→  position: relative;
+  1849→  transition: all 0.3s ease;
+  1850→  cursor: pointer;
+  1851→}
+  1852→.funnel-stage:hover {
+  1853→  transform: scale(1.03);
+  1854→}
+  1855→.funnel-stage::after {
+  1856→  content: '';
+  1857→  position: absolute;
+  1858→  bottom: -4px;
+  1859→  left: 50%;
+  1860→  transform: translateX(-50%);
+  1861→  width: 0;
+  1862→  height: 3px;
+  1863→  background: oklch(0.495 0.09 195);
+  1864→  border-radius: 2px;
+  1865→  transition: width 0.3s ease;
+  1866→}
+  1867→.funnel-stage:hover::after {
+  1868→  width: 60%;
+  1869→}
+  1870→
+  1871→/* ========================================
+  1872→   AGING BAR (Accounting)
+  1873→   ======================================== */
+  1874→.aging-bar {
+  1875→  height: 8px;
+  1876→  border-radius: 4px;
+  1877→  overflow: hidden;
+  1878→  display: flex;
+  1879→  gap: 2px;
+  1880→}
+  1881→.aging-bar > div {
+  1882→  height: 100%;
+  1883→  border-radius: 4px;
+  1884→  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  1885→}
+  1886→
+  1887→/* ========================================
+  1888→   PRINT STYLES
+  1889→   ======================================== */
+  1890→@media print {
+  1891→  .no-print { display: none !important; }
+  1892→  body { background: white !important; color: black !important; }
+  1893→  .dark body { background: white !important; color: black !important; }
+  1894→}
+  1895→
+  1896→/* ========================================
+  1897→   PREMIUM STYLING ENHANCEMENTS
+  1898→   ======================================== */
+  1899→
+  1900→/* Page Header with gradient bottom border */
+  1901→.page-header-premium {
+  1902→  position: relative;
+  1903→  padding-bottom: 1.5rem;
+  1904→  margin-bottom: 1.5rem;
+  1905→}
+  1906→.page-header-premium::after {
+  1907→  content: '';
+  1908→  position: absolute;
+  1909→  bottom: 0;
+  1910→  left: 0;
+  1911→  right: 0;
+  1912→  height: 2px;
+  1913→  background: linear-gradient(90deg, transparent, oklch(0.495 0.09 195), transparent);
+  1914→}
+  1915→
+  1916→/* Enhanced card hover with lift and shadow */
+  1917→.card-hover-lift {
+  1918→  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  1919→}
+  1920→.card-hover-lift:hover {
+  1921→  transform: translateY(-2px);
+  1922→  box-shadow: 0 8px 25px -5px oklch(0 0 0 / 0.1), 0 4px 6px -4px oklch(0 0 0 / 0.06);
+  1923→}
+  1924→.dark .card-hover-lift:hover {
+  1925→  box-shadow: 0 8px 25px -5px oklch(0 0 0 / 0.4), 0 4px 6px -4px oklch(0 0 0 / 0.2);
+  1926→}
+  1927→
+  1928→/* Premium table row hover */
+  1929→.table-row-hover-highlight {
+  1930→  transition: all 0.2s ease;
+  1931→}
+  1932→.table-row-hover-highlight:hover {
+  1933→  background-color: oklch(0.97 0.01 195 / 0.5);
+  1934→  box-shadow: inset 3px 0 0 oklch(0.495 0.09 195);
+  1935→}
+  1936→.dark .table-row-hover-highlight:hover {
+  1937→  background-color: oklch(0.22 0.02 195 / 0.5);
+  1938→  box-shadow: inset 3px 0 0 oklch(0.6 0.1 195);
+  1939→}
+  1940→[dir="rtl"] .table-row-hover-highlight:hover {
+  1941→  box-shadow: inset -3px 0 0 oklch(0.495 0.09 195);
+  1942→}
+  1943→.dark [dir="rtl"] .table-row-hover-highlight:hover {
+  1944→  box-shadow: inset -3px 0 0 oklch(0.6 0.1 195);
+  1945→}
+  1946→
+  1947→/* Premium branded button with gradient */
+  1948→.btn-premium {
+  1949→  background: linear-gradient(135deg, oklch(0.495 0.09 195), oklch(0.45 0.11 200));
+  1950→  color: oklch(0.99 0 0);
+  1951→  transition: all 0.3s ease;
+  1952→  box-shadow: 0 2px 4px oklch(0.495 0.09 195 / 0.3);
+  1953→}
+  1954→.btn-premium:hover {
+  1955→  background: linear-gradient(135deg, oklch(0.45 0.11 200), oklch(0.41 0.12 205));
+  1956→  box-shadow: 0 4px 12px oklch(0.495 0.09 195 / 0.4);
+  1957→  transform: translateY(-1px);
+  1958→}
+  1959→.btn-premium:active {
+  1960→  transform: translateY(0);
+  1961→  box-shadow: 0 1px 2px oklch(0.495 0.09 195 / 0.3);
+  1962→}
+  1963→
+  1964→/* KPI card with left accent bar */
+  1965→.stat-card-accent {
+  1966→  position: relative;
+  1967→  overflow: hidden;
+  1968→}
+  1969→.stat-card-accent::before {
+  1970→  content: '';
+  1971→  position: absolute;
+  1972→  top: 0;
+  1973→  left: 0;
+  1974→  width: 3px;
+  1975→  height: 100%;
+  1976→  background: linear-gradient(to bottom, oklch(0.495 0.09 195), oklch(0.6 0.1 195));
+  1977→  border-radius: 3px 0 0 3px;
+  1978→}
+  1979→[dir="rtl"] .stat-card-accent::before {
+  1980→  left: auto;
+  1981→  right: 0;
+  1982→  border-radius: 0 3px 3px 0;
+  1983→}
+  1984→
+  1985→/* Badge with status indicator dot */
+  1986→.badge-status-dot {
+  1987→  position: relative;
+  1988→  padding-left: 1.25rem;
+  1989→}
+  1990→.badge-status-dot::before {
+  1991→  content: '';
+  1992→  position: absolute;
+  1993→  left: 0.375rem;
+  1994→  top: 50%;
+  1995→  transform: translateY(-50%);
+  1996→  width: 6px;
+  1997→  height: 6px;
+  1998→  border-radius: 50%;
+  1999→  background: currentColor;
+  2000→  opacity: 0.8;
+
+[showing lines 1-2000 of 2360; use offset=2001 with limit to continue reading]

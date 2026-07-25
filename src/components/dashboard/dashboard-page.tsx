@@ -187,7 +187,7 @@ function PieTooltip({ active, payload }: PieTooltipProps) {
 }
 
 export function DashboardPage() {
-  const { language, setCurrentPage, setSelectedPatientId, setSelectedDoctorId, openPatientDialog, openAppointmentDialog, openLabOrderDialog, openPrescriptionDialog, openInvoiceDialog, openReorderDialog } = useAppStore()
+  const { language, currentUser, setCurrentPage, setSelectedPatientId, setSelectedDoctorId, openPatientDialog, openAppointmentDialog, openLabOrderDialog, openPrescriptionDialog, openInvoiceDialog, openReorderDialog } = useAppStore()
   const isAr = language === 'ar'
   const [completedTasks, setCompletedTasks] = useState<Set<string>>(new Set())
   const [timeRange, setTimeRange] = useState<'7days' | '30days' | '12months'>('12months')
@@ -197,6 +197,7 @@ export function DashboardPage() {
 
   const hour = new Date().getHours()
   const greeting = hour < 12 ? (isAr ? 'صباح الخير' : 'Good Morning') : hour < 17 ? (isAr ? 'مساء الخير' : 'Good Afternoon') : (isAr ? 'مساء الخير' : 'Good Evening')
+  const userName = currentUser ? (isAr && currentUser.nameAr ? currentUser.nameAr : currentUser.name) : (isAr ? 'مستخدم' : 'User')
   const today = new Date().toLocaleDateString(isAr ? 'ar-EG' : 'en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 
   const toggleTask = (taskId: string) => {
@@ -223,7 +224,7 @@ export function DashboardPage() {
       {/* Welcome Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{greeting}, Dr. Emily</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{greeting}, {userName}</h1>
           <p className="text-muted-foreground text-sm mt-1">{today}</p>
         </div>
         <div className="flex items-center gap-2">

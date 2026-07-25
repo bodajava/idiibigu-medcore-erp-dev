@@ -15,7 +15,6 @@ import {
   Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { Bell, Search, Sun, Moon, Languages, User, LogOut, Settings, HelpCircle, Activity, Command, Menu } from 'lucide-react'
-import { mockEmployees } from '@/lib/mock-data'
 import { useNotifications } from '@/hooks/use-notifications'
 
 function LiveClock({ language }: { language: string }) {
@@ -78,13 +77,20 @@ function LiveClock({ language }: { language: string }) {
 }
 
 export function AppHeader() {
-  const { language, setLanguage, setCurrentPage, openCommandPalette, toggleSidebar } = useAppStore()
+  const { language, setLanguage, setCurrentPage, openCommandPalette, toggleSidebar, currentUser, logout } = useAppStore()
   const { theme, setTheme } = useTheme()
-  const currentUser = mockEmployees[1]
+
+  const userName = currentUser?.name || (language === 'ar' ? 'مستخدم' : 'User')
+  const userRole = currentUser?.role || 'staff'
+  const userEmail = currentUser?.email || ''
 
   const handleToggleLanguage = useCallback(() => {
     setLanguage(language === 'ar' ? 'en' : 'ar')
   }, [language, setLanguage])
+
+  const handleLogout = useCallback(() => {
+    logout()
+  }, [logout])
 
   const { unreadCount, connected } = useNotifications()
 
@@ -206,20 +212,20 @@ export function AppHeader() {
               <Button variant="ghost" className="h-9 px-2 gap-2 transition-all duration-200 hover:bg-muted/60">
                 <Avatar className="h-7 w-7">
                   <AvatarFallback className="bg-[#038387] text-white text-xs font-bold">
-                    {currentUser.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                    {userName.split(' ').map(n => n[0]).join('').slice(0, 2)}
                   </AvatarFallback>
                 </Avatar>
                 <div className="hidden sm:flex flex-col items-start">
-                  <span className="text-xs font-medium leading-none">{currentUser.name}</span>
-                  <span className="text-[10px] text-muted-foreground">{currentUser.role}</span>
+                  <span className="text-xs font-medium leading-none">{userName}</span>
+                  <span className="text-[10px] text-muted-foreground capitalize">{userRole}</span>
                 </div>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium">{currentUser.name}</span>
-                  <span className="text-xs text-muted-foreground">{currentUser.email}</span>
+                  <span className="text-sm font-medium">{userName}</span>
+                  <span className="text-xs text-muted-foreground">{userEmail}</span>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
@@ -232,7 +238,7 @@ export function AppHeader() {
                 {language === 'ar' ? '\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a' : 'Settings'}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive">
+              <DropdownMenuItem className="text-destructive" onClick={handleLogout}>
                 <LogOut className="w-4 h-4 mr-2" />
                 {language === 'ar' ? '\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062e\u0631\u0648\u062c' : 'Sign Out'}
               </DropdownMenuItem>

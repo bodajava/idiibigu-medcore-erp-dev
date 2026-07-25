@@ -1216,3 +1216,92 @@ The MedCore ERP platform is in a highly polished, production-ready state with 20
 6. **LOW**: Telemedicine WebRTC video integration
 7. **LOW**: Workflow automation visual builder (drag-and-drop)
 8. **LOW**: Audit logging system for admin actions
+
+---
+Task ID: auth-api-routes
+Agent: Auth API Routes Agent
+Task: Create Authentication API Routes for MedCore ERP
+
+Work Log:
+- Created `/src/app/api/auth/seed/route.ts` — POST endpoint to seed 8 default roles (admin, doctor, nurse, receptionist, pharmacist, lab_tech, accountant, hr_manager) and 4 default users (admin, doctor, nurse, receptionist). Uses upsert pattern — skips existing users/roles but updates role permissions on re-seed.
+- Created `/src/app/api/auth/login/route.ts` — POST endpoint accepting email/password, validates credentials (plain text for demo), checks user status is "active", updates lastLogin timestamp, returns user object with role relation.
+- Created `/src/app/api/auth/logout/route.ts` — POST endpoint returning success message for client-side state clearing.
+- Created `/src/app/api/auth/me/route.ts` — GET endpoint accepting userId query parameter, returns user with roleObj relation, strips password from response.
+- Created `/src/app/api/auth/users/route.ts` — Full CRUD: GET lists all users with role info (passwords excluded), POST creates new user with email uniqueness check and role resolution (by name or roleId), PUT updates user with email uniqueness validation, DELETE removes user by id.
+- Created `/src/app/api/auth/roles/route.ts` — Full CRUD: GET lists all roles with user count, POST creates role with name uniqueness check, PUT updates role with name uniqueness validation, DELETE only allows removal if no users are assigned (returns 409 with userCount otherwise).
+
+Stage Summary:
+- All 6 API route files created under `/src/app/api/auth/`
+- All routes use Prisma ORM with `import { db } from '@/lib/db'`
+- Error handling with try/catch and proper HTTP status codes (200, 201, 400, 401, 403, 404, 409, 500)
+- Passwords excluded from all user responses
+- Lint passes cleanly, dev server compiles without errors
+---
+
+---
+Task ID: Settings-Users-Roles
+Agent: Settings UI Agent
+Task: Add Users & Roles Management Tab to Settings Page
+
+Work Log:
+- Added `Users`, `Pencil`, `Trash2`, `Plus`, `UserPlus` to lucide-react imports
+- Added `Table`, `Dialog`, `Checkbox`, `Textarea`, `ScrollArea` UI component imports
+- Added `useEffect` to React imports
+- Added "Users & Roles" (المستخدمين والأدوار) tab as second tab after General
+- Added state management for users list, roles list, loading states, dialog open/edit states, and form data
+- Created `fetchUsers()` and `fetchRoles()` async functions with useEffect for initial data load
+- Built Users Management Section: scrollable table with Name (with avatar initial), Email, Role (colored badge), Status (active=green, inactive=red), Last Login, Actions (Edit/Delete on hover)
+- Built "Add User" / "Edit User" Dialog with fields: Name (EN), Name (AR), Email, Phone, Password, Role (select from existing roles)
+- Built Roles Management Section: responsive card grid (1/2/3 cols) showing role name (EN+AR), description, user count, permissions count, Edit/Delete on hover
+- Built "Add Role" / "Edit Role" Dialog with fields: Name (EN), Name (AR), Description, Permissions checklist (18 modules × 4 actions: read/write/delete/manage) in scrollable area
+- Full CRUD integration with existing `/api/auth/users` and `/api/auth/roles` API routes (GET, POST, PUT, DELETE)
+- Toast notifications for all success/error operations via sonner
+- All existing tabs and code preserved intact
+- Lint passes cleanly, dev server compiles without errors
+
+Stage Summary:
+- File modified: `/src/components/settings/settings-page.tsx` (~1450 lines, +425 lines added)
+- New tab: `users-roles` with Users table and Roles card grid
+- 2 Dialogs: User form dialog, Role form dialog with permissions
+- API integration: GET/POST/PUT/DELETE for both /api/auth/users and /api/auth/roles
+- Design system: brand color #038387, RTL support via useAppStore().language, framer-motion animations
+---
+
+---
+Task ID: Profile Page & Audit Log
+Agent: Main Agent
+Task: Create Profile Page and Audit Log Feature
+
+Work Log:
+- Added 'profile' to PageKey union type in `src/store/app-store.ts`
+- Created `/src/app/api/audit/route.ts` — GET (with pagination, filtering by userId/action/entity, user info included) + POST (create audit log entry)
+- Created `/src/components/profile/profile-page.tsx` — full profile page with:
+  - Profile header with avatar (initials fallback, brand color #038387), name, role badge, email
+  - "Edit Profile" button that toggles read/edit mode for personal info fields
+  - Information tab: Full Name (EN + AR), Email, Phone (editable), Role (read-only), Date Joined, Last Login, quick stats
+  - Security tab: Change Password form (current/new/confirm with show/hide toggles, match validation)
+  - Preferences tab: Language (en/ar select), Theme (light/dark/system visual picker), Notification toggles (email/push/sms)
+  - Activity tab: Activity summary (actions today, total logs, active entities), Last 5 login times (mock), Recent actions (from /api/audit)
+  - All tabs use shadcn/ui components: Card, Button, Input, Label, Avatar, Badge, Separator, Tabs, Select, Switch
+  - RTL support via useAppStore().language with Arabic translations
+  - Framer Motion animations for card entrance
+  - Toast notifications via sonner for save/error feedback
+  - Profile save calls PUT /api/auth/users, password change calls PUT /api/auth/users with password field
+- Updated `src/app/page.tsx` — imported ProfilePage and added to pageComponents map
+- Updated `src/components/settings/settings-page.tsx` Security tab:
+  - Added state for securityAuditLogs and fetchSecurityAuditLogs function
+  - Added Audit Log section card (lg:col-span-2) showing last 5 audit log entries
+  - Each entry shows: timestamp, user name, action, entity badge, details
+  - "View Full Audit Log" button navigates to notifications page
+  - Empty state when no audit logs exist
+- Lint passes cleanly with 0 errors
+
+Stage Summary:
+- Files created: `/src/app/api/audit/route.ts`, `/src/components/profile/profile-page.tsx`
+- Files modified: `/src/store/app-store.ts`, `/src/app/page.tsx`, `/src/components/settings/settings-page.tsx`
+- API: GET /api/audit (paginated, filterable) + POST /api/audit (create log)
+- Profile page: 4 tabs (Information, Security, Preferences, Activity), full RTL/AR support
+- Settings Security tab: new Audit Log section with last 5 entries
+---
+
+---
