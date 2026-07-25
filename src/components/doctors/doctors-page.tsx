@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
-import { mockDoctors } from '@/lib/mock-data'
+import { useDoctors } from '@/hooks/use-api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -33,21 +33,22 @@ const statusLabels: Record<Doctor['status'], { en: string; ar: string }> = {
 export function DoctorsPage() {
   const { language, setSelectedDoctorId, setCurrentPage } = useAppStore()
   const isAr = language === 'ar'
+  const { data: doctors = [], isLoading, isError, refetch } = useDoctors()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [specialtyFilter, setSpecialtyFilter] = useState<string>('all')
 
-  const filtered = mockDoctors.filter((d) => {
+  const filtered = doctors.filter((d: Record<string, unknown>) => {
     const matchSearch =
-      d.name.toLowerCase().includes(search.toLowerCase()) ||
-      (d.nameAr && d.nameAr.includes(search)) ||
-      d.specialty.toLowerCase().includes(search.toLowerCase())
+      (d.name as string).toLowerCase().includes(search.toLowerCase()) ||
+      ((d.nameAr as string) || '').includes(search) ||
+      (d.specialty as string).toLowerCase().includes(search.toLowerCase())
     const matchStatus = statusFilter === 'all' || d.status === statusFilter
     const matchSpecialty = specialtyFilter === 'all' || d.specialty === specialtyFilter
     return matchSearch && matchStatus && matchSpecialty
   })
 
-  const specialties = [...new Set(mockDoctors.map((d) => d.specialty))]
+  const specialties = [...new Set(doctors.map((d: Record<string, unknown>) => d.specialty as string))]
 
   const { sortedData, sortKey, sortDir, toggleSort } = useSort(
     filtered as unknown as Record<string, unknown>[],

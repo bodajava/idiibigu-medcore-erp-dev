@@ -1,0 +1,1000 @@
+     1→'use client'
+     2→
+     3→import { useAppStore } from '@/store/app-store'
+     4→import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+     5→import { Badge } from '@/components/ui/badge'
+     6→import { Button } from '@/components/ui/button'
+     7→import { ScrollArea } from '@/components/ui/scroll-area'
+     8→import { Progress } from '@/components/ui/progress'
+     9→import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+    10→import {
+    11→  DollarSign, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight,
+    12→  Wallet, CreditCard, Receipt, PiggyBank, FileText, Plus, Download,
+    13→  Filter, ChevronRight, BookOpen, Landmark, FileCheck, Scale,
+    14→  Calculator, CircleDollarSign, ArrowRightLeft, BarChart3, PieChart as PieChartIcon,
+    15→  AlertTriangle, ClipboardList, FileSpreadsheet, Banknote, RefreshCcw, FileBadge
+    16→} from 'lucide-react'
+    17→import {
+    18→  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+    19→  ResponsiveContainer, PieChart, Pie, Cell, Legend, ComposedChart, ReferenceLine
+    20→} from 'recharts'
+    21→import { mockInvoices } from '@/lib/mock-data'
+    22→import { motion, AnimatePresence } from 'framer-motion'
+    23→import { useState, useMemo } from 'react'
+    24→
+    25→// ───────────────────────────────────────
+    26→// Existing Data
+    27→// ───────────────────────────────────────
+    28→const monthlyFinancials = [
+    29→  { month: 'Jan', revenue: 185000, expenses: 98000, profit: 87000, receivable: 45000, payable: 22000 },
+    30→  { month: 'Feb', revenue: 192000, expenses: 102000, profit: 90000, receivable: 48000, payable: 24000 },
+    31→  { month: 'Mar', revenue: 178000, expenses: 95000, profit: 83000, receivable: 42000, payable: 20000 },
+    32→  { month: 'Apr', revenue: 205000, expenses: 108000, profit: 97000, receivable: 52000, payable: 26000 },
+    33→  { month: 'May', revenue: 215000, expenses: 112000, profit: 103000, receivable: 55000, payable: 28000 },
+    34→  { month: 'Jun', revenue: 198000, expenses: 105000, profit: 93000, receivable: 50000, payable: 25000 },
+    35→  { month: 'Jul', revenue: 225000, expenses: 115000, profit: 110000, receivable: 58000, payable: 30000 },
+    36→  { month: 'Aug', revenue: 218000, expenses: 110000, profit: 108000, receivable: 56000, payable: 29000 },
+    37→  { month: 'Sep', revenue: 235000, expenses: 120000, profit: 115000, receivable: 62000, payable: 32000 },
+    38→  { month: 'Oct', revenue: 242000, expenses: 118000, profit: 124000, receivable: 64000, payable: 31000 },
+    39→  { month: 'Nov', revenue: 255000, expenses: 125000, profit: 130000, receivable: 68000, payable: 33000 },
+    40→  { month: 'Dec', revenue: 268000, expenses: 130000, profit: 138000, receivable: 72000, payable: 35000 },
+    41→]
+    42→
+    43→const chartOfAccounts = [
+    44→  { code: '1000', name: 'Cash & Bank', nameAr: 'النقد والبنك', balance: 245000, type: 'Asset' },
+    45→  { code: '1100', name: 'Accounts Receivable', nameAr: 'الذمم المدينة', balance: 125800, type: 'Asset' },
+    46→  { code: '1200', name: 'Inventory (Medicine)', nameAr: 'مخزون (أدوية)', balance: 89000, type: 'Asset' },
+    47→  { code: '2000', name: 'Accounts Payable', nameAr: 'الذمم الدائنة', balance: 67000, type: 'Liability' },
+    48→  { code: '2100', name: 'Accrued Expenses', nameAr: 'مصروفات مستحقة', balance: 34000, type: 'Liability' },
+    49→  { code: '3000', name: 'Owner Equity', nameAr: 'حقوق الملكية', balance: 500000, type: 'Equity' },
+    50→  { code: '4000', name: 'Service Revenue', nameAr: 'إيرادات الخدمات', balance: 268000, type: 'Revenue' },
+    51→  { code: '4100', name: 'Insurance Revenue', nameAr: 'إيرادات التأمين', balance: 95000, type: 'Revenue' },
+    52→  { code: '5000', name: 'Staff Salaries', nameAr: 'رواتب الموظفين', balance: 180000, type: 'Expense' },
+    53→  { code: '5100', name: 'Medical Supplies', nameAr: 'المستلزمات الطبية', balance: 45000, type: 'Expense' },
+    54→  { code: '5200', name: 'Utilities & Rent', nameAr: 'المرافق والإيجار', balance: 28000, type: 'Expense' },
+    55→]
+    56→
+    57→const recentTransactions = [
+    58→  { id: 1, date: '2025-01-15', description: 'Service payment - Sarah Johnson', type: 'income', amount: 750, method: 'Insurance', status: 'completed' },
+    59→  { id: 2, date: '2025-01-15', description: 'Pharmacy purchase - PharmaCorp', type: 'expense', amount: 4500, method: 'Bank Transfer', status: 'completed' },
+    60→  { id: 3, date: '2025-01-14', description: 'Service payment - Ahmed Al-Rashid', type: 'income', amount: 200, method: 'Insurance', status: 'completed' },
+    61→  { id: 4, date: '2025-01-14', description: 'Equipment maintenance', type: 'expense', amount: 1200, method: 'Cash', status: 'pending' },
+    62→  { id: 5, date: '2025-01-14', description: 'Lab supplies restock', type: 'expense', amount: 3800, method: 'Bank Transfer', status: 'completed' },
+    63→  { id: 6, date: '2025-01-13', description: 'Consultation fee - Fatima Hassan', type: 'income', amount: 580, method: 'Cash', status: 'completed' },
+    64→  { id: 7, date: '2025-01-13', description: 'Monthly rent payment', type: 'expense', amount: 15000, method: 'Bank Transfer', status: 'completed' },
+    65→  { id: 8, date: '2025-01-12', description: 'Insurance claim - BlueCross', type: 'income', amount: 3200, method: 'Insurance', status: 'pending' },
+    66→]
+    67→
+    68→// ───────────────────────────────────────
+    69→// New Data: Cash Flow Statement
+    70→// ───────────────────────────────────────
+    71→const cashFlowData = {
+    72→  openingBalance: 328500,
+    73→  inflows: [
+    74→    { category: 'Patient Services', categoryAr: 'خدمات المرضى', amount: 185000, icon: 'services' },
+    75→    { category: 'Insurance Claims', categoryAr: 'مطالبات التأمين', amount: 95000, icon: 'insurance' },
+    76→    { category: 'Pharmacy Sales', categoryAr: 'مبيعات الصيدلية', amount: 42000, icon: 'pharmacy' },
+    77→    { category: 'Lab & Procedures', categoryAr: 'المختبر والإجراءات', amount: 38000, icon: 'lab' },
+    78→  ],
+    79→  outflows: [
+    80→    { category: 'Staff Salaries', categoryAr: 'رواتب الموظفين', amount: 180000, icon: 'staff' },
+    81→    { category: 'Medical Supplies', categoryAr: 'المستلزمات الطبية', amount: 45000, icon: 'supplies' },
+    82→    { category: 'Utilities & Rent', categoryAr: 'المرافق والإيجار', amount: 28000, icon: 'utilities' },
+    83→    { category: 'Equipment & Maintenance', categoryAr: 'المعدات والصيانة', amount: 18500, icon: 'equipment' },
+    84→  ],
+    85→}
+    86→
+    87→// ───────────────────────────────────────
+    88→// New Data: Budget vs Actual
+    89→// ───────────────────────────────────────
+    90→const budgetVsActual = [
+    91→  { id: 1, department: 'Emergency', departmentAr: 'الطوارئ', budget: 95000, actual: 87200, icon: '🚨' },
+    92→  { id: 2, department: 'Cardiology', departmentAr: 'القلب', budget: 78000, actual: 82400, icon: '❤️' },
+    93→  { id: 3, department: 'Orthopedics', departmentAr: 'العظام', budget: 62000, actual: 58900, icon: '🦴' },
+    94→  { id: 4, department: 'Pediatrics', departmentAr: 'الأطفال', budget: 55000, actual: 49800, icon: '👶' },
+    95→  { id: 5, department: 'Laboratory', departmentAr: 'المختبر', budget: 48000, actual: 52300, icon: '🔬' },
+    96→  { id: 6, department: 'Pharmacy', departmentAr: 'الصيدلية', budget: 42000, actual: 38500, icon: '💊' },
+    97→]
+    98→
+    99→// ───────────────────────────────────────
+   100→// New Data: Revenue Breakdown
+   101→// ───────────────────────────────────────
+   102→const revenueBreakdown = [
+   103→  { name: 'Consultation Fees', nameAr: 'رسوم الاستشارات', value: 185000, color: '#038387' },
+   104→  { name: 'Lab Tests', nameAr: 'فحوصات المختبر', value: 98000, color: '#0EA5A9' },
+   105→  { name: 'Pharmacy', nameAr: 'الصيدلية', value: 72000, color: '#14B8A6' },
+   106→  { name: 'Procedures', nameAr: 'الإجراءات', value: 64000, color: '#F97316' },
+   107→  { name: 'Insurance Claims', nameAr: 'مطالبات التأمين', value: 95000, color: '#10B981' },
+   108→]
+   109→
+   110→// ───────────────────────────────────────
+   111→// New Data: Journal Entries
+   112→// ───────────────────────────────────────
+   113→const journalEntries = [
+   114→  { id: 'JE-2025-001', date: '2025-01-15', description: 'Patient service revenue', descriptionAr: 'إيرادات خدمات المرضى', debitAccount: 'Accounts Receivable', creditAccount: 'Service Revenue', amount: 4250, status: 'Posted' as const, ref: 'INV-1024' },
+   115→  { id: 'JE-2025-002', date: '2025-01-15', description: 'Monthly payroll disbursement', descriptionAr: 'صرف الرواتب الشهرية', debitAccount: 'Staff Salaries', creditAccount: 'Cash & Bank', amount: 45000, status: 'Posted' as const, ref: 'PAY-JAN' },
+   116→  { id: 'JE-2025-003', date: '2025-01-14', description: 'Pharmacy inventory purchase', descriptionAr: 'شراء مخزون الصيدلية', debitAccount: 'Inventory (Medicine)', creditAccount: 'Accounts Payable', amount: 12800, status: 'Draft' as const, ref: 'PO-3891' },
+   117→  { id: 'JE-2025-004', date: '2025-01-14', description: 'Insurance claim received', descriptionAr: 'استلام مطالبة التأمين', debitAccount: 'Cash & Bank', creditAccount: 'Insurance Revenue', amount: 8500, status: 'Posted' as const, ref: 'CLM-7721' },
+   118→  { id: 'JE-2025-005', date: '2025-01-13', description: 'Lab equipment depreciation', descriptionAr: 'استهلاك معدات المختبر', debitAccount: 'Depreciation Expense', creditAccount: 'Accumulated Depreciation', amount: 3200, status: 'Pending Review' as const, ref: 'DEP-Q1' },
+   119→  { id: 'JE-2025-006', date: '2025-01-13', description: 'Utility bill payment', descriptionAr: 'دفع فاتورة المرافق', debitAccount: 'Utilities & Rent', creditAccount: 'Cash & Bank', amount: 6500, status: 'Posted' as const, ref: 'UTL-JAN' },
+   120→  { id: 'JE-2025-007', date: '2025-01-12', description: 'Patient refund processing', descriptionAr: 'معالجة استرداد المريض', debitAccount: 'Service Revenue', creditAccount: 'Cash & Bank', amount: 1200, status: 'Pending Review' as const, ref: 'REF-0342' },
+   121→  { id: 'JE-2025-008', date: '2025-01-12', description: 'Medical supplies received', descriptionAr: 'استلام المستلزمات الطبية', debitAccount: 'Medical Supplies', creditAccount: 'Accounts Payable', amount: 8900, status: 'Draft' as const, ref: 'PO-3895' },
+   122→]
+   123→
+   124→// ───────────────────────────────────────
+   125→// New Data: Accounts Receivable Aging
+   126→// ───────────────────────────────────────
+   127→const arAgingBuckets = [
+   128→  { label: 'Current', labelAr: 'حالي', days: '0-30', amount: 52400, percentage: 41.6, color: '#10B981', bgColor: 'bg-emerald-500' },
+   129→  { label: '30 Days', labelAr: '٣٠ يوم', days: '31-60', amount: 28200, percentage: 22.4, color: '#F59E0B', bgColor: 'bg-amber-500' },
+   130→  { label: '60 Days', labelAr: '٦٠ يوم', days: '61-90', amount: 19500, percentage: 15.5, color: '#F97316', bgColor: 'bg-orange-500' },
+   131→  { label: '90 Days', labelAr: '٩٠ يوم', days: '91-120', amount: 14200, percentage: 11.3, color: '#EF4444', bgColor: 'bg-red-500' },
+   132→  { label: '90+ Days', labelAr: 'أكثر من ٩٠ يوم', days: '120+', amount: 11500, percentage: 9.1, color: '#DC2626', bgColor: 'bg-red-700' },
+   133→]
+   134→
+   135→const totalARAging = arAgingBuckets.reduce((sum, b) => sum + b.amount, 0)
+   136→
+   137→// ───────────────────────────────────────
+   138→// Derived Cash Flow
+   139→// ───────────────────────────────────────
+   140→const totalInflows = cashFlowData.inflows.reduce((s, i) => s + i.amount, 0)
+   141→const totalOutflows = cashFlowData.outflows.reduce((s, o) => s + o.amount, 0)
+   142→const closingBalance = cashFlowData.openingBalance + totalInflows - totalOutflows
+   143→
+   144→// Waterfall chart data for cash flow
+   145→const waterfallData = [
+   146→  { name: '', value: cashFlowData.openingBalance, type: 'base' as const, fill: '#038387' },
+   147→  { name: 'Patient Svc', value: 185000, type: 'inflow' as const, fill: '#10B981' },
+   148→  { name: 'Insurance', value: 95000, type: 'inflow' as const, fill: '#34D399' },
+   149→  { name: 'Pharmacy', value: 42000, type: 'inflow' as const, fill: '#6EE7B7' },
+   150→  { name: 'Lab & Proc', value: 38000, type: 'inflow' as const, fill: '#A7F3D0' },
+   151→  { name: 'Salaries', value: -180000, type: 'outflow' as const, fill: '#EF4444' },
+   152→  { name: 'Supplies', value: -45000, type: 'outflow' as const, fill: '#F87171' },
+   153→  { name: 'Utilities', value: -28000, type: 'outflow' as const, fill: '#FCA5A5' },
+   154→  { name: 'Equipment', value: -18500, type: 'outflow' as const, fill: '#FECACA' },
+   155→  { name: '', value: closingBalance, type: 'base' as const, fill: '#038387' },
+   156→]
+   157→
+   158→// ───────────────────────────────────────
+   159→// Helper: Custom Tooltip
+   160→// ───────────────────────────────────────
+   161→function CustomTooltip({ active, payload, label }: any) {
+   162→  if (!active || !payload?.length) return null
+   163→  return (
+   164→    <div className="bg-background border border-border rounded-lg shadow-lg p-3 text-xs">
+   165→      <p className="font-semibold text-foreground mb-1">{label}</p>
+   166→      {payload.map((entry: any, idx: number) => (
+   167→        <p key={idx} className="flex items-center gap-1.5">
+   168→          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color || entry.fill }} />
+   169→          <span className="text-muted-foreground">{entry.name}:</span>
+   170→          <span className="font-semibold tabular-nums">${(typeof entry.value === 'number' ? Math.abs(entry.value) : entry.value).toLocaleString()}</span>
+   171→        </p>
+   172→      ))}
+   173→    </div>
+   174→  )
+   175→}
+   176→
+   177→// ───────────────────────────────────────
+   178→// Status Badge Helper
+   179→// ───────────────────────────────────────
+   180→function JournalStatusBadge({ status, isAr }: { status: string; isAr: boolean }) {
+   181→  const config: Record<string, { label: string; labelAr: string; className: string }> = {
+   182→    'Posted': { label: 'Posted', labelAr: 'مرحّل', className: 'bg-emerald-500/10 text-emerald-600 border-emerald-200' },
+   183→    'Draft': { label: 'Draft', labelAr: 'مسودة', className: 'bg-slate-500/10 text-slate-600 border-slate-200' },
+   184→    'Pending Review': { label: 'Pending Review', labelAr: 'بانتظار المراجعة', className: 'bg-amber-500/10 text-amber-600 border-amber-200' },
+   185→  }
+   186→  const c = config[status] || config['Draft']
+   187→  return (
+   188→    <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${c.className}`}>
+   189→      {isAr ? c.labelAr : c.label}
+   190→    </Badge>
+   191→  )
+   192→}
+   193→
+   194→// ───────────────────────────────────────
+   195→// Main Component
+   196→// ───────────────────────────────────────
+   197→export function AccountingPage() {
+   198→  const { language } = useAppStore()
+   199→  const isAr = language === 'ar'
+   200→  const [activeRevenueSegment, setActiveRevenueSegment] = useState<string | null>(null)
+   201→  const [activeTab, setActiveTab] = useState('overview')
+   202→
+   203→  const totalRevenue = monthlyFinancials.reduce((sum, m) => sum + m.revenue, 0)
+   204→  const totalExpenses = monthlyFinancials.reduce((sum, m) => sum + m.expenses, 0)
+   205→  const totalProfit = totalRevenue - totalExpenses
+   206→  const accountsReceivable = chartOfAccounts.find(a => a.code === '1100')?.balance || 0
+   207→  const accountsPayable = chartOfAccounts.find(a => a.code === '2000')?.balance || 0
+   208→
+   209→  const kpiCards = [
+   210→    { label: isAr ? 'الإيرادات' : 'Revenue', value: `$${(totalRevenue / 1000).toFixed(0)}K`, icon: DollarSign, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+12.5%', up: true },
+   211→    { label: isAr ? 'المصروفات' : 'Expenses', value: `$${(totalExpenses / 1000).toFixed(0)}K`, icon: Receipt, color: 'text-rose-600', bg: 'bg-rose-500/10', change: '+8.3%', up: true },
+   212→    { label: isAr ? 'صافي الربح' : 'Net Profit', value: `$${(totalProfit / 1000).toFixed(0)}K`, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: '+15.2%', up: true },
+   213→    { label: isAr ? 'الذمم المدينة' : 'Accounts Receivable', value: `$${(accountsReceivable / 1000).toFixed(1)}K`, icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '-5%', up: false },
+   214→    { label: isAr ? 'الذمم الدائنة' : 'Accounts Payable', value: `$${(accountsPayable / 1000).toFixed(1)}K`, icon: CreditCard, color: 'text-violet-600', bg: 'bg-violet-500/10', change: '-2%', up: false },
+   215→  ]
+   216→
+   217→  const quickActions = [
+   218→    { label: isAr ? 'قيد جديد' : 'New Journal Entry', icon: BookOpen, variant: 'default' as const },
+   219→    { label: isAr ? 'تسجيل دفعة' : 'Record Payment', icon: Banknote, variant: 'outline' as const },
+   220→    { label: isAr ? 'إنشاء تقرير' : 'Generate Report', icon: FileSpreadsheet, variant: 'outline' as const },
+   221→    { label: isAr ? 'تسوية' : 'Reconcile', icon: RefreshCcw, variant: 'outline' as const },
+   222→    { label: isAr ? 'التقديم الضريبي' : 'Tax Filing', icon: FileBadge, variant: 'outline' as const },
+   223→  ]
+   224→
+   225→  const accountTypeColors: Record<string, string> = {
+   226→    Asset: '#038387',
+   227→    Liability: '#f97316',
+   228→    Equity: '#8b5cf6',
+   229→    Revenue: '#10b981',
+   230→    Expense: '#ef4444',
+   231→  }
+   232→
+   233→  const totalBudget = budgetVsActual.reduce((s, b) => s + b.budget, 0)
+   234→  const totalActual = budgetVsActual.reduce((s, b) => s + b.actual, 0)
+   235→
+   236→  // Waterfall stacked data for recharts
+   237→  const waterfallStacked = useMemo(() => {
+   238→    let cumulative = cashFlowData.openingBalance
+   239→    const inflowBase: number[] = []
+   240→    const inflowValue: number[] = []
+   241→    const outflowBase: number[] = []
+   242→    const outflowValue: number[] = []
+   243→
+   244→    waterfallData.forEach((item) => {
+   245→      if (item.type === 'base') {
+   246→        inflowBase.push(0)
+   247→        inflowValue.push(0)
+   248→        outflowBase.push(0)
+   249→        outflowValue.push(0)
+   250→      } else if (item.type === 'inflow') {
+   251→        inflowBase.push(cumulative)
+   252→        inflowValue.push(item.value)
+   253→        outflowBase.push(0)
+   254→        outflowValue.push(0)
+   255→        cumulative += item.value
+   256→      } else {
+   257→        cumulative += item.value // item.value is negative
+   258→        outflowBase.push(cumulative)
+   259→        outflowValue.push(Math.abs(item.value))
+   260→        inflowBase.push(0)
+   261→        inflowValue.push(0)
+   262→      }
+   263→    })
+   264→
+   265→    return waterfallData.map((item, i) => ({
+   266→      ...item,
+   267→      inflowBase: inflowBase[i],
+   268→      inflowValue: inflowValue[i],
+   269→      outflowBase: outflowBase[i],
+   270→      outflowValue: outflowValue[i],
+   271→    }))
+   272→  }, [])
+   273→
+   274→  return (
+   275→    <div className="space-y-6">
+   276→      {/* ── Page Header ── */}
+   277→      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+   278→        <div>
+   279→          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'المحاسبة المالية' : 'Financial Accounting'}</h1>
+   280→          <p className="text-muted-foreground text-sm mt-1">
+   281→            {isAr ? 'إدارة الحسابات المالية والإيرادات والمصروفات والتقارير' : 'Revenue tracking, expenses, cash flow, and financial reports'}
+   282→          </p>
+   283→        </div>
+   284→        <div className="flex items-center gap-2">
+   285→          <Button variant="outline" size="sm">
+   286→            <Download className="w-4 h-4 me-2" />
+   287→            {isAr ? 'تصدير' : 'Export'}
+   288→          </Button>
+   289→          <Button size="sm" className="bg-[#038387] hover:bg-[#038387]/90 text-white">
+   290→            <Plus className="w-4 h-4 me-2" />
+   291→            {isAr ? 'قيد جديد' : 'New Entry'}
+   292→          </Button>
+   293→        </div>
+   294→      </div>
+   295→
+   296→      {/* ── Quick Actions ── */}
+   297→      <motion.div
+   298→        initial={{ opacity: 0, y: -10 }}
+   299→        animate={{ opacity: 1, y: 0 }}
+   300→        transition={{ duration: 0.3 }}
+   301→      >
+   302→        <div className="flex flex-wrap gap-2">
+   303→          {quickActions.map((action, idx) => {
+   304→            const Icon = action.icon
+   305→            return (
+   306→              <Button
+   307→                key={idx}
+   308→                variant={action.variant}
+   309→                size="sm"
+   310→                className={
+   311→                  action.variant === 'default'
+   312→                    ? 'bg-[#038387] hover:bg-[#038387]/90 text-white shadow-sm'
+   313→                    : 'hover:border-[#038387]/30 hover:text-[#038387] hover:bg-[#038387]/5'
+   314→                }
+   315→              >
+   316→                <Icon className="w-4 h-4 me-1.5" />
+   317→                <span className="hidden sm:inline">{action.label}</span>
+   318→              </Button>
+   319→            )
+   320→          })}
+   321→        </div>
+   322→      </motion.div>
+   323→
+   324→      {/* ── KPI Cards ── */}
+   325→      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+   326→        {kpiCards.map((kpi, index) => {
+   327→          const Icon = kpi.icon
+   328→          return (
+   329→            <motion.div
+   330→              key={kpi.label}
+   331→              initial={{ opacity: 0, y: 20 }}
+   332→              animate={{ opacity: 1, y: 0 }}
+   333→              transition={{ delay: index * 0.05 }}
+   334→            >
+   335→              <Card className="medical-card kpi-card cursor-pointer hover-elevate">
+   336→                <CardContent className="p-4">
+   337→                  <div className="flex items-start justify-between">
+   338→                    <div className="space-y-1.5">
+   339→                      <p className="text-xs text-muted-foreground font-medium">{kpi.label}</p>
+   340→                      <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">{kpi.value}</p>
+   341→                      <div className="flex items-center gap-1">
+   342→                        {kpi.up ? (
+   343→                          <ArrowUpRight className="w-3 h-3 text-emerald-500" />
+   344→                        ) : (
+   345→                          <ArrowDownRight className="w-3 h-3 text-rose-500" />
+   346→                        )}
+   347→                        <span className={`text-xs font-medium ${kpi.up ? 'text-emerald-500' : 'text-rose-500'}`}>
+   348→                          {kpi.change}
+   349→                        </span>
+   350→                      </div>
+   351→                    </div>
+   352→                    <div className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl ${kpi.bg} flex items-center justify-center`}>
+   353→                      <Icon className={`w-5 h-5 ${kpi.color}`} />
+   354→                    </div>
+   355→                  </div>
+   356→                </CardContent>
+   357→              </Card>
+   358→            </motion.div>
+   359→          )
+   360→        })}
+   361→      </div>
+   362→
+   363→      {/* ── Tabs: Overview | Cash Flow | Budget | Journal ── */}
+   364→      <Tabs value={activeTab} onValueChange={setActiveTab}>
+   365→        <TabsList className="flex-wrap">
+   366→          <TabsTrigger value="overview">{isAr ? 'نظرة عامة' : 'Overview'}</TabsTrigger>
+   367→          <TabsTrigger value="cashflow">{isAr ? 'التدفق النقدي' : 'Cash Flow'}</TabsTrigger>
+   368→          <TabsTrigger value="budget">{isAr ? 'الميزانية' : 'Budget vs Actual'}</TabsTrigger>
+   369→          <TabsTrigger value="journal">{isAr ? 'القيود' : 'Journal Entries'}</TabsTrigger>
+   370→        </TabsList>
+   371→
+   372→        {/* ══════════════════════════════════
+   373→            TAB: OVERVIEW (default)
+   374→        ══════════════════════════════════ */}
+   375→        <TabsContent value="overview" className="space-y-6 mt-4">
+   376→          {/* Monthly Financial Chart */}
+   377→          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+   378→            <Card>
+   379→              <CardHeader className="pb-2">
+   380→                <div className="flex items-center justify-between">
+   381→                  <div>
+   382→                    <CardTitle className="text-base font-semibold">{isAr ? 'الملخص المالي الشهري' : 'Monthly Financial Summary'}</CardTitle>
+   383→                    <CardDescription className="text-xs mt-0.5">{isAr ? 'الإيرادات مقابل المصروفات - 12 شهر' : 'Revenue vs Expenses - 12 months'}</CardDescription>
+   384→                  </div>
+   385→                  <Badge variant="secondary" className="text-xs">
+   386→                    <TrendingUp className="w-3 h-3 me-1" />
+   387→                    +15.2%
+   388→                  </Badge>
+   389→                </div>
+   390→              </CardHeader>
+   391→              <CardContent className="pt-2">
+   392→                <div className="h-[320px]">
+   393→                  <ResponsiveContainer width="100%" height="100%">
+   394→                    <AreaChart data={monthlyFinancials} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+   395→                      <defs>
+   396→                        <linearGradient id="colorRevenueAcc" x1="0" y1="0" x2="0" y2="1">
+   397→                          <stop offset="5%" stopColor="#038387" stopOpacity={0.3} />
+   398→                          <stop offset="95%" stopColor="#038387" stopOpacity={0} />
+   399→                        </linearGradient>
+   400→                        <linearGradient id="colorExpensesAcc" x1="0" y1="0" x2="0" y2="1">
+   401→                          <stop offset="5%" stopColor="#f97316" stopOpacity={0.3} />
+   402→                          <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
+   403→                        </linearGradient>
+   404→                      </defs>
+   405→                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted/50" />
+   406→                      <XAxis dataKey="month" tick={{ fontSize: 11 }} className="text-muted-foreground" />
+   407→                      <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" />
+   408→                      <Tooltip content={<CustomTooltip />} />
+   409→                      <Area type="monotone" dataKey="revenue" stroke="#038387" fillOpacity={1} fill="url(#colorRevenueAcc)" strokeWidth={2} name={isAr ? 'الإيرادات' : 'Revenue'} />
+   410→                      <Area type="monotone" dataKey="expenses" stroke="#f97316" fillOpacity={1} fill="url(#colorExpensesAcc)" strokeWidth={2} name={isAr ? 'المصروفات' : 'Expenses'} />
+   411→                    </AreaChart>
+   412→                  </ResponsiveContainer>
+   413→                </div>
+   414→              </CardContent>
+   415→            </Card>
+   416→          </motion.div>
+   417→
+   418→          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+   419→            {/* Revenue Breakdown Pie Chart */}
+   420→            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+   421→              <Card className="h-full">
+   422→                <CardHeader className="pb-2">
+   423→                  <div className="flex items-center justify-between">
+   424→                    <div className="flex items-center gap-2">
+   425→                      <PieChartIcon className="w-4 h-4 text-[#038387]" />
+   426→                      <div>
+   427→                        <CardTitle className="text-base font-semibold">{isAr ? 'توزيع الإيرادات' : 'Revenue Breakdown'}</CardTitle>
+   428→                        <CardDescription className="text-xs mt-0.5">{isAr ? 'حسب مصدر الإيرادات' : 'By revenue source'}</CardDescription>
+   429→                      </div>
+   430→                    </div>
+   431→                    <Badge variant="secondary" className="text-xs">
+   432→                      ${(revenueBreakdown.reduce((s, r) => s + r.value, 0) / 1000).toFixed(0)}K {isAr ? 'إجمالي' : 'total'}
+   433→                    </Badge>
+   434→                  </div>
+   435→                </CardHeader>
+   436→                <CardContent className="pt-2">
+   437→                  <div className="h-[320px]">
+   438→                    <ResponsiveContainer width="100%" height="100%">
+   439→                      <PieChart>
+   440→                        <Pie
+   441→                          data={revenueBreakdown}
+   442→                          cx="50%"
+   443→                          cy="50%"
+   444→                          innerRadius={60}
+   445→                          outerRadius={100}
+   446→                          paddingAngle={3}
+   447→                          dataKey="value"
+   448→                          nameKey="name"
+   449→                          onMouseEnter={(_, index) => setActiveRevenueSegment(revenueBreakdown[index].name)}
+   450→                          onMouseLeave={() => setActiveRevenueSegment(null)}
+   451→                          cursor="pointer"
+   452→                          strokeWidth={2}
+   453→                          stroke="hsl(var(--background))"
+   454→                        >
+   455→                          {revenueBreakdown.map((entry, index) => (
+   456→                            <Cell
+   457→                              key={`cell-${index}`}
+   458→                              fill={activeRevenueSegment === entry.name ? entry.color : entry.color}
+   459→                              opacity={activeRevenueSegment && activeRevenueSegment !== entry.name ? 0.4 : 1}
+   460→                              style={{ transition: 'opacity 0.2s' }}
+   461→                            />
+   462→                          ))}
+   463→                        </Pie>
+   464→                        <Tooltip
+   465→                          formatter={(value: number) => `$${value.toLocaleString()}`}
+   466→                          contentStyle={{
+   467→                            borderRadius: '8px',
+   468→                            border: '1px solid oklch(0.91 0.005 180)',
+   469→                            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+   470→                            fontSize: '12px',
+   471→                          }}
+   472→                        />
+   473→                        <Legend
+   474→                          verticalAlign="bottom"
+   475→                          iconType="circle"
+   476→                          iconSize={8}
+   477→                          formatter={(value: string) => {
+   478→                            const item = revenueBreakdown.find(r => r.name === value)
+   479→                            const arItem = revenueBreakdown.find(r => r.nameAr === value)
+   480→                            const displayVal = item || arItem
+   481→                            return displayVal ? (
+   482→                              <span className="text-xs text-muted-foreground">
+   483→                                {isAr ? (item?.nameAr || value) : value}
+   484→                              </span>
+   485→                            ) : value
+   486→                          }}
+   487→                        />
+   488→                      </PieChart>
+   489→                    </ResponsiveContainer>
+   490→                  </div>
+   491→                </CardContent>
+   492→              </Card>
+   493→            </motion.div>
+   494→
+   495→            {/* Recent Transactions */}
+   496→            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+   497→              <Card className="h-full">
+   498→                <CardHeader className="pb-3">
+   499→                  <div className="flex items-center justify-between">
+   500→                    <div className="flex items-center gap-2">
+   501→                      <ArrowRightLeft className="w-4 h-4 text-[#038387]" />
+   502→                      <CardTitle className="text-base font-semibold">{isAr ? 'المعاملات الأخيرة' : 'Recent Transactions'}</CardTitle>
+   503→                    </div>
+   504→                    <Badge variant="secondary" className="text-xs">{recentTransactions.length}</Badge>
+   505→                  </div>
+   506→                </CardHeader>
+   507→                <CardContent className="p-0">
+   508→                  <ScrollArea className="h-[340px]">
+   509→                    <div className="divide-y">
+   510→                      {recentTransactions.map((txn) => (
+   511→                        <div key={txn.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors">
+   512→                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${txn.type === 'income' ? 'bg-emerald-500/10' : 'bg-rose-500/10'}`}>
+   513→                            {txn.type === 'income'
+   514→                              ? <TrendingUp className="w-4 h-4 text-emerald-600" />
+   515→                              : <TrendingDown className="w-4 h-4 text-rose-600" />
+   516→                            }
+   517→                          </div>
+   518→                          <div className="flex-1 min-w-0">
+   519→                            <p className="text-sm font-medium truncate">{txn.description}</p>
+   520→                            <p className="text-[10px] text-muted-foreground">{txn.date} · {txn.method}</p>
+   521→                          </div>
+   522→                          <div className="text-right shrink-0">
+   523→                            <p className={`text-sm font-semibold tabular-nums ${txn.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}`}>
+   524→                              {txn.type === 'income' ? '+' : '-'}${txn.amount.toLocaleString()}
+   525→                            </p>
+   526→                            <Badge variant="secondary" className={`text-[10px] px-1.5 py-0 ${txn.status === 'completed' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>
+   527→                              {txn.status === 'completed' ? (isAr ? 'مكتمل' : 'Done') : (isAr ? 'معلق' : 'Pending')}
+   528→                            </Badge>
+   529→                          </div>
+   530→                        </div>
+   531→                      ))}
+   532→                    </div>
+   533→                  </ScrollArea>
+   534→                </CardContent>
+   535→              </Card>
+   536→            </motion.div>
+   537→          </div>
+   538→
+   539→          {/* Chart of Accounts */}
+   540→          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+   541→            <Card>
+   542→              <CardHeader className="pb-3">
+   543→                <div className="flex items-center justify-between">
+   544→                  <div className="flex items-center gap-2">
+   545→                    <Landmark className="w-4 h-4 text-[#038387]" />
+   546→                    <CardTitle className="text-base font-semibold">{isAr ? 'الدليل المحاسبي' : 'Chart of Accounts'}</CardTitle>
+   547→                  </div>
+   548→                  <Badge variant="secondary" className="text-xs">{chartOfAccounts.length} {isAr ? 'حساب' : 'accounts'}</Badge>
+   549→                </div>
+   550→              </CardHeader>
+   551→              <CardContent className="p-0">
+   552→                <ScrollArea className="h-[360px]">
+   553→                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0">
+   554→                    {chartOfAccounts.map((account) => (
+   555→                      <div key={account.code} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors cursor-pointer">
+   556→                        <div className="w-2 h-8 rounded-full shrink-0" style={{ backgroundColor: accountTypeColors[account.type] || '#888' }} />
+   557→                        <div className="flex-1 min-w-0">
+   558→                          <div className="flex items-center gap-2">
+   559→                            <span className="text-xs font-mono text-muted-foreground">{account.code}</span>
+   560→                            <p className="text-sm font-medium truncate">{isAr ? account.nameAr : account.name}</p>
+   561→                          </div>
+   562→                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 mt-0.5">
+   563→                            {account.type}
+   564→                          </Badge>
+   565→                        </div>
+   566→                        <p className="text-sm font-semibold tabular-nums">${account.balance.toLocaleString()}</p>
+   567→                      </div>
+   568→                    ))}
+   569→                  </div>
+   570→                </ScrollArea>
+   571→              </CardContent>
+   572→            </Card>
+   573→          </motion.div>
+   574→
+   575→          {/* Accounts Receivable Aging */}
+   576→          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+   577→            <Card>
+   578→              <CardHeader className="pb-3">
+   579→                <div className="flex items-center justify-between">
+   580→                  <div className="flex items-center gap-2">
+   581→                    <AlertTriangle className="w-4 h-4 text-amber-500" />
+   582→                    <div>
+   583→                      <CardTitle className="text-base font-semibold">{isAr ? 'تحليل شيخوخة الذمم المدينة' : 'Accounts Receivable Aging'}</CardTitle>
+   584→                      <CardDescription className="text-xs mt-0.5">{isAr ? 'توزيع المبالغ المستحقة حسب الفترة' : 'Outstanding receivables by age bucket'}</CardDescription>
+   585→                    </div>
+   586→                  </div>
+   587→                  <Badge variant="secondary" className="text-xs">
+   588→                    <Wallet className="w-3 h-3 me-1" />
+   589→                    ${totalARAging.toLocaleString()} {isAr ? 'إجمالي' : 'total'}
+   590→                  </Badge>
+   591→                </div>
+   592→              </CardHeader>
+   593→              <CardContent>
+   594→                <div className="space-y-3">
+   595→                  {arAgingBuckets.map((bucket) => (
+   596→                    <div key={bucket.label} className="space-y-1.5">
+   597→                      <div className="flex items-center justify-between">
+   598→                        <div className="flex items-center gap-2">
+   599→                          <div className={`w-3 h-3 rounded-full ${bucket.bgColor}`} />
+   600→                          <span className="text-sm font-medium">{isAr ? bucket.labelAr : bucket.label}</span>
+   601→                          <span className="text-[10px] text-muted-foreground font-mono">{bucket.days} {isAr ? 'يوم' : 'days'}</span>
+   602→                        </div>
+   603→                        <div className="flex items-center gap-3">
+   604→                          <span className="text-sm font-semibold tabular-nums">${bucket.amount.toLocaleString()}</span>
+   605→                          <span className="text-xs text-muted-foreground tabular-nums w-10 text-right">{bucket.percentage.toFixed(1)}%</span>
+   606→                        </div>
+   607→                      </div>
+   608→                      <div className="h-3 bg-muted rounded-full overflow-hidden">
+   609→                        <motion.div
+   610→                          className="h-full rounded-full"
+   611→                          style={{ backgroundColor: bucket.color }}
+   612→                          initial={{ width: 0 }}
+   613→                          animate={{ width: `${bucket.percentage}%` }}
+   614→                          transition={{ duration: 0.8, delay: 0.1 }}
+   615→                        />
+   616→                      </div>
+   617→                    </div>
+   618→                  ))}
+   619→                </div>
+   620→
+   621→                {/* Stacked horizontal bar summary */}
+   622→                <div className="mt-4 pt-4 border-t">
+   623→                  <div className="flex items-center gap-1 rounded-full overflow-hidden h-4">
+   624→                    {arAgingBuckets.map((bucket) => (
+   625→                      <motion.div
+   626→                        key={bucket.label}
+   627→                        className="h-full"
+   628→                        style={{ backgroundColor: bucket.color, width: `${bucket.percentage}%` }}
+   629→                        initial={{ opacity: 0 }}
+   630→                        animate={{ opacity: 1 }}
+   631→                        transition={{ delay: 0.5 }}
+   632→                        title={`${bucket.label}: ${bucket.percentage}%`}
+   633→                      />
+   634→                    ))}
+   635→                  </div>
+   636→                  <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-2">
+   637→                    {arAgingBuckets.map((bucket) => (
+   638→                      <span key={bucket.label} className="flex items-center gap-1 text-[10px] text-muted-foreground">
+   639→                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: bucket.color }} />
+   640→                        {isAr ? bucket.labelAr : bucket.label}
+   641→                      </span>
+   642→                    ))}
+   643→                  </div>
+   644→                </div>
+   645→              </CardContent>
+   646→            </Card>
+   647→          </motion.div>
+   648→        </TabsContent>
+   649→
+   650→        {/* ══════════════════════════════════
+   651→            TAB: CASH FLOW STATEMENT
+   652→        ══════════════════════════════════ */}
+   653→        <TabsContent value="cashflow" className="space-y-6 mt-4">
+   654→          {/* Cash Flow Waterfall Chart */}
+   655→          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+   656→            <Card>
+   657→              <CardHeader className="pb-2">
+   658→                <div className="flex items-center justify-between">
+   659→                  <div className="flex items-center gap-2">
+   660→                    <BarChart3 className="w-4 h-4 text-[#038387]" />
+   661→                    <div>
+   662→                      <CardTitle className="text-base font-semibold">{isAr ? 'بيان التدفق النقدي' : 'Cash Flow Statement'}</CardTitle>
+   663→                      <CardDescription className="text-xs mt-0.5">{isAr ? 'الرصيد الافتتاحي ← التدفقات النقدية ← الرصيد الختامي' : 'Opening Balance → Cash Flows → Closing Balance'}</CardDescription>
+   664→                    </div>
+   665→                  </div>
+   666→                  <Badge variant="secondary" className="text-xs">
+   667→                    <CircleDollarSign className="w-3 h-3 me-1" />
+   668→                    ${closingBalance.toLocaleString()} {isAr ? 'ختامي' : 'closing'}
+   669→                  </Badge>
+   670→                </div>
+   671→              </CardHeader>
+   672→              <CardContent className="pt-2">
+   673→                <div className="h-[300px]">
+   674→                  <ResponsiveContainer width="100%" height="100%">
+   675→                    <ComposedChart data={waterfallStacked} margin={{ top: 10, right: 5, left: -20, bottom: 0 }}>
+   676→                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted/50" />
+   677→                      <XAxis dataKey="name" tick={{ fontSize: 10 }} className="text-muted-foreground" />
+   678→                      <YAxis tick={{ fontSize: 10 }} className="text-muted-foreground" />
+   679→                      <Tooltip content={<CustomTooltip />} />
+   680→                      <ReferenceLine y={0} stroke="hsl(var(--border))" />
+   681→                      <Bar dataKey="inflowValue" stackId="a" fill="#10B981" radius={[4, 4, 0, 0]} isAnimationActive />
+   682→                      <Bar dataKey="inflowBase" stackId="a" fill="#038387" opacity={0.15} />
+   683→                      <Bar dataKey="outflowValue" stackId="b" fill="#EF4444" radius={[4, 4, 0, 0]} isAnimationActive />
+   684→                      <Bar dataKey="outflowBase" stackId="b" fill="#EF4444" opacity={0.08} />
+   685→                    </ComposedChart>
+   686→                  </ResponsiveContainer>
+   687→                </div>
+   688→                <div className="flex items-center justify-center gap-4 mt-2">
+   689→                  <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+   690→                    <span className="w-2.5 h-2.5 rounded bg-emerald-500" />
+   691→                    {isAr ? 'تدفقات داخلة' : 'Inflows'}
+   692→                  </span>
+   693→                  <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+   694→                    <span className="w-2.5 h-2.5 rounded bg-red-500" />
+   695→                    {isAr ? 'تدفقات خارجة' : 'Outflows'}
+   696→                  </span>
+   697→                  <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+   698→                    <span className="w-2.5 h-2.5 rounded bg-[#038387]/15" />
+   699→                    {isAr ? 'أرصدة' : 'Balances'}
+   700→                  </span>
+   701→                </div>
+   702→              </CardContent>
+   703→            </Card>
+   704→          </motion.div>
+   705→
+   706→          {/* Cash Flow Summary Cards */}
+   707→          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+   708→            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+   709→              <Card className="medical-card gradient-brand-soft">
+   710→                <CardContent className="p-4">
+   711→                  <div className="flex items-center gap-2 mb-2">
+   712→                    <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+   713→                      <Wallet className="w-4 h-4 text-[#038387]" />
+   714→                    </div>
+   715→                    <span className="text-xs text-muted-foreground font-medium">{isAr ? 'الرصيد الافتتاحي' : 'Opening Balance'}</span>
+   716→                  </div>
+   717→                  <p className="text-2xl font-extrabold tabular-nums text-[#038387]">${cashFlowData.openingBalance.toLocaleString()}</p>
+   718→                </CardContent>
+   719→              </Card>
+   720→            </motion.div>
+   721→            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+   722→              <Card className="medical-card border-emerald-200 dark:border-emerald-800">
+   723→                <CardContent className="p-4">
+   724→                  <div className="flex items-center gap-2 mb-2">
+   725→                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+   726→                      <TrendingUp className="w-4 h-4 text-emerald-600" />
+   727→                    </div>
+   728→                    <span className="text-xs text-muted-foreground font-medium">{isAr ? 'إجمالي التدفقات الداخلة' : 'Total Inflows'}</span>
+   729→                  </div>
+   730→                  <p className="text-2xl font-extrabold tabular-nums text-emerald-600">+${totalInflows.toLocaleString()}</p>
+   731→                  <div className="mt-2 space-y-1">
+   732→                    {cashFlowData.inflows.map((inf, i) => (
+   733→                      <div key={i} className="flex justify-between text-[10px]">
+   734→                        <span className="text-muted-foreground">{isAr ? inf.categoryAr : inf.category}</span>
+   735→                        <span className="font-medium tabular-nums">${inf.amount.toLocaleString()}</span>
+   736→                      </div>
+   737→                    ))}
+   738→                  </div>
+   739→                </CardContent>
+   740→              </Card>
+   741→            </motion.div>
+   742→            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+   743→              <Card className="medical-card border-rose-200 dark:border-rose-800">
+   744→                <CardContent className="p-4">
+   745→                  <div className="flex items-center gap-2 mb-2">
+   746→                    <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center">
+   747→                      <TrendingDown className="w-4 h-4 text-rose-600" />
+   748→                    </div>
+   749→                    <span className="text-xs text-muted-foreground font-medium">{isAr ? 'إجمالي التدفقات الخارجة' : 'Total Outflows'}</span>
+   750→                  </div>
+   751→                  <p className="text-2xl font-extrabold tabular-nums text-rose-600">-${totalOutflows.toLocaleString()}</p>
+   752→                  <div className="mt-2 space-y-1">
+   753→                    {cashFlowData.outflows.map((out, i) => (
+   754→                      <div key={i} className="flex justify-between text-[10px]">
+   755→                        <span className="text-muted-foreground">{isAr ? out.categoryAr : out.category}</span>
+   756→                        <span className="font-medium tabular-nums">${out.amount.toLocaleString()}</span>
+   757→                      </div>
+   758→                    ))}
+   759→                  </div>
+   760→                </CardContent>
+   761→              </Card>
+   762→            </motion.div>
+   763→          </div>
+   764→
+   765→          {/* Closing Balance Banner */}
+   766→          <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.25 }}>
+   767→            <Card className="overflow-hidden">
+   768→              <div className="bg-gradient-to-r from-[#038387] to-[#0EA5A9] p-5 text-white">
+   769→                <div className="flex items-center justify-between">
+   770→                  <div>
+   771→                    <p className="text-sm font-medium opacity-80">{isAr ? 'الرصيد الختامي' : 'Closing Balance'}</p>
+   772→                    <p className="text-3xl font-extrabold tabular-nums mt-1">${closingBalance.toLocaleString()}</p>
+   773→                    <p className="text-xs opacity-70 mt-1">
+   774→                      {isAr
+   775→                        ? `صافي التدفق النقدي: +$${(totalInflows - totalOutflows).toLocaleString()}`
+   776→                        : `Net Cash Flow: +$${(totalInflows - totalOutflows).toLocaleString()}`
+   777→                      }
+   778→                    </p>
+   779→                  </div>
+   780→                  <div className="hidden sm:flex items-center gap-2">
+   781→                    <Landmark className="w-12 h-12 opacity-30" />
+   782→                    <ArrowUpRight className="w-8 h-8 opacity-50" />
+   783→                  </div>
+   784→                </div>
+   785→              </div>
+   786→            </Card>
+   787→          </motion.div>
+   788→        </TabsContent>
+   789→
+   790→        {/* ══════════════════════════════════
+   791→            TAB: BUDGET VS ACTUAL
+   792→        ══════════════════════════════════ */}
+   793→        <TabsContent value="budget" className="space-y-6 mt-4">
+   794→          {/* Budget Summary */}
+   795→          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+   796→            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
+   797→              <Card className="medical-card">
+   798→                <CardContent className="p-4">
+   799→                  <p className="text-xs text-muted-foreground font-medium">{isAr ? 'إجمالي الميزانية' : 'Total Budget'}</p>
+   800→                  <p className="text-xl font-extrabold tabular-nums mt-1">${totalBudget.toLocaleString()}</p>
+   801→                </CardContent>
+   802→              </Card>
+   803→            </motion.div>
+   804→            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+   805→              <Card className="medical-card">
+   806→                <CardContent className="p-4">
+   807→                  <p className="text-xs text-muted-foreground font-medium">{isAr ? 'إجمالي المصروف الفعلي' : 'Total Actual Spent'}</p>
+   808→                  <p className="text-xl font-extrabold tabular-nums mt-1">${totalActual.toLocaleString()}</p>
+   809→                </CardContent>
+   810→              </Card>
+   811→            </motion.div>
+   812→            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+   813→              <Card className="medical-card">
+   814→                <CardContent className="p-4">
+   815→                  <p className="text-xs text-muted-foreground font-medium">{isAr ? 'الفرق الإجمالي' : 'Total Variance'}</p>
+   816→                  <p className={`text-xl font-extrabold tabular-nums mt-1 ${totalBudget - totalActual >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+   817→                    {totalBudget - totalActual >= 0 ? '+' : '-'}${Math.abs(totalBudget - totalActual).toLocaleString()}
+   818→                  </p>
+   819→                </CardContent>
+   820→              </Card>
+   821→            </motion.div>
+   822→          </div>
+   823→
+   824→          {/* Department Budget Cards */}
+   825→          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+   826→            {budgetVsActual.map((dept, index) => {
+   827→              const variance = dept.budget - dept.actual
+   828→              const variancePct = ((variance / dept.budget) * 100).toFixed(1)
+   829→              const utilization = ((dept.actual / dept.budget) * 100).toFixed(0)
+   830→              const isOverBudget = variance < 0
+   831→              const progressColor = isOverBudget ? '[#EF4444]' : '[#10B981]'
+   832→
+   833→              return (
+   834→                <motion.div
+   835→                  key={dept.id}
+   836→                  initial={{ opacity: 0, y: 20 }}
+   837→                  animate={{ opacity: 1, y: 0 }}
+   838→                  transition={{ delay: index * 0.05 }}
+   839→                >
+   840→                  <Card className={`medical-card hover-elevate ${isOverBudget ? 'border-rose-200 dark:border-rose-800' : 'border-emerald-200 dark:border-emerald-800'}`}>
+   841→                    <CardContent className="p-4 space-y-3">
+   842→                      <div className="flex items-center justify-between">
+   843→                        <div className="flex items-center gap-2">
+   844→                          <span className="text-lg">{dept.icon}</span>
+   845→                          <div>
+   846→                            <p className="text-sm font-semibold">{isAr ? dept.departmentAr : dept.department}</p>
+   847→                          </div>
+   848→                        </div>
+   849→                        <Badge
+   850→                          variant="outline"
+   851→                          className={`text-[10px] px-1.5 py-0 ${
+   852→                            isOverBudget
+   853→                              ? 'bg-rose-500/10 text-rose-600 border-rose-200'
+   854→                              : 'bg-emerald-500/10 text-emerald-600 border-emerald-200'
+   855→                          }`}
+   856→                        >
+   857→                          {isOverBudget ? (
+   858→                            <><ArrowUpRight className="w-3 h-3 me-0.5" />{isAr ? 'أعلى' : 'Over'}</>
+   859→                          ) : (
+   860→                            <><ArrowDownRight className="w-3 h-3 me-0.5" />{isAr ? 'أقل' : 'Under'}</>
+   861→                          )}
+   862→                        </Badge>
+   863→                      </div>
+   864→
+   865→                      <div className="space-y-1.5">
+   866→                        <div className="flex justify-between text-xs">
+   867→                          <span className="text-muted-foreground">{isAr ? 'الميزانية' : 'Budget'}</span>
+   868→                          <span className="font-semibold tabular-nums">${dept.budget.toLocaleString()}</span>
+   869→                        </div>
+   870→                        <div className="flex justify-between text-xs">
+   871→                          <span className="text-muted-foreground">{isAr ? 'المصروف الفعلي' : 'Actual'}</span>
+   872→                          <span className="font-semibold tabular-nums">${dept.actual.toLocaleString()}</span>
+   873→                        </div>
+   874→                        <div className="flex justify-between text-xs">
+   875→                          <span className="text-muted-foreground">{isAr ? 'الفرق' : 'Variance'}</span>
+   876→                          <span className={`font-bold tabular-nums ${isOverBudget ? 'text-rose-600' : 'text-emerald-600'}`}>
+   877→                            {variance >= 0 ? '+' : ''}${variance.toLocaleString()} ({variancePct}%)
+   878→                          </span>
+   879→                        </div>
+   880→                      </div>
+   881→
+   882→                      <div className="space-y-1">
+   883→                        <div className="flex justify-between text-[10px]">
+   884→                          <span className="text-muted-foreground">{isAr ? 'نسبة الاستخدام' : 'Utilization'}</span>
+   885→                          <span className="font-medium tabular-nums">{utilization}%</span>
+   886→                        </div>
+   887→                    <div className="h-2 bg-muted rounded-full overflow-hidden">
+   888→                      <motion.div
+   889→                        className="h-full rounded-full"
+   890→                        style={{
+   891→                          backgroundColor: isOverBudget ? '#EF4444' : '#10B981',
+   892→                        }}
+   893→                        initial={{ width: 0 }}
+   894→                        animate={{ width: `${Math.min(Number(utilization), 100)}%` }}
+   895→                        transition={{ duration: 0.6, delay: index * 0.05 + 0.2 }}
+   896→                      />
+   897→                    </div>
+   898→                      </div>
+   899→                    </CardContent>
+   900→                  </Card>
+   901→                </motion.div>
+   902→              )
+   903→            })}
+   904→          </div>
+   905→        </TabsContent>
+   906→
+   907→        {/* ══════════════════════════════════
+   908→            TAB: JOURNAL ENTRIES
+   909→        ══════════════════════════════════ */}
+   910→        <TabsContent value="journal" className="space-y-6 mt-4">
+   911→          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+   912→            <Card>
+   913→              <CardHeader className="pb-3">
+   914→                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+   915→                  <div className="flex items-center gap-2">
+   916→                    <ClipboardList className="w-4 h-4 text-[#038387]" />
+   917→                    <div>
+   918→                      <CardTitle className="text-base font-semibold">{isAr ? 'القيود اليومية' : 'Journal Entries'}</CardTitle>
+   919→                      <CardDescription className="text-xs mt-0.5">{isAr ? 'أحدث القيود المحاسبية المسجلة' : 'Recent accounting journal entries'}</CardDescription>
+   920→                    </div>
+   921→                  </div>
+   922→                  <div className="flex items-center gap-2">
+   923→                    <Badge variant="secondary" className="text-xs">{journalEntries.length} {isAr ? 'قيود' : 'entries'}</Badge>
+   924→                  </div>
+   925→                </div>
+   926→              </CardHeader>
+   927→              <CardContent className="p-0">
+   928→                <ScrollArea className="h-[520px]">
+   929→                  {/* Desktop Table */}
+   930→                  <div className="hidden md:block">
+   931→                    <table className="w-full text-sm">
+   932→                      <thead>
+   933→                        <tr className="border-b bg-muted/30">
+   934→                          <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'التاريخ' : 'Date'}</th>
+   935→                          <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'الوصف' : 'Description'}</th>
+   936→                          <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'مدين' : 'Debit'}</th>
+   937→                          <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'دائن' : 'Credit'}</th>
+   938→                          <th className="text-end px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'المبلغ' : 'Amount'}</th>
+   939→                          <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'المرجع' : 'Ref'}</th>
+   940→                          <th className="text-center px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'الحالة' : 'Status'}</th>
+   941→                        </tr>
+   942→                      </thead>
+   943→                      <tbody className="divide-y">
+   944→                        {journalEntries.map((entry) => (
+   945→                          <tr key={entry.id} className="hover:bg-muted/20 transition-colors cursor-pointer">
+   946→                            <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums whitespace-nowrap">{entry.date}</td>
+   947→                            <td className="px-4 py-3">
+   948→                              <p className="text-xs font-medium truncate max-w-[200px]">{isAr ? entry.descriptionAr : entry.description}</p>
+   949→                            </td>
+   950→                            <td className="px-4 py-3">
+   951→                              <Badge variant="secondary" className="text-[10px] font-mono">{entry.debitAccount}</Badge>
+   952→                            </td>
+   953→                            <td className="px-4 py-3">
+   954→                              <Badge variant="secondary" className="text-[10px] font-mono">{entry.creditAccount}</Badge>
+   955→                            </td>
+   956→                            <td className="px-4 py-3 text-end">
+   957→                              <span className="text-xs font-bold tabular-nums">${entry.amount.toLocaleString()}</span>
+   958→                            </td>
+   959→                            <td className="px-4 py-3">
+   960→                              <span className="text-[10px] font-mono text-muted-foreground">{entry.ref}</span>
+   961→                            </td>
+   962→                            <td className="px-4 py-3 text-center">
+   963→                              <JournalStatusBadge status={entry.status} isAr={isAr} />
+   964→                            </td>
+   965→                          </tr>
+   966→                        ))}
+   967→                      </tbody>
+   968→                    </table>
+   969→                  </div>
+   970→
+   971→                  {/* Mobile Cards */}
+   972→                  <div className="md:hidden divide-y">
+   973→                    {journalEntries.map((entry) => (
+   974→                      <div key={entry.id} className="p-4 space-y-2 hover:bg-muted/20 transition-colors">
+   975→                        <div className="flex items-start justify-between">
+   976→                          <div className="space-y-0.5">
+   977→                            <p className="text-sm font-medium">{isAr ? entry.descriptionAr : entry.description}</p>
+   978→                            <p className="text-[10px] text-muted-foreground">{entry.date} · {entry.ref}</p>
+   979→                          </div>
+   980→                          <JournalStatusBadge status={entry.status} isAr={isAr} />
+   981→                        </div>
+   982→                        <div className="flex items-center gap-2 text-[10px]">
+   983→                          <Badge variant="secondary" className="font-mono">{entry.debitAccount}</Badge>
+   984→                          <span className="text-muted-foreground">→</span>
+   985→                          <Badge variant="secondary" className="font-mono">{entry.creditAccount}</Badge>
+   986→                        </div>
+   987→                        <p className="text-sm font-bold tabular-nums text-[#038387]">${entry.amount.toLocaleString()}</p>
+   988→                      </div>
+   989→                    ))}
+   990→                  </div>
+   991→                </ScrollArea>
+   992→              </CardContent>
+   993→            </Card>
+   994→          </motion.div>
+   995→        </TabsContent>
+   996→      </Tabs>
+   997→    </div>
+   998→  )
+   999→}
+  1000→

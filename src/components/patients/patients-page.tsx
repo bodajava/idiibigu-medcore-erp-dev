@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react'
 import { useAppStore } from '@/store/app-store'
-import { mockPatients } from '@/lib/mock-data'
+import { usePatients } from '@/hooks/use-api'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -75,6 +75,8 @@ export function PatientsPage() {
   const { language, setCurrentPage, setSelectedPatientId } = useAppStore()
   const isAr = language === 'ar'
 
+  const { data: patients = [], isLoading, isError, refetch } = usePatients()
+
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [genderFilter, setGenderFilter] = useState<string>('all')
@@ -82,19 +84,19 @@ export function PatientsPage() {
   const pageSize = 8
 
   const filteredPatients = useMemo(() => {
-    return mockPatients.filter((p) => {
+    return patients.filter((p: Record<string, unknown>) => {
       const matchesSearch =
         searchQuery === '' ||
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.nationalId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.phone.includes(searchQuery)
+        (p.name as string).toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (p.nationalId as string).toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (p.phone as string).includes(searchQuery)
 
       const matchesStatus = statusFilter === 'all' || p.status === statusFilter
       const matchesGender = genderFilter === 'all' || p.gender === genderFilter
 
       return matchesSearch && matchesStatus && matchesGender
     })
-  }, [searchQuery, statusFilter, genderFilter])
+  }, [searchQuery, statusFilter, genderFilter, patients])
 
   const { sortedData, sortKey, sortDir, toggleSort } = useSort(
     filteredPatients as unknown as Record<string, unknown>[],
@@ -106,9 +108,9 @@ export function PatientsPage() {
     currentPage * pageSize,
   )
 
-  const activeCount = mockPatients.filter((p) => p.status === 'active').length
-  const criticalCount = mockPatients.filter((p) => p.status === 'critical').length
-  const inactiveCount = mockPatients.filter((p) => p.status === 'inactive').length
+  const activeCount = patients.filter((p: Record<string, unknown>) => p.status === 'active').length
+  const criticalCount = patients.filter((p: Record<string, unknown>) => p.status === 'critical').length
+  const inactiveCount = patients.filter((p: Record<string, unknown>) => p.status === 'inactive').length
 
   const handleExport = useCallback(() => {
     const exportData = sortedData.map((p) => ({
@@ -145,7 +147,7 @@ export function PatientsPage() {
   const kpiCards = [
     {
       label: isAr ? 'إجمالي المرضى' : 'Total Patients',
-      value: mockPatients.length,
+      value: patients.length,
       icon: Users,
       color: 'text-[#038387]',
       bg: 'bg-[#038387]/10',
@@ -390,7 +392,40 @@ export function PatientsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginatedPatients.length === 0 ? (
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-full bg-muted animate-pulse" />
+                        <div className="space-y-2">
+                          <div className="h-4 w-24 bg-muted animate-pulse rounded" />
+                          <div className="h-3 w-16 bg-muted animate-pulse rounded" />
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell"><div className="h-4 w-20 bg-muted animate-pulse rounded" /></TableCell>
+                    <TableCell className="hidden md:table-cell"><div className="h-4 w-12 bg-muted animate-pulse rounded" /></TableCell>
+                    <TableCell className="hidden lg:table-cell"><div className="h-5 w-8 bg-muted animate-pulse rounded" /></TableCell>
+                    <TableCell className="hidden lg:table-cell"><div className="h-4 w-16 bg-muted animate-pulse rounded" /></TableCell>
+                    <TableCell className="hidden md:table-cell"><div className="h-4 w-20 bg-muted animate-pulse rounded" /></TableCell>
+                    <TableCell><div className="h-5 w-14 bg-muted animate-pulse rounded" /></TableCell>
+                    <TableCell className="text-end"><div className="h-4 w-12 bg-muted animate-pulse rounded ml-auto" /></TableCell>
+                  </TableRow>
+                ))
+              ) : isError ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="h-32 text-center">
+                    <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                      <AlertTriangle className="w-8 h-8 text-rose-500" />
+                      <p className="text-sm">{isAr ? 'حدث خطأ أثناء تحميل البيانات' : 'Failed to load patient data'}</p>
+                      <Button variant="outline" size="sm" onClick={() => refetch()} className="h-8 text-xs gap-1.5">
+                        {isAr ? 'إعادة المحاولة' : 'Retry'}
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : paginatedPatients.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={8} className="h-32 text-center">
                     <div className="flex flex-col items-center gap-2 text-muted-foreground">

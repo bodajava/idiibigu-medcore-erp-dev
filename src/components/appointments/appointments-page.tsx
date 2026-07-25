@@ -2,7 +2,8 @@
 
 import { useState, useMemo } from 'react'
 import { useAppStore } from '@/store/app-store'
-import { mockAppointments, mockDoctors } from '@/lib/mock-data'
+import { useAppointments } from '@/hooks/use-api'
+import { mockDoctors } from '@/lib/mock-data'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,6 +30,8 @@ export function AppointmentsPage() {
   const { language, setCurrentPage, setSelectedPatientId, openAppointmentDialog } = useAppStore()
   const isAr = language === 'ar'
 
+  const { data: appointments = [], isLoading, isError, refetch } = useAppointments()
+
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list')
   const [searchQuery, setSearchQuery] = useState('')
   const [statusTab, setStatusTab] = useState<AppointmentStatus>('all')
@@ -36,12 +39,12 @@ export function AppointmentsPage() {
   const [doctorFilter, setDoctorFilter] = useState<string>('all')
 
   const filteredAppointments = useMemo(() => {
-    return mockAppointments.filter((apt) => {
+    return appointments.filter((apt: Record<string, unknown>) => {
       const matchesSearch =
         searchQuery === '' ||
-        apt.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        apt.doctorName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        apt.notes.toLowerCase().includes(searchQuery.toLowerCase())
+        (apt.patientName as string).toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (apt.doctorName as string).toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (apt.notes as string).toLowerCase().includes(searchQuery.toLowerCase())
 
       const matchesStatus = statusTab === 'all' || apt.status === statusTab
       const matchesDate = dateFilter === 'all' || apt.date === dateFilter
@@ -49,50 +52,50 @@ export function AppointmentsPage() {
 
       return matchesSearch && matchesStatus && matchesDate && matchesDoctor
     })
-  }, [searchQuery, statusTab, dateFilter, doctorFilter])
+  }, [searchQuery, statusTab, dateFilter, doctorFilter, appointments])
 
-  const uniqueDates = Array.from(new Set(mockAppointments.map((a) => a.date))).sort().reverse()
+  const uniqueDates = Array.from(new Set(appointments.map((a: Record<string, unknown>) => a.date as string))).sort().reverse()
 
   const statusCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: mockAppointments.length }
-    mockAppointments.forEach((a) => {
-      counts[a.status] = (counts[a.status] || 0) + 1
+    const counts: Record<string, number> = { all: appointments.length }
+    appointments.forEach((a: Record<string, unknown>) => {
+      counts[a.status as string] = (counts[a.status as string] || 0) + 1
     })
     return counts
-  }, [])
+  }, [appointments])
 
   const kpiCards = [
     {
       label: isAr ? 'إجمالي المواعيد' : 'Total Appointments',
-      value: mockAppointments.length,
+      value: appointments.length,
       icon: CalendarDays,
       color: 'text-[#038387]',
       bg: 'bg-[#038387]/10',
     },
     {
       label: isAr ? 'اليوم' : "Today's",
-      value: mockAppointments.filter((a) => a.date === '2025-01-15').length,
+      value: appointments.filter((a: Record<string, unknown>) => a.date === '2025-01-15').length,
       icon: Calendar,
       color: 'text-blue-600',
       bg: 'bg-blue-500/10',
     },
     {
       label: isAr ? 'قيد التنفيذ' : 'In Progress',
-      value: mockAppointments.filter((a) => a.status === 'in-progress').length,
+      value: appointments.filter((a: Record<string, unknown>) => a.status === 'in-progress').length,
       icon: CircleDot,
       color: 'text-amber-600',
       bg: 'bg-amber-500/10',
     },
     {
       label: isAr ? 'مكتمل' : 'Completed',
-      value: mockAppointments.filter((a) => a.status === 'completed').length,
+      value: appointments.filter((a: Record<string, unknown>) => a.status === 'completed').length,
       icon: CheckCircle2,
       color: 'text-emerald-600',
       bg: 'bg-emerald-500/10',
     },
     {
       label: isAr ? 'في الانتظار' : 'Waiting',
-      value: mockAppointments.filter((a) => a.status === 'waiting').length,
+      value: appointments.filter((a: Record<string, unknown>) => a.status === 'waiting').length,
       icon: Timer,
       color: 'text-cyan-600',
       bg: 'bg-cyan-500/10',
@@ -100,7 +103,7 @@ export function AppointmentsPage() {
     {
       label: isAr ? 'ملغي/غائب' : 'Cancelled/No-show',
       value:
-        mockAppointments.filter((a) => a.status === 'cancelled' || a.status === 'no-show')
+        appointments.filter((a: Record<string, unknown>) => a.status === 'cancelled' || a.status === 'no-show')
           .length,
       icon: AlertCircle,
       color: 'text-rose-600',

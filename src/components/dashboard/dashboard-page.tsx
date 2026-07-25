@@ -10,7 +10,7 @@ import {
   Users, CalendarDays, DollarSign, TrendingUp, AlertTriangle,
   Activity, BedDouble, TestTubes, FileText, ArrowUpRight, ArrowDownRight,
   Clock, Stethoscope, Pill, CreditCard, Shield, Heart, Zap, FlaskConical, CalendarCheck,
-  CheckCircle2, Circle, Receipt, Package, ClipboardCheck, UserCheck, HeartPulse, ChevronRight
+  CheckCircle2, Circle, Receipt, Package, ClipboardCheck, UserCheck, HeartPulse, ChevronRight, BarChart3, PieChart as PieChartIcon
 } from 'lucide-react'
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -268,7 +268,7 @@ export function DashboardPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
             >
-              <Card className="medical-card kpi-card overflow-hidden">
+              <Card className="medical-card kpi-card glow-card overflow-hidden">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div className="space-y-1.5">
@@ -527,6 +527,80 @@ export function DashboardPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Patient Demographics & Department Utilization */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Patient Demographics */}
+        <Card className="col-span-1">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <PieChartIcon className="w-4 h-4 text-[#038387]" />
+              {isAr ? 'التوزيع الديموغرافي' : 'Patient Demographics'}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-center mb-4">
+              <ResponsiveContainer width="100%" height={180}>
+                <PieChart>
+                  <Pie data={[
+                    { name: isAr ? 'ذكور' : 'Male', value: 45, fill: 'oklch(0.495 0.09 195)' },
+                    { name: isAr ? 'إناث' : 'Female', value: 55, fill: 'oklch(0.65 0.15 310)' },
+                    { name: isAr ? 'أطفال' : 'Pediatric', value: 20, fill: 'oklch(0.75 0.12 85)' },
+                    { name: isAr ? 'كبار' : 'Senior', value: 15, fill: 'oklch(0.65 0.15 140)' },
+                  ]} innerRadius={50} outerRadius={70} paddingAngle={3} dataKey="value" cx="50%" cy="50%">
+                  </Pie>
+                  <Tooltip contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              {[
+                { label: isAr ? 'ذكور' : 'Male', value: '45%', color: 'oklch(0.495 0.09 195)' },
+                { label: isAr ? 'إناث' : 'Female', value: '55%', color: 'oklch(0.65 0.15 310)' },
+                { label: isAr ? 'أطفال' : 'Pediatric', value: '20%', color: 'oklch(0.75 0.12 85)' },
+                { label: isAr ? 'كبار' : 'Senior', value: '15%', color: 'oklch(0.65 0.15 140)' },
+              ].map(item => (
+                <div key={item.label} className="flex items-center gap-2 p-1.5 rounded-md bg-muted/50">
+                  <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                  <span className="text-muted-foreground">{item.label}</span>
+                  <span className="ml-auto font-semibold">{item.value}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Department Utilization */}
+        <Card className="col-span-1">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-[#038387]" />
+              {isAr ? 'استخدام الأقسام' : 'Dept. Utilization'}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-4">
+            <div className="space-y-3">
+              {deptUtilization.map(dept => (
+                <div key={dept.name} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span>{isAr ? dept.nameAr : dept.name}</span>
+                    <span className="font-semibold tabular-nums">{dept.value}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-muted overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-700 ease-out"
+                      style={{
+                        width: `${dept.value}%`,
+                        backgroundColor: dept.value > 80 ? 'oklch(0.577 0.245 27.325)' : dept.value > 60 ? 'oklch(0.75 0.12 85)' : 'oklch(0.495 0.09 195)',
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Bottom Row - Appointments + Live Activity + Bed Management */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">

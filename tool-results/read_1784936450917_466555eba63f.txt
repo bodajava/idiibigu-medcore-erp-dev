@@ -1,0 +1,511 @@
+   171→  return (
+   172→    <div className="space-y-6">
+   173→      {/* Page Header */}
+   174→      <div className="flex items-center justify-between">
+   175→        <div>
+   176→          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'الصيدلية' : 'Pharmacy'}</h1>
+   177→          <p className="text-muted-foreground text-sm mt-1">{isAr ? 'إدارة المخزون والأدوية' : 'Drug inventory & dispensing management'}</p>
+   178→        </div>
+   179→        <div className="flex gap-2">
+   180→          <Button variant="outline" size="sm">
+   181→            <ShoppingCart className="w-4 h-4 mr-2" />
+   182→            {isAr ? 'طلب شراء' : 'Purchase Order'}
+   183→          </Button>
+   184→          <Button
+   185→            variant="outline"
+   186→            size="sm"
+   187→            className="border-amber-300 text-amber-700 hover:bg-amber-50"
+   188→            onClick={openReorderDialog}
+   189→          >
+   190→            <RotateCcw className="w-4 h-4 mr-2" />
+   191→            {isAr ? 'إعادة طلب' : 'Reorder'}
+   192→          </Button>
+   193→          <Button className="bg-[#038387] hover:bg-[#038387]/90 text-white" size="sm">
+   194→            <Plus className="w-4 h-4 mr-2" />
+   195→            {isAr ? 'إضافة دواء' : 'Add Medicine'}
+   196→          </Button>
+   197→        </div>
+   198→      </div>
+   199→
+   200→      {/* KPI Cards - Enhanced with change indicators */}
+   201→      <motion.div
+   202→        className="grid grid-cols-2 md:grid-cols-4 gap-4"
+   203→        variants={containerVariants}
+   204→        initial="hidden"
+   205→        animate="visible"
+   206→      >
+   207→        {kpiCards.map((kpi) => {
+   208→          const Icon = kpi.icon
+   209→          const isAlertCard = kpi.label.includes(isAr ? 'تنبيه' : 'Alert') || kpi.label.includes(isAr ? 'تنتهي' : 'Expiring')
+   210→          const isGood = !isAlertCard || kpi.value === 0
+   211→          return (
+   212→            <motion.div key={kpi.label} variants={itemVariants}>
+   213→              <Card className="medical-card kpi-card">
+   214→                <CardContent className="p-4">
+   215→                  <div className="flex items-start justify-between">
+   216→                    <div className="flex-1">
+   217→                      <p className="text-xs text-muted-foreground">{kpi.label}</p>
+   218→                      <p className="text-xl font-bold mt-1 tabular-nums">{kpi.value}</p>
+   219→                      <div className={`flex items-center gap-0.5 mt-1.5 text-[11px] font-medium ${
+   220→                        isGood ? 'text-emerald-600' : 'text-rose-600'
+   221→                      }`}>
+   222→                        {isGood ? (
+   223→                          <ArrowUpRight className="w-3 h-3" />
+   224→                        ) : (
+   225→                          <AlertTriangle className="w-3 h-3" />
+   226→                        )}
+   227→                        <span>{isGood && isAlertCard ? (isAr ? 'جيد' : 'Good') : kpi.change}</span>
+   228→                        <span className="text-muted-foreground font-normal">{isAr ? 'هذا الشهر' : 'this month'}</span>
+   229→                      </div>
+   230→                    </div>
+   231→                    <div className={`w-11 h-11 rounded-xl ${kpi.bg} flex items-center justify-center shrink-0`}>
+   232→                      <Icon className={`w-5 h-5 ${kpi.color}`} />
+   233→                    </div>
+   234→                  </div>
+   235→                </CardContent>
+   236→              </Card>
+   237→            </motion.div>
+   238→          )
+   239→        })}
+   240→      </motion.div>
+   241→
+   242→      {/* Quick Actions + Reorder Alert Row */}
+   243→      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+   244→        {/* Quick Actions */}
+   245→        <motion.div
+   246→          initial={{ opacity: 0, y: 20 }}
+   247→          animate={{ opacity: 1, y: 0 }}
+   248→          transition={{ delay: 0.35, duration: 0.4 }}
+   249→        >
+   250→          <Card className="medical-card h-full">
+   251→            <CardHeader className="pb-2">
+   252→              <CardTitle className="text-sm">{isAr ? 'إجراءات سريعة' : 'Quick Actions'}</CardTitle>
+   253→              <CardDescription className="text-xs">{isAr ? 'عمليات شائعة' : 'Common operations'}</CardDescription>
+   254→            </CardHeader>
+   255→            <CardContent className="space-y-2.5">
+   256→              <Button
+   257→                className="w-full justify-start gap-3 bg-[#038387] hover:bg-[#038387]/90 text-white h-11 btn-hover-glow"
+   258→              >
+   259→                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
+   260→                  <HandHelping className="w-4 h-4" />
+   261→                </div>
+   262→                <div className="text-left">
+   263→                  <p className="text-sm font-semibold">{isAr ? 'صرف دواء' : 'Dispense Medicine'}</p>
+   264→                  <p className="text-[10px] opacity-80">{isAr ? 'صرف وصفة طبية' : 'Fill a prescription'}</p>
+   265→                </div>
+   266→              </Button>
+   267→              <Button
+   268→                variant="outline"
+   269→                className="w-full justify-start gap-3 h-11 hover:border-amber-300 hover:bg-amber-50"
+   270→                onClick={openReorderDialog}
+   271→              >
+   272→                <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
+   273→                  <RotateCcw className="w-4 h-4 text-amber-600" />
+   274→                </div>
+   275→                <div className="text-left">
+   276→                  <p className="text-sm font-semibold">{isAr ? 'إعادة طلب مخزون' : 'Reorder Stock'}</p>
+   277→                  <p className="text-[10px] text-muted-foreground">{isAr ? 'طلب أدوية جديدة' : 'Order new supplies'}</p>
+   278→                </div>
+   279→              </Button>
+   280→              <Button
+   281→                variant="outline"
+   282→                className="w-full justify-start gap-3 h-11 hover:border-[#038387]/40 hover:bg-[#038387]/5"
+   283→              >
+   284→                <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
+   285→                  <ClipboardCheck className="w-4 h-4 text-violet-600" />
+   286→                </div>
+   287→                <div className="text-left">
+   288→                  <p className="text-sm font-semibold">{isAr ? 'جرد المخزون' : 'Inventory Check'}</p>
+   289→                  <p className="text-[10px] text-muted-foreground">{isAr ? 'مراجعة المخزون الفعلي' : 'Review physical stock'}</p>
+   290→                </div>
+   291→              </Button>
+   292→            </CardContent>
+   293→          </Card>
+   294→        </motion.div>
+   295→
+   296→        {/* Reorder Alert Section */}
+   297→        <motion.div
+   298→          className="lg:col-span-2"
+   299→          initial={{ opacity: 0, y: 20 }}
+   300→          animate={{ opacity: 1, y: 0 }}
+   301→          transition={{ delay: 0.4, duration: 0.4 }}
+   302→        >
+   303→          <Card className={`medical-card h-full ${reorderAlertMedicines.length > 0 ? 'border-amber-200 dark:border-amber-800/40' : ''}`}>
+   304→            <CardHeader className="pb-3">
+   305→              <div className="flex items-center justify-between">
+   306→                <div className="flex items-center gap-2">
+   307→                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${reorderAlertMedicines.length > 0 ? 'bg-amber-500/10' : 'bg-emerald-500/10'}`}>
+   308→                    {reorderAlertMedicines.length > 0 ? (
+   309→                      <AlertTriangle className="w-4 h-4 text-amber-600" />
+   310→                    ) : (
+   311→                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+   312→                    )}
+   313→                  </div>
+   314→                  <div>
+   315→                    <CardTitle className="text-sm">{isAr ? 'تنبيه إعادة الطلب' : 'Reorder Alert'}</CardTitle>
+   316→                    <CardDescription className="text-xs">{isAr ? 'أدوية تحت الحد الأدنى' : 'Medicines below minimum stock'}</CardDescription>
+   317→                  </div>
+   318→                </div>
+   319→                {reorderAlertMedicines.length > 0 && (
+   320→                  <Badge className="text-[10px] bg-amber-500/10 text-amber-600 badge-critical">
+   321→                    {reorderAlertMedicines.length} {isAr ? 'دواء' : 'items'}
+   322→                  </Badge>
+   323→                )}
+   324→              </div>
+   325→            </CardHeader>
+   326→            <CardContent>
+   327→              {reorderAlertMedicines.length === 0 ? (
+   328→                <div className="text-center py-6 text-sm text-muted-foreground">
+   329→                  <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+   330→                  <p>{isAr ? 'جميع الأدوية فوق الحد الأدنى' : 'All medicines above minimum stock'}</p>
+   331→                </div>
+   332→              ) : (
+   333→                <div className="space-y-2 max-h-48 overflow-y-auto scroll-fade-bottom">
+   334→                  {reorderAlertMedicines.map((med, i) => (
+   335→                    <motion.div
+   336→                      key={med.id}
+   337→                      initial={{ opacity: 0, x: -10 }}
+   338→                      animate={{ opacity: 1, x: 0 }}
+   339→                      transition={{ delay: i * 0.05 }}
+   340→                      className="flex items-center justify-between p-3 rounded-lg border bg-amber-50/50 dark:bg-amber-950/10 hover:bg-amber-50 dark:hover:bg-amber-950/20 transition-colors"
+   341→                    >
+   342→                      <div className="flex items-center gap-3 flex-1 min-w-0">
+   343→                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+   344→                          med.stock === 0 ? 'bg-rose-500/10' : 'bg-amber-500/10'
+   345→                        }`}>
+   346→                          <Package className={`w-4 h-4 ${med.stock === 0 ? 'text-rose-600' : 'text-amber-600'}`} />
+   347→                        </div>
+   348→                        <div className="flex-1 min-w-0">
+   349→                          <p className="text-sm font-medium truncate">{med.name}</p>
+   350→                          <p className="text-[10px] text-muted-foreground">{med.category} · {med.strength}</p>
+   351→                        </div>
+   352→                      </div>
+   353→                      <div className="flex items-center gap-3 shrink-0">
+   354→                        <div className="text-right">
+   355→                          <p className={`text-sm font-bold tabular-nums ${getStockTextColor(med.stock)}`}>
+   356→                            {med.stock}
+   357→                          </p>
+   358→                          <p className="text-[10px] text-muted-foreground">
+   359→                            / {med.minStock} {isAr ? 'حد أدنى' : 'min'}
+   360→                          </p>
+   361→                        </div>
+   362→                        <Button
+   363→                          variant="outline"
+   364→                          size="sm"
+   365→                          className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/30"
+   366→                          onClick={(e) => { e.stopPropagation(); openReorderDialog() }}
+   367→                        >
+   368→                          <RotateCcw className="w-3 h-3 mr-1" />
+   369→                          {isAr ? 'طلب' : 'Order'}
+   370→                        </Button>
+   371→                      </div>
+   372→                    </motion.div>
+   373→                  ))}
+   374→                </div>
+   375→              )}
+   376→            </CardContent>
+   377→          </Card>
+   378→        </motion.div>
+   379→      </div>
+   380→
+   381→      {/* Low Stock Banner */}
+   382→      {lowStock > 0 && (
+   383→        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
+   384→          className="flex items-center gap-3 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50"
+   385→        >
+   386→          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+   387→          <p className="text-sm text-amber-800 dark:text-amber-200 flex-1">
+   388→            {isAr ? `${lowStock} أدوية تحتاج إعادة طلب` : `${lowStock} medicines below minimum stock level`}
+   389→          </p>
+   390→          <Button variant="outline" size="sm" className="h-7 text-xs border-amber-300 text-amber-700" onClick={openReorderDialog}>
+   391→            {isAr ? 'إعادة طلب' : 'Reorder Now'}
+   392→          </Button>
+   393→        </motion.div>
+   394→      )}
+   395→
+   396→      {/* Two-column layout for mid sections */}
+   397→      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+   398→        {/* Expiry Tracking */}
+   399→        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
+   400→          <Card className="medical-card">
+   401→            <CardHeader className="pb-3">
+   402→              <div className="flex items-center justify-between">
+   403→                <div className="flex items-center gap-2">
+   404→                  <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center">
+   405→                    <Clock className="w-4 h-4 text-rose-600" />
+   406→                  </div>
+   407→                  <div>
+   408→                    <CardTitle className="text-sm">{isAr ? 'تتبع انتهاء الصلاحية' : 'Expiry Tracking'}</CardTitle>
+   409→                    <CardDescription className="text-xs">{isAr ? 'أدوية تنتهي خلال 3 أشهر' : 'Medicines expiring within 3 months'}</CardDescription>
+   410→                  </div>
+   411→                </div>
+   412→                <Badge className={`text-[10px] ${expiringMedicines.length > 0 ? 'bg-rose-500/10 text-rose-600 badge-critical' : 'bg-emerald-500/10 text-emerald-600'}`}>
+   413→                  {expiringMedicines.length} {isAr ? 'أدوية' : 'items'}
+   414→                </Badge>
+   415→              </div>
+   416→            </CardHeader>
+   417→            <CardContent className="space-y-2.5">
+   418→              {expiringMedicines.length === 0 ? (
+   419→                <div className="text-center py-6 text-sm text-muted-foreground">
+   420→                  <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+   421→                  <p>{isAr ? 'لا توجد أدوية تنتهي قريباً' : 'No medicines expiring soon'}</p>
+   422→                </div>
+   423→              ) : (
+   424→                expiringMedicines.map((med, i) => {
+   425→                  const now = new Date()
+   426→                  const exp = new Date(med.expiryDate + '-01')
+   427→                  const daysLeft = Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+   428→                  const urgency = daysLeft < 30 ? 'critical' : daysLeft < 60 ? 'warning' : 'caution'
+   429→                  return (
+   430→                    <motion.div
+   431→                      key={med.id}
+   432→                      initial={{ opacity: 0, x: -10 }}
+   433→                      animate={{ opacity: 1, x: 0 }}
+   434→                      transition={{ delay: i * 0.05 }}
+   435→                      className="flex items-center justify-between p-3 rounded-lg border bg-muted/20"
+   436→                    >
+   437→                      <div className="flex-1 min-w-0">
+   438→                        <div className="flex items-center gap-2">
+   439→                          <p className="text-sm font-medium truncate">{med.name}</p>
+   440→                          {urgency === 'critical' && (
+   441→                            <Badge className="text-[10px] bg-rose-500/10 text-rose-600 badge-critical">{isAr ? 'حرج' : 'Critical'}</Badge>
+   442→                          )}
+   443→                        </div>
+   444→                        <p className="text-xs text-muted-foreground mt-0.5">
+   445→                          {med.batchNo} · {med.stock.toLocaleString()} {isAr ? 'وحدة' : 'units'}
+   446→                        </p>
+   447→                      </div>
+   448→                      <div className="text-right shrink-0 ml-3">
+   449→                        <p className={`text-sm font-semibold ${urgency === 'critical' ? 'text-rose-600' : urgency === 'warning' ? 'text-amber-600' : 'text-yellow-600'}`}>
+   450→                          {med.expiryDate}
+   451→                        </p>
+   452→                        <p className="text-[10px] text-muted-foreground">
+   453→                          {daysLeft} {isAr ? 'يوم متبقي' : 'days left'}
+   454→                        </p>
+   455→                      </div>
+   456→                    </motion.div>
+   457→                  )
+   458→                })
+   459→              )}
+   460→            </CardContent>
+   461→          </Card>
+   462→        </motion.div>
+   463→
+   464→        {/* Top Selling Medicines */}
+   465→        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
+   466→          <Card className="medical-card">
+   467→            <CardHeader className="pb-3">
+   468→              <div className="flex items-center justify-between">
+   469→                <div className="flex items-center gap-2">
+   470→                  <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+   471→                    <BarChart3 className="w-5 h-5 text-[#038387]" />
+   472→                  </div>
+   473→                  <div>
+   474→                    <CardTitle className="text-sm">{isAr ? 'الأكثر مبيعاً' : 'Top Selling Medicines'}</CardTitle>
+   475→                    <CardDescription className="text-xs">{isAr ? 'الأدوية الأكثر طلباً هذا الشهر' : 'Most requested medicines this month'}</CardDescription>
+   476→                  </div>
+   477→                </div>
+   478→              </div>
+   479→            </CardHeader>
+   480→            <CardContent className="space-y-3">
+   481→              {topSelling.map((item, i) => {
+   482→                const percent = Math.round((item.sold / item.total) * 100)
+   483→                return (
+   484→                  <motion.div
+   485→                    key={item.name}
+   486→                    initial={{ opacity: 0, x: 10 }}
+   487→                    animate={{ opacity: 1, x: 0 }}
+   488→                    transition={{ delay: i * 0.05 }}
+   489→                    className="space-y-1.5"
+   490→                  >
+   491→                    <div className="flex items-center justify-between">
+   492→                      <div className="flex items-center gap-2">
+   493→                        <span className="w-5 h-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold text-muted-foreground">{i + 1}</span>
+   494→                        <div>
+   495→                          <p className="text-sm font-medium">{item.name}</p>
+   496→                          <p className="text-[10px] text-muted-foreground">{item.category}</p>
+   497→                        </div>
+   498→                      </div>
+   499→                      <span className="text-xs font-semibold text-[#038387] tabular-nums">{item.sold.toLocaleString()} {isAr ? 'وحدة' : 'units'}</span>
+   500→                    </div>
+   501→                    <div className="flex items-center gap-2">
+   502→                      <Progress value={percent} className="h-2 flex-1" />
+   503→                      <span className="text-[10px] text-muted-foreground w-8 text-right tabular-nums">{percent}%</span>
+   504→                    </div>
+   505→                  </motion.div>
+   506→                )
+   507→              })}
+   508→            </CardContent>
+   509→          </Card>
+   510→        </motion.div>
+   511→      </div>
+   512→
+   513→      {/* Filters with Animated Underline */}
+   514→      <motion.div
+   515→        initial={{ opacity: 0, y: 10 }}
+   516→        animate={{ opacity: 1, y: 0 }}
+   517→        transition={{ delay: 0.55 }}
+   518→        className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between"
+   519→      >
+   520→        <div className="relative flex items-center gap-1">
+   521→          {filters.map(f => (
+   522→            <button
+   523→              key={f.key}
+   524→              onClick={() => setActiveFilter(f.key)}
+   525→              className={`relative px-4 py-2 text-xs font-medium rounded-lg transition-colors ${
+   526→                activeFilter === f.key
+   527→                  ? 'text-[#038387]'
+   528→                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+   529→              }`}
+   530→            >
+   531→              {isAr ? f.labelAr : f.label}
+   532→              {f.key !== 'all' && (
+   533→                <span className="ml-1 opacity-60">({mockMedicines.filter(m => m.status === f.key).length})</span>
+   534→              )}
+   535→              <AnimatePresence>
+   536→                {activeFilter === f.key && (
+   537→                  <motion.div
+   538→                    layoutId="pharmacy-filter-underline"
+   539→                    className="absolute bottom-0 left-2 right-2 h-0.5 bg-[#038387] rounded-full"
+   540→                    initial={{ opacity: 0, scaleX: 0 }}
+   541→                    animate={{ opacity: 1, scaleX: 1 }}
+   542→                    exit={{ opacity: 0, scaleX: 0 }}
+   543→                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+   544→                  />
+   545→                )}
+   546→              </AnimatePresence>
+   547→            </button>
+   548→          ))}
+   549→        </div>
+   550→        <div className="relative w-full sm:w-64">
+   551→          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+   552→          <Input placeholder={isAr ? 'بحث بالاسم أو الفئة...' : 'Search by name or category...'}
+   553→            className="pl-10 h-9 text-sm input-focus-glow" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+   554→        </div>
+   555→      </motion.div>
+   556→
+   557→      {/* Medicine Table - Enhanced with color-coded stock indicators */}
+   558→      <motion.div
+   559→        initial={{ opacity: 0, y: 15 }}
+   560→        animate={{ opacity: 1, y: 0 }}
+   561→        transition={{ delay: 0.6 }}
+   562→      >
+   563→        <Card>
+   564→          <CardContent className="p-0">
+   565→            <div className="overflow-x-auto">
+   566→              <table className="w-full text-sm table-medical-enhanced">
+   567→                <thead>
+   568→                  <tr className="border-b bg-muted/30">
+   569→                    <th className="text-left py-3 px-4 font-medium text-muted-foreground text-xs">{isAr ? 'الدواء' : 'Medicine'}</th>
+   570→                    <th className="text-left py-3 px-4 font-medium text-muted-foreground text-xs hidden md:table-cell">{isAr ? 'الفئة' : 'Category'}</th>
+   571→                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden md:table-cell">{isAr ? 'الشكل' : 'Form'}</th>
+   572→                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs">{isAr ? 'المخزون' : 'Stock Level'}</th>
+   573→                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden lg:table-cell">{isAr ? 'مستوى إعادة الطلب' : 'Reorder Level'}</th>
+   574→                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden lg:table-cell">{isAr ? 'السعر' : 'Price'}</th>
+   575→                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden lg:table-cell">{isAr ? 'الانتهاء' : 'Expiry'}</th>
+   576→                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs">{isAr ? 'الحالة' : 'Status'}</th>
+   577→                  </tr>
+   578→                </thead>
+   579→                <tbody>
+   580→                  <AnimatePresence mode="popLayout">
+   581→                    {filteredMedicines.map((med, index) => {
+   582→                      const stockLevel = getStockLevel(med.stock, med.minStock)
+   583→                      const needsReorder = med.stock <= med.minStock
+   584→                      const stockBarColor = getStockBarColor(med.stock)
+   585→                      const stockTextColor = getStockTextColor(med.stock)
+   586→                      const stockPercent = Math.min((med.stock / (med.minStock * 3)) * 100, 100)
+   587→                      return (
+   588→                      <motion.tr
+   589→                        key={med.id}
+   590→                        layout
+   591→                        initial={{ opacity: 0 }}
+   592→                        animate={{ opacity: 1 }}
+   593→                        exit={{ opacity: 0, height: 0 }}
+   594→                        transition={{ delay: index * 0.02 }}
+   595→                        className={`border-b table-row-hover cursor-pointer ${needsReorder ? 'bg-amber-50/50 dark:bg-amber-950/10' : ''}`}
+   596→                      >
+   597→                        <td className="py-3 px-4">
+   598→                          <div>
+   599→                            <p className="font-medium text-sm">{med.name}</p>
+   600→                            <p className="text-xs text-muted-foreground">{med.genericName} · {med.strength}</p>
+   601→                          </div>
+   602→                        </td>
+   603→                        <td className="py-3 px-4 hidden md:table-cell">
+   604→                          <Badge variant="secondary" className="text-[10px]">{med.category}</Badge>
+   605→                        </td>
+   606→                        <td className="py-3 px-4 text-center hidden md:table-cell text-xs text-muted-foreground">{med.dosageForm}</td>
+   607→                        <td className="py-3 px-4">
+   608→                          <div className="flex flex-col items-center gap-1.5">
+   609→                            <span className={`text-sm font-bold tabular-nums ${stockTextColor}`}>{med.stock.toLocaleString()}</span>
+   610→                            <div className="w-20 h-2 rounded-full bg-muted overflow-hidden">
+   611→                              <motion.div
+   612→                                className={`h-full rounded-full ${stockBarColor}`}
+   613→                                initial={{ width: 0 }}
+   614→                                animate={{ width: `${stockPercent}%` }}
+   615→                                transition={{ delay: index * 0.03 + 0.3, duration: 0.6, ease: 'easeOut' }}
+   616→                              />
+   617→                            </div>
+   618→                          </div>
+   619→                        </td>
+   620→                        <td className="py-3 px-4 text-center hidden lg:table-cell">
+   621→                          <div className="flex items-center justify-center gap-1">
+   622→                            <span className={`text-xs font-medium ${needsReorder ? 'text-rose-600' : 'text-muted-foreground'}`}>
+   623→                              {med.minStock.toLocaleString()}
+   624→                            </span>
+   625→                            {needsReorder && (
+   626→                              <AlertTriangle className="w-3 h-3 text-rose-500" />
+   627→                            )}
+   628→                          </div>
+   629→                        </td>
+   630→                        <td className="py-3 px-4 text-center hidden lg:table-cell font-medium tabular-nums">${med.price}</td>
+   631→                        <td className="py-3 px-4 text-center hidden lg:table-cell">
+   632→                          <span className={`text-xs ${(() => {
+   633→                            const now = new Date()
+   634→                            const exp = new Date(med.expiryDate + '-01')
+   635→                            const daysLeft = (exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
+   636→                            if (daysLeft < 30) return 'text-rose-600 font-semibold'
+   637→                            if (daysLeft < 90) return 'text-amber-600'
+   638→                            return 'text-muted-foreground'
+   639→                          })()}`}>
+   640→                            {med.expiryDate}
+   641→                          </span>
+   642→                        </td>
+   643→                        <td className="py-3 px-4 text-center">
+   644→                          <div className="flex items-center justify-center gap-1">
+   645→                            <Badge className={`text-[10px] badge-animate ${getStatusBadge(med.status)} ${needsReorder ? 'badge-critical' : ''}`}>
+   646→                              {getStatusLabel(med.status, isAr)}
+   647→                            </Badge>
+   648→                            {needsReorder && med.status !== 'out-of-stock' && (
+   649→                              <button
+   650→                                onClick={(e) => { e.stopPropagation(); openReorderDialog() }}
+   651→                                className="w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center hover:bg-amber-200 dark:hover:bg-amber-900/50 transition-colors"
+   652→                                title={isAr ? 'إعادة طلب' : 'Reorder'}
+   653→                              >
+   654→                                <RotateCcw className="w-3 h-3 text-amber-600" />
+   655→                              </button>
+   656→                            )}
+   657→                          </div>
+   658→                        </td>
+   659→                      </motion.tr>
+   660→                      )
+   661→                    })}
+   662→                  </AnimatePresence>
+   663→                </tbody>
+   664→              </table>
+   665→            </div>
+   666→          </CardContent>
+   667→        </Card>
+   668→      </motion.div>
+   669→
+   670→      {filteredMedicines.length === 0 && (
+   671→        <Card>
+   672→          <CardContent className="p-8 text-center">
+   673→            <PackageSearch className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+   674→            <p className="text-sm text-muted-foreground">{isAr ? 'لا توجد أدوية' : 'No medicines found'}</p>
+   675→          </CardContent>
+   676→        </Card>
+   677→      )}
+   678→    </div>
+   679→  )
+   680→}
+   681→

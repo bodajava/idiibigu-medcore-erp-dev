@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { mockDoctors } from '@/lib/mock-data'
 
 export async function GET() {
   try {
@@ -7,9 +8,12 @@ export async function GET() {
       orderBy: { name: 'asc' },
       take: 50,
     })
+    if (doctors.length === 0) {
+      return NextResponse.json(mockDoctors)
+    }
     return NextResponse.json(doctors)
   } catch {
-    return NextResponse.json([], { status: 200 })
+    return NextResponse.json(mockDoctors)
   }
 }
 

@@ -1,0 +1,1118 @@
+     1→'use client'
+     2→
+     3→import { useAppStore } from '@/store/app-store'
+     4→import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+     5→import { Badge } from '@/components/ui/badge'
+     6→import { Button } from '@/components/ui/button'
+     7→import { Input } from '@/components/ui/input'
+     8→import { Progress } from '@/components/ui/progress'
+     9→import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+    10→import { Separator } from '@/components/ui/separator'
+    11→import {
+    12→  Users, UserCheck, UserX, Building2, Search, Plus, Mail, Phone,
+    13→  DollarSign, CalendarDays, MoreHorizontal, ArrowUpRight, ArrowDownRight,
+    14→  ChevronDown, ChevronUp, Star, Briefcase, Clock, GraduationCap,
+    15→  Award, TrendingUp, Heart, Plane, Baby, Shield, AlertTriangle,
+    16→  BookOpen, FileCheck, Coffee, Wifi, MapPin, Stethoscope
+    17→} from 'lucide-react'
+    18→import {
+    19→  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
+    20→  PieChart, Pie, Cell as PieCell
+    21→} from 'recharts'
+    22→import { mockEmployees } from '@/lib/mock-data'
+    23→import { motion, AnimatePresence } from 'framer-motion'
+    24→import { useState, useMemo } from 'react'
+    25→
+    26→// ─── Types ────────────────────────────────────────────────────────────────────
+    27→
+    28→interface RecruitmentPosition {
+    29→  id: string
+    30→  title: string
+    31→  department: string
+    32→  type: string
+    33→  stages: { name: string; count: number }[]
+    34→  totalCandidates: number
+    35→  postedDays: number
+    36→}
+    37→
+    38→interface OnLeaveEmployee {
+    39→  id: string
+    40→  name: string
+    41→  role: string
+    42→  leaveType: 'Sick' | 'Vacation' | 'Maternity' | 'Paternity'
+    43→  startDate: string
+    44→  returnDate: string
+    45→  daysRemaining: number
+    46→}
+    47→
+    48→interface EnhancedEmployee {
+    49→  id: string
+    50→  name: string
+    51→  role: string
+    52→  department: string
+    53→  email: string
+    54→  phone: string
+    55→  status: 'active' | 'on-leave' | 'terminated'
+    56→  joinDate: string
+    57→  salary: number
+    58→  performance: number
+    59→  skills: string[]
+    60→  certifications: { name: string; expiry: string }[]
+    61→  isAnniversary: boolean
+    62→  workYears: number
+    63→}
+    64→
+    65→interface PayrollDept {
+    66→  name: string
+    67→  amount: number
+    68→  color: string
+    69→}
+    70→
+    71→interface TrainingSession {
+    72→  id: string
+    73→  title: string
+    74→  date: string
+    75→  attendees: number
+    76→  maxAttendees: number
+    77→  status: 'upcoming' | 'in-progress' | 'completed'
+    78→  instructor: string
+    79→}
+    80→
+    81→interface ExpiringCert {
+    82→  id: string
+    83→  employeeName: string
+    84→  certName: string
+    85→  expiryDate: string
+    86→  daysLeft: number
+    87→}
+    88→
+    89→// ─── Mock Data ────────────────────────────────────────────────────────────────
+    90→
+    91→const stageNames = ['Applied', 'Screening', 'Interview', 'Offer', 'Hired']
+    92→
+    93→const recruitmentPositions: RecruitmentPosition[] = [
+    94→  {
+    95→    id: 'RP001', title: 'Senior Cardiologist', department: 'Cardiology', type: 'Full-time',
+    96→    stages: [{ name: 'Applied', count: 12 }, { name: 'Screening', count: 8 }, { name: 'Interview', count: 5 }, { name: 'Offer', count: 2 }, { name: 'Hired', count: 0 }],
+    97→    totalCandidates: 27, postedDays: 14
+    98→  },
+    99→  {
+   100→    id: 'RP002', title: 'ER Nurse', department: 'Emergency', type: 'Full-time',
+   101→    stages: [{ name: 'Applied', count: 18 }, { name: 'Screening', count: 10 }, { name: 'Interview', count: 6 }, { name: 'Offer', count: 3 }, { name: 'Hired', count: 1 }],
+   102→    totalCandidates: 38, postedDays: 21
+   103→  },
+   104→  {
+   105→    id: 'RP003', title: 'Lab Technician', department: 'Laboratory', type: 'Full-time',
+   106→    stages: [{ name: 'Applied', count: 9 }, { name: 'Screening', count: 5 }, { name: 'Interview', count: 3 }, { name: 'Offer', count: 1 }, { name: 'Hired', count: 0 }],
+   107→    totalCandidates: 18, postedDays: 10
+   108→  },
+   109→  {
+   110→    id: 'RP004', title: 'Pharmacist', department: 'Pharmacy', type: 'Part-time',
+   111→    stages: [{ name: 'Applied', count: 6 }, { name: 'Screening', count: 4 }, { name: 'Interview', count: 2 }, { name: 'Offer', count: 0 }, { name: 'Hired', count: 0 }],
+   112→    totalCandidates: 12, postedDays: 7
+   113→  },
+   114→  {
+   115→    id: 'RP005', title: 'Radiology Specialist', department: 'Radiology', type: 'Full-time',
+   116→    stages: [{ name: 'Applied', count: 15 }, { name: 'Screening', count: 9 }, { name: 'Interview', count: 4 }, { name: 'Offer', count: 1 }, { name: 'Hired', count: 1 }],
+   117→    totalCandidates: 30, postedDays: 28
+   118→  },
+   119→]
+   120→
+   121→const onLeaveEmployees: OnLeaveEmployee[] = [
+   122→  { id: 'OL1', name: 'Tom Mitchell', role: 'Pharmacist', leaveType: 'Sick', startDate: '2025-01-10', returnDate: '2025-01-20', daysRemaining: 5 },
+   123→  { id: 'OL2', name: 'Lina Patel', role: 'Staff Nurse', leaveType: 'Vacation', startDate: '2025-01-06', returnDate: '2025-01-25', daysRemaining: 10 },
+   124→  { id: 'OL3', name: 'Fatima Al-Zahra', role: 'OB-GYN Specialist', leaveType: 'Maternity', startDate: '2024-12-01', returnDate: '2025-04-01', daysRemaining: 76 },
+   125→  { id: 'OL4', name: 'David Chen', role: 'IT Administrator', leaveType: 'Paternity', startDate: '2025-01-13', returnDate: '2025-01-28', daysRemaining: 13 },
+   126→]
+   127→
+   128→const enhancedEmployees: EnhancedEmployee[] = [
+   129→  { id: 'E001', name: 'Nurse Rachel Kim', role: 'Head Nurse', department: 'Emergency', email: 'rachel.k@hospital.com', phone: '+1-555-0301', status: 'active', joinDate: '2019-03-15', salary: 5500, performance: 5, skills: ['Triage', 'Emergency Care', 'IV Therapy', 'Patient Assessment'], certifications: [{ name: 'BLS', expiry: '2025-11' }, { name: 'ACLS', expiry: '2026-03' }], isAnniversary: true, workYears: 6 },
+   130→  { id: 'E002', name: 'Dr. Emily Carter', role: 'Specialist', department: 'Cardiology', email: 'emily.c@hospital.com', phone: '+1-555-0201', status: 'active', joinDate: '2015-06-01', salary: 25000, performance: 5, skills: ['Echocardiography', 'Cardiac Catheterization', 'ECG Analysis', 'Heart Failure Mgmt'], certifications: [{ name: 'Board Certified Cardiologist', expiry: '2027-06' }], isAnniversary: true, workYears: 10 },
+   131→  { id: 'E003', name: 'Ahmed Ibrahim', role: 'Lab Technician', department: 'Laboratory', email: 'ahmed.i@hospital.com', phone: '+971-50-3456789', status: 'active', joinDate: '2021-01-10', salary: 4000, performance: 4, skills: ['CBC Analysis', 'Chemistry Panel', 'Microscopy', 'Sample Processing'], certifications: [{ name: 'MLT Certification', expiry: '2025-09' }], isAnniversary: false, workYears: 4 },
+   132→  { id: 'E004', name: 'Sara Li', role: 'Receptionist', department: 'Front Desk', email: 'sara.l@hospital.com', phone: '+86-139-2345-6789', status: 'active', joinDate: '2022-07-20', salary: 2800, performance: 4, skills: ['Scheduling', 'Medical Records', 'Insurance Verification', 'Customer Service'], certifications: [{ name: 'HIPAA Compliance', expiry: '2026-07' }], isAnniversary: false, workYears: 3 },
+   133→  { id: 'E005', name: 'Tom Mitchell', role: 'Pharmacist', department: 'Pharmacy', email: 'tom.m@hospital.com', phone: '+1-555-0305', status: 'on-leave', joinDate: '2020-02-14', salary: 6500, performance: 4, skills: ['Drug Dispensing', 'Medication Review', 'Pharmacokinetics', 'Patient Counseling'], certifications: [{ name: 'PharmD License', expiry: '2025-12' }], isAnniversary: true, workYears: 5 },
+   134→  { id: 'E006', name: 'Dr. Khalid Mansour', role: 'Specialist', department: 'Orthopedics', email: 'khalid.m@hospital.com', phone: '+971-50-2345678', status: 'active', joinDate: '2017-09-01', salary: 22000, performance: 5, skills: ['Joint Replacement', 'Arthroscopy', 'Fracture Management', 'Sports Medicine'], certifications: [{ name: 'Board Certified Orthopedist', expiry: '2026-09' }], isAnniversary: false, workYears: 7 },
+   135→  { id: 'E007', name: 'Maria Santos', role: 'Billing Clerk', department: 'Billing', email: 'maria.s@hospital.com', phone: '+34-612-456789', status: 'active', joinDate: '2021-11-01', salary: 3200, performance: 3, skills: ['Medical Coding', 'ICD-10', 'CPT Coding', 'Insurance Claims'], certifications: [{ name: 'CPC Certified', expiry: '2025-11' }], isAnniversary: false, workYears: 3 },
+   136→  { id: 'E008', name: 'Radiologist Dr. Kim', role: 'Radiologist', department: 'Radiology', email: 'kim.r@hospital.com', phone: '+82-10-1234-5678', status: 'active', joinDate: '2018-04-15', salary: 20000, performance: 4, skills: ['MRI Interpretation', 'CT Scan', 'Ultrasound', 'X-Ray Analysis'], certifications: [{ name: 'ABR Certified', expiry: '2026-04' }], isAnniversary: false, workYears: 7 },
+   137→]
+   138→
+   139→const payrollData: PayrollDept[] = [
+   140→  { name: 'Cardiology', amount: 25000, color: '#038387' },
+   141→  { name: 'Orthopedics', amount: 22000, color: '#0a5e61' },
+   142→  { name: 'Radiology', amount: 20000, color: '#05a3a8' },
+   143→  { name: 'Pharmacy', amount: 6500, color: '#14b8a6' },
+   144→  { name: 'Emergency', amount: 5500, color: '#2dd4bf' },
+   145→  { name: 'Laboratory', amount: 4000, color: '#5eead4' },
+   146→  { name: 'Billing', amount: 3200, color: '#99f6e4' },
+   147→  { name: 'Front Desk', amount: 2800, color: '#b2f5ea' },
+   148→]
+   149→
+   150→const attendanceData = [
+   151→  { name: 'Present', value: 85, color: '#22c55e' },
+   152→  { name: 'On Leave', value: 5, color: '#f59e0b' },
+   153→  { name: 'Absent', value: 2, color: '#ef4444' },
+   154→  { name: 'Remote', value: 8, color: '#3b82f6' },
+   155→]
+   156→
+   157→const trainingSessions: TrainingSession[] = [
+   158→  { id: 'T001', title: 'BLS Renewal Training', date: '2025-01-22', attendees: 24, maxAttendees: 30, status: 'upcoming', instructor: 'Dr. Red Cross Certified' },
+   159→  { id: 'T002', title: 'HIPAA Compliance Update', date: '2025-01-25', attendees: 45, maxAttendees: 50, status: 'upcoming', instructor: 'Compliance Officer Sarah' },
+   160→  { id: 'T003', title: 'New EMR System Training', date: '2025-01-20', attendees: 18, maxAttendees: 20, status: 'in-progress', instructor: 'IT Lead Michael' },
+   161→]
+   162→
+   163→const expiringCerts: ExpiringCert[] = [
+   164→  { id: 'EC001', employeeName: 'Ahmed Ibrahim', certName: 'MLT Certification', expiryDate: '2025-09-15', daysLeft: 243 },
+   165→  { id: 'EC002', employeeName: 'Maria Santos', certName: 'CPC Certified', expiryDate: '2025-11-01', daysLeft: 290 },
+   166→  { id: 'EC003', employeeName: 'Tom Mitchell', certName: 'PharmD License', expiryDate: '2025-12-10', daysLeft: 329 },
+   167→]
+   168→
+   169→const recentTransactions = [
+   170→  { id: 'TX001', description: 'January Payroll - Cardiology', amount: 25000, date: '2025-01-15', type: 'salary' as const },
+   171→  { id: 'TX002', description: 'Overtime Bonus - Emergency', amount: 1200, date: '2025-01-14', type: 'bonus' as const },
+   172→  { id: 'TX003', description: 'Health Insurance Premium', amount: -8500, date: '2025-01-13', type: 'deduction' as const },
+   173→  { id: 'TX004', description: 'Training Reimbursement', amount: 450, date: '2025-01-12', type: 'reimbursement' as const },
+   174→  { id: 'TX005', description: 'Annual Bonus - Q4 2024', amount: 15000, date: '2025-01-10', type: 'bonus' as const },
+   175→]
+   176→
+   177→// ─── Helpers ─────────────────────────────────────────────────────────────────
+   178→
+   179→function getStatusBadge(status: string, isAr: boolean) {
+   180→  const map: Record<string, { label: string; color: string }> = {
+   181→    active: { label: isAr ? 'نشط' : 'Active', color: 'bg-emerald-500/10 text-emerald-600' },
+   182→    'on-leave': { label: isAr ? 'إجازة' : 'On Leave', color: 'bg-amber-500/10 text-amber-600' },
+   183→    terminated: { label: isAr ? 'منتهي' : 'Terminated', color: 'bg-rose-500/10 text-rose-600' },
+   184→  }
+   185→  return map[status] || map.active
+   186→}
+   187→
+   188→function getLeaveTypeIcon(type: string) {
+   189→  switch (type) {
+   190→    case 'Sick': return <Heart className="w-3.5 h-3.5 text-rose-500" />
+   191→    case 'Vacation': return <Plane className="w-3.5 h-3.5 text-blue-500" />
+   192→    case 'Maternity': return <Baby className="w-3.5 h-3.5 text-pink-500" />
+   193→    case 'Paternity': return <Baby className="w-3.5 h-3.5 text-indigo-500" />
+   194→    default: return <Clock className="w-3.5 h-3.5 text-amber-500" />
+   195→  }
+   196→}
+   197→
+   198→function getLeaveTypeColor(type: string) {
+   199→  switch (type) {
+   200→    case 'Sick': return 'bg-rose-500/10 text-rose-600'
+   201→    case 'Vacation': return 'bg-blue-500/10 text-blue-600'
+   202→    case 'Maternity': return 'bg-pink-500/10 text-pink-600'
+   203→    case 'Paternity': return 'bg-indigo-500/10 text-indigo-600'
+   204→    default: return 'bg-amber-500/10 text-amber-600'
+   205→  }
+   206→}
+   207→
+   208→function getTrainingStatusStyle(status: string) {
+   209→  switch (status) {
+   210→    case 'upcoming': return 'bg-[#038387]/10 text-[#038387]'
+   211→    case 'in-progress': return 'bg-amber-500/10 text-amber-600'
+   212→    case 'completed': return 'bg-emerald-500/10 text-emerald-600'
+   213→    default: return 'bg-gray-500/10 text-gray-600'
+   214→  }
+   215→}
+   216→
+   217→function getTransactionTypeColor(type: string) {
+   218→  switch (type) {
+   219→    case 'salary': return 'text-[#038387]'
+   220→    case 'bonus': return 'text-emerald-600'
+   221→    case 'deduction': return 'text-rose-600'
+   222→    case 'reimbursement': return 'text-violet-600'
+   223→    default: return 'text-muted-foreground'
+   224→  }
+   225→}
+   226→
+   227→function StarRating({ rating }: { rating: number }) {
+   228→  return (
+   229→    <div className="flex items-center gap-0.5">
+   230→      {[1, 2, 3, 4, 5].map((star) => (
+   231→        <Star
+   232→          key={star}
+   233→          className={`w-3 h-3 ${star <= rating ? 'text-amber-400 fill-amber-400' : 'text-gray-300'}`}
+   234→        />
+   235→      ))}
+   236→    </div>
+   237→  )
+   238→}
+   239→
+   240→// ─── Custom Tooltip for Charts ───────────────────────────────────────────────
+   241→
+   242→function CustomBarTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; name: string }>; label?: string }) {
+   243→  if (active && payload && payload.length) {
+   244→    return (
+   245→      <div className="bg-background border rounded-lg px-3 py-2 shadow-lg text-xs">
+   246→        <p className="font-semibold mb-1">{label}</p>
+   247→        <p className="text-[#038387]">${payload[0].value.toLocaleString()}</p>
+   248→      </div>
+   249→    )
+   250→  }
+   251→  return null
+   252→}
+   253→
+   254→function CustomPieTooltip({ active, payload }: { active?: boolean; payload?: Array<{ name: string; value: number; payload: { color: string } }> }) {
+   255→  if (active && payload && payload.length) {
+   256→    return (
+   257→      <div className="bg-background border rounded-lg px-3 py-2 shadow-lg text-xs">
+   258→        <div className="flex items-center gap-2">
+   259→          <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: payload[0].payload.color }} />
+   260→          <span className="font-medium">{payload[0].name}</span>
+   261→          <span className="text-muted-foreground">({payload[0].value}%)</span>
+   262→        </div>
+   263→      </div>
+   264→    )
+   265→  }
+   266→  return null
+   267→}
+   268→
+   269→// ─── Main Component ──────────────────────────────────────────────────────────
+   270→
+   271→export function HRPage() {
+   272→  const { language } = useAppStore()
+   273→  const isAr = language === 'ar'
+   274→  const [searchQuery, setSearchQuery] = useState('')
+   275→  const [statusFilter, setStatusFilter] = useState<string>('all')
+   276→  const [deptFilter, setDeptFilter] = useState<string>('all')
+   277→  const [expandedRow, setExpandedRow] = useState<string | null>(null)
+   278→  const [selectedRecPosition, setSelectedRecPosition] = useState<string | null>(null)
+   279→
+   280→  const employees = enhancedEmployees
+   281→  const totalEmployees = employees.length
+   282→  const activeEmployees = employees.filter(e => e.status === 'active').length
+   283→  const onLeaveEmployees = employees.filter(e => e.status === 'on-leave').length
+   284→  const departments = ['all', ...new Set(employees.map(e => e.department))]
+   285→
+   286→  const totalMonthlyPayroll = payrollData.reduce((sum, d) => sum + d.amount, 0)
+   287→  const totalOvertimeHours = 142
+   288→  const benefitsEnrolled = 7
+   289→  const totalBenefits = 8
+   290→
+   291→  const filteredEmployees = useMemo(() => {
+   292→    return employees.filter(e => {
+   293→      const matchesSearch = e.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+   294→        e.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
+   295→        e.department.toLowerCase().includes(searchQuery.toLowerCase())
+   296→      const matchesStatus = statusFilter === 'all' || e.status === statusFilter
+   297→      const matchesDept = deptFilter === 'all' || e.department === deptFilter
+   298→      return matchesSearch && matchesStatus && matchesDept
+   299→    })
+   300→  }, [searchQuery, statusFilter, deptFilter, employees])
+   301→
+   302→  const totalCandidatesAll = recruitmentPositions.reduce(
+   303→    (sum, pos) => sum + pos.totalCandidates, 0
+   304→  )
+   305→  const stageTotals = stageNames.map((stage) => {
+   306→    const count = recruitmentPositions.reduce(
+   307→      (sum, pos) => sum + (pos.stages.find(s => s.name === stage)?.count || 0), 0
+   308→    )
+   309→    return { name: stage, count }
+   310→  })
+   311→
+   312→  const deptColors = ['#038387', '#0a5e61', '#05a3a8', '#14b8a6', '#2dd4bf', '#5eead4', '#99f6e4', '#b2f5ea']
+   313→
+   314→  const kpiCards = [
+   315→    { label: isAr ? 'إجمالي الموظفين' : 'Total Employees', value: totalEmployees, icon: Users, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+2', up: true },
+   316→    { label: isAr ? 'موظفون نشطون' : 'Active', value: activeEmployees, icon: UserCheck, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: `${Math.round((activeEmployees / totalEmployees) * 100)}%`, up: true },
+   317→    { label: isAr ? 'في إجازة' : 'On Leave', value: onLeaveEmployees, icon: UserX, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '-1', up: false },
+   318→    { label: isAr ? 'الأقسام' : 'Departments', value: departments.length - 1, icon: Building2, color: 'text-violet-600', bg: 'bg-violet-500/10', change: '', up: true },
+   319→  ]
+   320→
+   321→  const selectedPosition = recruitmentPositions.find(p => p.id === selectedRecPosition)
+   322→
+   323→  return (
+   324→    <div className="space-y-6">
+   325→      {/* Page Header */}
+   326→      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+   327→        <div>
+   328→          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'إدارة الموارد البشرية' : 'Human Resources'}</h1>
+   329→          <p className="text-muted-foreground text-sm mt-1">
+   330→            {isAr ? 'إدارة الموظفين والأقسام والرواتب' : 'Employee management, departments, and payroll'}
+   331→          </p>
+   332→        </div>
+   333→        <div className="flex items-center gap-2">
+   334→          <Button size="sm" variant="outline">
+   335→            <FileCheck className="w-4 h-4 me-2" />
+   336→            {isAr ? 'تقارير' : 'Reports'}
+   337→          </Button>
+   338→          <Button size="sm" className="bg-[#038387] hover:bg-[#038387]/90 text-white">
+   339→            <Plus className="w-4 h-4 me-2" />
+   340→            {isAr ? 'إضافة موظف' : 'Add Employee'}
+   341→          </Button>
+   342→        </div>
+   343→      </div>
+   344→
+   345→      {/* KPI Cards */}
+   346→      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+   347→        {kpiCards.map((kpi, index) => {
+   348→          const Icon = kpi.icon
+   349→          return (
+   350→            <motion.div
+   351→              key={kpi.label}
+   352→              initial={{ opacity: 0, y: 20 }}
+   353→              animate={{ opacity: 1, y: 0 }}
+   354→              transition={{ delay: index * 0.05 }}
+   355→            >
+   356→              <Card className="medical-card cursor-pointer hover:border-primary/20">
+   357→                <CardContent className="p-4">
+   358→                  <div className="flex items-start justify-between">
+   359→                    <div className="space-y-1.5">
+   360→                      <p className="text-xs text-muted-foreground font-medium">{kpi.label}</p>
+   361→                      <p className="text-3xl font-extrabold tracking-tight">{kpi.value}</p>
+   362→                      {kpi.change && (
+   363→                        <div className="flex items-center gap-1">
+   364→                          {kpi.up ? (
+   365→                            <ArrowUpRight className="w-3 h-3 text-emerald-500" />
+   366→                          ) : (
+   367→                            <ArrowDownRight className="w-3 h-3 text-rose-500" />
+   368→                          )}
+   369→                          <span className={`text-xs font-medium ${kpi.up ? 'text-emerald-500' : 'text-rose-500'}`}>
+   370→                            {kpi.change}
+   371→                          </span>
+   372→                        </div>
+   373→                      )}
+   374→                    </div>
+   375→                    <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center`}>
+   376→                      <Icon className={`w-5 h-5 ${kpi.color}`} />
+   377→                    </div>
+   378→                  </div>
+   379→                </CardContent>
+   380→              </Card>
+   381→            </motion.div>
+   382→          )
+   383→        })}
+   384→      </div>
+   385→
+   386→      {/* ═══ Recruitment Pipeline + Who's Out ═══ */}
+   387→      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+   388→        {/* Recruitment Pipeline */}
+   389→        <Card className="lg:col-span-2">
+   390→          <CardHeader className="pb-3">
+   391→            <div className="flex items-center justify-between">
+   392→              <div>
+   393→                <CardTitle className="text-base font-semibold flex items-center gap-2">
+   394→                  <Briefcase className="w-4 h-4 text-[#038387]" />
+   395→                  {isAr ? 'خط التوظيف' : 'Recruitment Pipeline'}
+   396→                </CardTitle>
+   397→                <CardDescription className="text-xs mt-1">
+   398→                  {isAr ? `${recruitmentPositions.length} وظائف مفتوحة · ${totalCandidatesAll} متقدم` : `${recruitmentPositions.length} open positions · ${totalCandidatesAll} candidates`}
+   399→                </CardDescription>
+   400→              </div>
+   401→              <Badge variant="secondary" className="text-xs bg-[#038387]/10 text-[#038387]">
+   402→                {isAr ? 'مفتوح' : 'Open'}: {recruitmentPositions.length}
+   403→              </Badge>
+   404→            </div>
+   405→          </CardHeader>
+   406→          <CardContent>
+   407→            {/* Pipeline Funnel Stages */}
+   408→            <div className="flex items-center gap-1 mb-5">
+   409→              {stageTotals.map((stage, idx) => {
+   410→                const percentage = totalCandidatesAll > 0 ? Math.round((stage.count / totalCandidatesAll) * 100) : 0
+   411→                return (
+   412→                  <motion.div
+   413→                    key={stage.name}
+   414→                    initial={{ opacity: 0, scale: 0.9 }}
+   415→                    animate={{ opacity: 1, scale: 1 }}
+   416→                    transition={{ delay: idx * 0.08 }}
+   417→                    className="flex-1 relative"
+   418→                  >
+   419→                    <div
+   420→                      className="rounded-lg p-2.5 text-center cursor-pointer transition-all hover:shadow-md"
+   421→                      style={{
+   422→                        backgroundColor: `${deptColors[idx]}${15 + idx * 3}`,
+   423→                        border: `1px solid ${deptColors[idx]}30`
+   424→                      }}
+   425→                    >
+   426→                      <p className="text-[10px] font-medium text-muted-foreground mb-1">{stage.name}</p>
+   427→                      <p className="text-lg font-extrabold" style={{ color: deptColors[idx] }}>{stage.count}</p>
+   428→                      <p className="text-[10px] text-muted-foreground">{percentage}%</p>
+   429→                    </div>
+   430→                    {idx < stageTotals.length - 1 && (
+   431→                      <div className="absolute top-1/2 -right-1 -translate-y-1/2 text-muted-foreground/40 z-10">
+   432→                        <ChevronDown className="w-3 h-3 rotate-[270deg]" />
+   433→                      </div>
+   434→                    )}
+   435→                  </motion.div>
+   436→                )
+   437→              })}
+   438→            </div>
+   439→
+   440→            {/* Open Position Cards */}
+   441→            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[260px] overflow-y-auto pr-1">
+   442→              {recruitmentPositions.map((pos, idx) => {
+   443→                const latestStage = pos.stages.filter(s => s.count > 0).pop()
+   444→                const maxCount = Math.max(...pos.stages.map(s => s.count))
+   445→                const isSelected = selectedRecPosition === pos.id
+   446→                return (
+   447→                  <motion.div
+   448→                    key={pos.id}
+   449→                    initial={{ opacity: 0, y: 10 }}
+   450→                    animate={{ opacity: 1, y: 0 }}
+   451→                    transition={{ delay: idx * 0.06 }}
+   452→                    onClick={() => setSelectedRecPosition(isSelected ? null : pos.id)}
+   453→                    className={`p-3 rounded-lg border cursor-pointer transition-all hover:shadow-md ${
+   454→                      isSelected ? 'border-[#038387] bg-[#038387]/5' : 'hover:bg-muted/30'
+   455→                    }`}
+   456→                  >
+   457→                    <div className="flex items-start justify-between mb-2">
+   458→                      <div className="min-w-0 flex-1">
+   459→                        <p className="text-sm font-semibold truncate">{pos.title}</p>
+   460→                        <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5">
+   461→                          <Building2 className="w-2.5 h-2.5" />
+   462→                          {pos.department} · {pos.type}
+   463→                        </p>
+   464→                      </div>
+   465→                      <Badge variant="secondary" className="text-[9px] px-1.5 py-0 shrink-0 ms-2 bg-[#038387]/10 text-[#038387]">
+   466→                        {pos.postedDays}d {isAr ? 'ago' : ''}
+   467→                        {!isAr && `ago`}
+   468→                      </Badge>
+   469→                    </div>
+   470→                    {/* Mini stage bars */}
+   471→                    <div className="flex items-end gap-1 h-6 mb-1.5">
+   472→                      {pos.stages.map((stage, sIdx) => (
+   473→                        <div
+   474→                          key={stage.name}
+   475→                          className="flex-1 rounded-sm transition-all"
+   476→                          style={{
+   477→                            height: maxCount > 0 ? `${(stage.count / maxCount) * 100}%` : '0%',
+   478→                            minHeight: stage.count > 0 ? '3px' : '0',
+   479→                            backgroundColor: deptColors[sIdx],
+   480→                            opacity: 0.6 + (sIdx * 0.08),
+   481→                          }}
+   482→                          title={`${stage.name}: ${stage.count}`}
+   483→                        />
+   484→                      ))}
+   485→                    </div>
+   486→                    <div className="flex items-center justify-between">
+   487→                      <p className="text-[10px] text-muted-foreground">
+   488→                        {pos.totalCandidates} {isAr ? 'متقدم' : 'candidates'}
+   489→                      </p>
+   490→                      {latestStage && (
+   491→                        <p className="text-[10px] font-medium text-[#038387]">
+   492→                          {isAr ? 'أحدث مرحلة' : 'Latest'}: {latestStage.name}
+   493→                        </p>
+   494→                      )}
+   495→                    </div>
+   496→                  </motion.div>
+   497→                )
+   498→              })}
+   499→            </div>
+   500→
+   501→            {/* Selected Position Detail */}
+   502→            <AnimatePresence>
+   503→              {selectedPosition && (
+   504→                <motion.div
+   505→                  initial={{ opacity: 0, height: 0 }}
+   506→                  animate={{ opacity: 1, height: 'auto' }}
+   507→                  exit={{ opacity: 0, height: 0 }}
+   508→                  className="overflow-hidden"
+   509→                >
+   510→                  <Separator className="my-3" />
+   511→                  <div className="p-3 rounded-lg bg-muted/30 border">
+   512→                    <p className="text-sm font-semibold mb-2">{selectedPosition.title} — {isAr ? 'تفاصيل' : 'Stage Breakdown'}</p>
+   513→                    <div className="flex items-center gap-3">
+   514→                      {selectedPosition.stages.map((stage, idx) => {
+   515→                        const pct = selectedPosition.totalCandidates > 0
+   516→                          ? Math.round((stage.count / selectedPosition.totalCandidates) * 100)
+   517→                          : 0
+   518→                        return (
+   519→                          <div key={stage.name} className="flex-1 text-center">
+   520→                            <div
+   521→                              className="w-10 h-10 rounded-full mx-auto flex items-center justify-center text-xs font-bold text-white"
+   522→                              style={{ backgroundColor: deptColors[idx] }}
+   523→                            >
+   524→                              {stage.count}
+   525→                            </div>
+   526→                            <p className="text-[10px] text-muted-foreground mt-1">{stage.name}</p>
+   527→                            <p className="text-[10px] font-semibold">{pct}%</p>
+   528→                          </div>
+   529→                        )
+   530→                      })}
+   531→                    </div>
+   532→                  </div>
+   533→                </motion.div>
+   534→              )}
+   535→            </AnimatePresence>
+   536→          </CardContent>
+   537→        </Card>
+   538→
+   539→        {/* Who's Out Widget */}
+   540→        <Card>
+   541→          <CardHeader className="pb-3">
+   542→            <CardTitle className="text-base font-semibold flex items-center gap-2">
+   543→              <UserX className="w-4 h-4 text-amber-500" />
+   544→              {isAr ? "من في إجازة" : "Who's Out"}
+   545→            </CardTitle>
+   546→            <CardDescription className="text-xs">{isAr ? 'الموظفون الحاليون في إجازة' : 'Currently on leave'}</CardDescription>
+   547→          </CardHeader>
+   548→          <CardContent>
+   549→            <div className="space-y-3">
+   550→              {onLeaveEmployees.map((emp, idx) => (
+   551→                <motion.div
+   552→                  key={emp.id}
+   553→                  initial={{ opacity: 0, x: 10 }}
+   554→                  animate={{ opacity: 1, x: 0 }}
+   555→                  transition={{ delay: idx * 0.08 }}
+   556→                  className="flex items-center gap-3 p-2.5 rounded-lg border hover:bg-muted/30 transition-colors cursor-pointer"
+   557→                >
+   558→                  <Avatar className="w-9 h-9 shrink-0">
+   559→                    <AvatarFallback className="bg-amber-500/10 text-amber-600 text-xs font-bold">
+   560→                      {emp.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+   561→                    </AvatarFallback>
+   562→                  </Avatar>
+   563→                  <div className="flex-1 min-w-0">
+   564→                    <div className="flex items-center gap-1.5">
+   565→                      <p className="text-sm font-medium truncate">{emp.name}</p>
+   566→                      {getLeaveTypeIcon(emp.leaveType)}
+   567→                    </div>
+   568→                    <div className="flex items-center gap-2 mt-0.5">
+   569→                      <Badge variant="secondary" className={`text-[9px] px-1.5 py-0 ${getLeaveTypeColor(emp.leaveType)}`}>
+   570→                        {emp.leaveType}
+   571→                      </Badge>
+   572→                      <p className="text-[10px] text-muted-foreground">
+   573→                        {isAr ? 'يعود' : 'Returns'}: {emp.returnDate}
+   574→                      </p>
+   575→                    </div>
+   576→                  </div>
+   577→                  <div className="text-end shrink-0">
+   578→                    <p className={`text-sm font-bold ${emp.daysRemaining <= 7 ? 'text-rose-500' : emp.daysRemaining <= 14 ? 'text-amber-500' : 'text-emerald-500'}`}>
+   579→                      {emp.daysRemaining}d
+   580→                    </p>
+   581→                    <p className="text-[9px] text-muted-foreground">{isAr ? 'متبقي' : 'left'}</p>
+   582→                  </div>
+   583→                </motion.div>
+   584→              ))}
+   585→            </div>
+   586→            <Button variant="ghost" size="sm" className="w-full mt-3 text-xs text-muted-foreground">
+   587→              {isAr ? 'عرض جميع الإجازات' : 'View all leaves'} →
+   588→            </Button>
+   589→          </CardContent>
+   590→        </Card>
+   591→      </div>
+   592→
+   593→      {/* ═══ Payroll Summary + Attendance Overview ═══ */}
+   594→      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+   595→        {/* Payroll Summary */}
+   596→        <Card className="lg:col-span-2">
+   597→          <CardHeader className="pb-3">
+   598→            <div className="flex items-center justify-between">
+   599→              <div>
+   600→                <CardTitle className="text-base font-semibold flex items-center gap-2">
+   601→                  <DollarSign className="w-4 h-4 text-[#038387]" />
+   602→                  {isAr ? 'ملخص الرواتب' : 'Payroll Summary'}
+   603→                </CardTitle>
+   604→                <CardDescription className="text-xs">{isAr ? 'يناير 2025' : 'January 2025'}</CardDescription>
+   605→              </div>
+   606→              <Badge variant="secondary" className="text-xs">${totalMonthlyPayroll.toLocaleString()}</Badge>
+   607→            </div>
+   608→          </CardHeader>
+   609→          <CardContent>
+   610→            {/* Payroll KPIs */}
+   611→            <div className="grid grid-cols-3 gap-3 mb-4">
+   612→              <div className="p-3 rounded-lg bg-[#038387]/5 border border-[#038387]/10">
+   613→                <p className="text-[10px] text-muted-foreground font-medium">{isAr ? 'إجمالي الرواتب الشهرية' : 'Monthly Payroll'}</p>
+   614→                <p className="text-lg font-extrabold text-[#038387]">${totalMonthlyPayroll.toLocaleString()}</p>
+   615→              </div>
+   616→              <div className="p-3 rounded-lg bg-amber-500/5 border border-amber-500/10">
+   617→                <p className="text-[10px] text-muted-foreground font-medium">{isAr ? 'ساعات إضافية هذا الشهر' : 'Overtime Hours'}</p>
+   618→                <p className="text-lg font-extrabold text-amber-600">{totalOvertimeHours}h</p>
+   619→              </div>
+   620→              <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
+   621→                <p className="text-[10px] text-muted-foreground font-medium">{isAr ? 'تسجيل المنافع' : 'Benefits Enrolled'}</p>
+   622→                <p className="text-lg font-extrabold text-emerald-600">{benefitsEnrolled}/{totalBenefits}</p>
+   623→                <Progress value={(benefitsEnrolled / totalBenefits) * 100} className="h-1 mt-1" />
+   624→              </div>
+   625→            </div>
+   626→
+   627→            {/* Department Payroll Chart */}
+   628→            <div className="h-[200px]">
+   629→              <ResponsiveContainer width="100%" height="100%">
+   630→                <BarChart data={payrollData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }} layout="vertical">
+   631→                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted/50" horizontal={false} />
+   632→                  <XAxis type="number" tick={{ fontSize: 10 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} className="text-muted-foreground" />
+   633→                  <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} width={80} className="text-muted-foreground" />
+   634→                  <Tooltip content={<CustomBarTooltip />} />
+   635→                  <Bar dataKey="amount" name={isAr ? 'الراتب' : 'Salary'} radius={[0, 4, 4, 0]}>
+   636→                    {payrollData.map((entry, index) => (
+   637→                      <Cell key={`cell-${index}`} fill={entry.color} />
+   638→                    ))}
+   639→                  </Bar>
+   640→                </BarChart>
+   641→              </ResponsiveContainer>
+   642→            </div>
+   643→
+   644→            {/* Recent Transactions */}
+   645→            <Separator className="my-3" />
+   646→            <p className="text-xs font-semibold mb-2">{isAr ? 'المعاملات الأخيرة' : 'Recent Transactions'}</p>
+   647→            <div className="space-y-2 max-h-[140px] overflow-y-auto">
+   648→              {recentTransactions.map((tx) => (
+   649→                <div key={tx.id} className="flex items-center justify-between py-1.5">
+   650→                  <div className="flex items-center gap-2 min-w-0">
+   651→                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+   652→                      tx.type === 'salary' ? 'bg-[#038387]/10' :
+   653→                      tx.type === 'bonus' ? 'bg-emerald-500/10' :
+   654→                      tx.type === 'deduction' ? 'bg-rose-500/10' :
+   655→                      'bg-violet-500/10'
+   656→                    }`}>
+   657→                      {tx.type === 'salary' ? <DollarSign className="w-3 h-3 text-[#038387]" /> :
+   658→                       tx.type === 'bonus' ? <TrendingUp className="w-3 h-3 text-emerald-500" /> :
+   659→                       tx.type === 'deduction' ? <ArrowDownRight className="w-3 h-3 text-rose-500" /> :
+   660→                       <ArrowUpRight className="w-3 h-3 text-violet-500" />}
+   661→                    </div>
+   662→                    <div className="min-w-0">
+   663→                      <p className="text-xs font-medium truncate">{tx.description}</p>
+   664→                      <p className="text-[10px] text-muted-foreground">{tx.date}</p>
+   665→                    </div>
+   666→                  </div>
+   667→                  <p className={`text-sm font-semibold shrink-0 ms-2 ${getTransactionTypeColor(tx.type)}`}>
+   668→                    {tx.amount > 0 ? '+' : ''}${tx.amount.toLocaleString()}
+   669→                  </p>
+   670→                </div>
+   671→              ))}
+   672→            </div>
+   673→          </CardContent>
+   674→        </Card>
+   675→
+   676→        {/* Attendance Overview */}
+   677→        <div className="space-y-6">
+   678→          <Card>
+   679→            <CardHeader className="pb-2">
+   680→              <CardTitle className="text-base font-semibold flex items-center gap-2">
+   681→                <Clock className="w-4 h-4 text-[#038387]" />
+   682→                {isAr ? 'نظرة عامة على الحضور' : 'Attendance Overview'}
+   683→              </CardTitle>
+   684→              <CardDescription className="text-xs">{isAr ? 'حضور اليوم' : "Today's attendance"}</CardDescription>
+   685→            </CardHeader>
+   686→            <CardContent>
+   687→              <div className="flex items-center justify-center mb-4">
+   688→                <div className="relative w-[160px] h-[160px]">
+   689→                  <ResponsiveContainer width="100%" height="100%">
+   690→                    <PieChart>
+   691→                      <Pie
+   692→                        data={attendanceData}
+   693→                        cx="50%"
+   694→                        cy="50%"
+   695→                        innerRadius={45}
+   696→                        outerRadius={70}
+   697→                        paddingAngle={3}
+   698→                        dataKey="value"
+   699→                        strokeWidth={0}
+   700→                      >
+   701→                        {attendanceData.map((entry, index) => (
+   702→                          <PieCell key={`cell-${index}`} fill={entry.color} />
+   703→                        ))}
+   704→                      </Pie>
+   705→                      <Tooltip content={<CustomPieTooltip />} />
+   706→                    </PieChart>
+   707→                  </ResponsiveContainer>
+   708→                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+   709→                    <p className="text-2xl font-extrabold">{totalEmployees}</p>
+   710→                    <p className="text-[10px] text-muted-foreground">{isAr ? 'إجمالي' : 'Total'}</p>
+   711→                  </div>
+   712→                </div>
+   713→              </div>
+   714→              <div className="grid grid-cols-2 gap-2">
+   715→                {attendanceData.map((item) => (
+   716→                  <div key={item.name} className="flex items-center gap-2 p-2 rounded-lg bg-muted/30">
+   717→                    <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+   718→                    <div className="min-w-0">
+   719→                      <p className="text-[10px] text-muted-foreground">{item.name}</p>
+   720→                      <p className="text-sm font-semibold">{item.value}%</p>
+   721→                    </div>
+   722→                  </div>
+   723→                ))}
+   724→              </div>
+   725→            </CardContent>
+   726→          </Card>
+   727→
+   728→          {/* Quick Attendance Stats */}
+   729→          <Card>
+   730→            <CardContent className="p-4">
+   731→              <div className="space-y-3">
+   732→                <div className="flex items-center justify-between">
+   733→                  <div className="flex items-center gap-2">
+   734→                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+   735→                      <UserCheck className="w-4 h-4 text-emerald-500" />
+   736→                    </div>
+   737→                    <span className="text-xs font-medium">{isAr ? 'حاضرون' : 'Present'}</span>
+   738→                  </div>
+   739→                  <span className="text-sm font-bold text-emerald-600">{Math.round(totalEmployees * 85 / 100)}</span>
+   740→                </div>
+   741→                <div className="flex items-center justify-between">
+   742→                  <div className="flex items-center gap-2">
+   743→                    <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+   744→                      <Wifi className="w-4 h-4 text-blue-500" />
+   745→                    </div>
+   746→                    <span className="text-xs font-medium">{isAr ? 'عن بعد' : 'Remote'}</span>
+   747→                  </div>
+   748→                  <span className="text-sm font-bold text-blue-600">{Math.round(totalEmployees * 8 / 100)}</span>
+   749→                </div>
+   750→                <div className="flex items-center justify-between">
+   751→                  <div className="flex items-center gap-2">
+   752→                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
+   753→                      <Coffee className="w-4 h-4 text-amber-500" />
+   754→                    </div>
+   755→                    <span className="text-xs font-medium">{isAr ? 'في إجازة' : 'On Leave'}</span>
+   756→                  </div>
+   757→                  <span className="text-sm font-bold text-amber-600">{Math.round(totalEmployees * 5 / 100)}</span>
+   758→                </div>
+   759→                <div className="flex items-center justify-between">
+   760→                  <div className="flex items-center gap-2">
+   761→                    <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center">
+   762→                      <AlertTriangle className="w-4 h-4 text-rose-500" />
+   763→                    </div>
+   764→                    <span className="text-xs font-medium">{isAr ? 'غائبون' : 'Absent'}</span>
+   765→                  </div>
+   766→                  <span className="text-sm font-bold text-rose-600">{Math.round(totalEmployees * 2 / 100)}</span>
+   767→                </div>
+   768→              </div>
+   769→            </CardContent>
+   770→          </Card>
+   771→        </div>
+   772→      </div>
+   773→
+   774→      {/* ═══ Training & Certifications ═══ */}
+   775→      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+   776→        {/* Upcoming Training Sessions */}
+   777→        <Card>
+   778→          <CardHeader className="pb-3">
+   779→            <CardTitle className="text-base font-semibold flex items-center gap-2">
+   780→              <GraduationCap className="w-4 h-4 text-[#038387]" />
+   781→              {isAr ? 'التدريبات القادمة' : 'Upcoming Trainings'}
+   782→            </CardTitle>
+   783→            <CardDescription className="text-xs">{isAr ? 'جلسات التدريب المجدولة' : 'Scheduled training sessions'}</CardDescription>
+   784→          </CardHeader>
+   785→          <CardContent>
+   786→            <div className="space-y-3">
+   787→              {trainingSessions.map((training, idx) => (
+   788→                <motion.div
+   789→                  key={training.id}
+   790→                  initial={{ opacity: 0, y: 10 }}
+   791→                  animate={{ opacity: 1, y: 0 }}
+   792→                  transition={{ delay: idx * 0.08 }}
+   793→                  className="p-3 rounded-lg border hover:bg-muted/30 transition-colors cursor-pointer"
+   794→                >
+   795→                  <div className="flex items-start justify-between mb-2">
+   796→                    <div className="min-w-0 flex-1">
+   797→                      <p className="text-sm font-semibold">{training.title}</p>
+   798→                      <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5">
+   799→                        <Stethoscope className="w-2.5 h-2.5" />
+   800→                        {training.instructor}
+   801→                      </p>
+   802→                    </div>
+   803→                    <Badge variant="secondary" className={`text-[9px] px-1.5 py-0 ms-2 shrink-0 ${getTrainingStatusStyle(training.status)}`}>
+   804→                      {training.status === 'upcoming' ? (isAr ? 'قادم' : 'Upcoming') :
+   805→                       training.status === 'in-progress' ? (isAr ? 'جاري' : 'In Progress') :
+   806→                       (isAr ? 'مكتمل' : 'Completed')}
+   807→                    </Badge>
+   808→                  </div>
+   809→                  <div className="flex items-center justify-between">
+   810→                    <div className="flex items-center gap-3">
+   811→                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+   812→                        <CalendarDays className="w-3 h-3" />
+   813→                        {training.date}
+   814→                      </div>
+   815→                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+   816→                        <Users className="w-3 h-3" />
+   817→                        {training.attendees}/{training.maxAttendees}
+   818→                      </div>
+   819→                    </div>
+   820→                    <div className="w-16">
+   821→                      <Progress value={(training.attendees / training.maxAttendees) * 100} className="h-1.5" />
+   822→                    </div>
+   823→                  </div>
+   824→                </motion.div>
+   825→              ))}
+   826→            </div>
+   827→          </CardContent>
+   828→        </Card>
+   829→
+   830→        {/* Expiring Certifications */}
+   831→        <Card>
+   832→          <CardHeader className="pb-3">
+   833→            <CardTitle className="text-base font-semibold flex items-center gap-2">
+   834→              <Shield className="w-4 h-4 text-amber-500" />
+   835→              {isAr ? 'شهادات تنتهي قريباً' : 'Expiring Certifications'}
+   836→            </CardTitle>
+   837→            <CardDescription className="text-xs">{isAr ? 'تحتاج إلى التجديد' : 'Needs renewal soon'}</CardDescription>
+   838→          </CardHeader>
+   839→          <CardContent>
+   840→            <div className="space-y-3">
+   841→              {expiringCerts.map((cert, idx) => (
+   842→                <motion.div
+   843→                  key={cert.id}
+   844→                  initial={{ opacity: 0, y: 10 }}
+   845→                  animate={{ opacity: 1, y: 0 }}
+   846→                  transition={{ delay: idx * 0.08 }}
+   847→                  className="p-3 rounded-lg border hover:bg-muted/30 transition-colors cursor-pointer"
+   848→                >
+   849→                  <div className="flex items-start justify-between">
+   850→                    <div className="flex items-center gap-3 min-w-0">
+   851→                      <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+   852→                        cert.daysLeft <= 200 ? 'bg-rose-500/10' : cert.daysLeft <= 300 ? 'bg-amber-500/10' : 'bg-emerald-500/10'
+   853→                      }`}>
+   854→                        <Award className={`w-4 h-4 ${
+   855→                          cert.daysLeft <= 200 ? 'text-rose-500' : cert.daysLeft <= 300 ? 'text-amber-500' : 'text-emerald-500'
+   856→                        }`} />
+   857→                      </div>
+   858→                      <div className="min-w-0">
+   859→                        <p className="text-sm font-semibold truncate">{cert.certName}</p>
+   860→                        <p className="text-[10px] text-muted-foreground">{cert.employeeName}</p>
+   861→                      </div>
+   862→                    </div>
+   863→                    <div className="text-end shrink-0 ms-2">
+   864→                      <p className={`text-sm font-bold ${
+   865→                        cert.daysLeft <= 200 ? 'text-rose-500' : cert.daysLeft <= 300 ? 'text-amber-500' : 'text-emerald-500'
+   866→                      }`}>
+   867→                        {cert.daysLeft}d
+   868→                      </p>
+   869→                      <p className="text-[9px] text-muted-foreground">{cert.expiryDate}</p>
+   870→                    </div>
+   871→                  </div>
+   872→                  <div className="mt-2">
+   873→                    <Progress
+   874→                      value={Math.max(0, Math.min(100, 100 - (cert.daysLeft / 365) * 100))}
+   875→                      className="h-1.5"
+   876→                    />
+   877→                    <p className="text-[9px] text-muted-foreground mt-1">
+   878→                      {isAr ? 'ينتهي في' : 'Expires in'} {cert.daysLeft} {isAr ? 'يوم' : 'days'}
+   879→                    </p>
+   880→                  </div>
+   881→                </motion.div>
+   882→              ))}
+   883→            </div>
+   884→          </CardContent>
+   885→        </Card>
+   886→      </div>
+   887→
+   888→      {/* ═══ Employee Directory ═══ */}
+   889→      <Card>
+   890→        <CardHeader className="pb-3">
+   891→          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+   892→            <div>
+   893→              <CardTitle className="text-base font-semibold">{isAr ? 'دليل الموظفين' : 'Employee Directory'}</CardTitle>
+   894→              <CardDescription className="text-xs mt-1">
+   895→                {isAr ? `${filteredEmployees.length} من ${totalEmployees} موظف` : `${filteredEmployees.length} of ${totalEmployees} employees`}
+   896→              </CardDescription>
+   897→            </div>
+   898→            <Badge variant="secondary" className="text-xs">{filteredEmployees.length} {isAr ? 'موظف' : 'employees'}</Badge>
+   899→          </div>
+   900→        </CardHeader>
+   901→        <CardContent>
+   902→          {/* Search & Filters */}
+   903→          <div className="space-y-3 mb-4">
+   904→            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+   905→              <div className="relative flex-1 max-w-sm">
+   906→                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+   907→                <Input
+   908→                  placeholder={isAr ? 'بحث عن موظف...' : 'Search employees...'}
+   909→                  value={searchQuery}
+   910→                  onChange={(e) => setSearchQuery(e.target.value)}
+   911→                  className="ps-9 h-9 text-sm"
+   912→                />
+   913→              </div>
+   914→              <div className="flex items-center gap-1.5">
+   915→                {['all', 'active', 'on-leave'].map((status) => (
+   916→                  <Button
+   917→                    key={status}
+   918→                    variant={statusFilter === status ? 'default' : 'outline'}
+   919→                    size="sm"
+   920→                    className={`h-8 text-xs ${statusFilter === status ? 'bg-[#038387] text-white hover:bg-[#038387]/90' : ''}`}
+   921→                    onClick={() => setStatusFilter(status)}
+   922→                  >
+   923→                    {isAr ? (status === 'all' ? 'الكل' : status === 'active' ? 'نشط' : 'إجازة') : status === 'on-leave' ? 'On Leave' : status.charAt(0).toUpperCase() + status.slice(1)}
+   924→                  </Button>
+   925→                ))}
+   926→              </div>
+   927→            </div>
+   928→
+   929→            {/* Department filter tabs with animated underline */}
+   930→            <div className="relative">
+   931→              <div className="flex items-center gap-1 overflow-x-auto pb-0">
+   932→                {departments.map((dept) => (
+   933→                  <button
+   934→                    key={dept}
+   935→                    onClick={() => setDeptFilter(dept)}
+   936→                    className={`px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors rounded-md ${
+   937→                      deptFilter === dept
+   938→                        ? 'text-[#038387] bg-[#038387]/10'
+   939→                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
+   940→                    }`}
+   941→                  >
+   942→                    {dept === 'all' ? (isAr ? 'جميع الأقسام' : 'All Departments') : dept}
+   943→                  </button>
+   944→                ))}
+   945→              </div>
+   946→              <div className="h-[2px] bg-muted rounded-full mt-1" />
+   947→            </div>
+   948→          </div>
+   949→
+   950→          {/* Employee Table */}
+   951→          <div className="overflow-x-auto">
+   952→            <table className="w-full">
+   953→              <thead>
+   954→                <tr className="border-b">
+   955→                  <th className="text-start text-xs font-medium text-muted-foreground pb-3 w-8"></th>
+   956→                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الموظف' : 'Employee'}</th>
+   957→                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الدور' : 'Role'}</th>
+   958→                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'القسم' : 'Department'}</th>
+   959→                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الأداء' : 'Rating'}</th>
+   960→                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الحالة' : 'Status'}</th>
+   961→                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'تاريخ الانضمام' : 'Join Date'}</th>
+   962→                  <th className="text-end text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الراتب' : 'Salary'}</th>
+   963→                </tr>
+   964→              </thead>
+   965→              <tbody className="divide-y">
+   966→                {filteredEmployees.map((emp) => {
+   967→                  const statusInfo = getStatusBadge(emp.status, isAr)
+   968→                  const isExpanded = expandedRow === emp.id
+   969→                  return (
+   970→                    <motion.tr
+   971→                      key={emp.id}
+   972→                      initial={{ opacity: 0 }}
+   973→                      animate={{ opacity: 1 }}
+   974→                      className="hover:bg-muted/30 transition-colors cursor-pointer"
+   975→                    >
+   976→                      {/* Expand Button */}
+   977→                      <td className="py-3 pe-1">
+   978→                        <button
+   979→                          onClick={() => setExpandedRow(isExpanded ? null : emp.id)}
+   980→                          className="w-6 h-6 rounded-md flex items-center justify-center hover:bg-muted transition-colors"
+   981→                        >
+   982→                          {isExpanded ? (
+   983→                            <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" />
+   984→                          ) : (
+   985→                            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+   986→                          )}
+   987→                        </button>
+   988→                      </td>
+   989→                      <td className="py-3">
+   990→                        <div className="flex items-center gap-3">
+   991→                          <div className="relative">
+   992→                            <div className="w-8 h-8 rounded-full bg-[#038387]/10 flex items-center justify-center shrink-0">
+   993→                              <span className="text-xs font-bold text-[#038387]">{emp.name.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+   994→                            </div>
+   995→                            {emp.isAnniversary && (
+   996→                              <div className="absolute -bottom-0.5 -end-0.5 w-3.5 h-3.5 rounded-full bg-amber-400 flex items-center justify-center border-2 border-background">
+   997→                                <Award className="w-2 h-2 text-white" />
+   998→                              </div>
+   999→                            )}
+  1000→                          </div>
+  1001→                          <div className="min-w-0">
+  1002→                            <div className="flex items-center gap-1.5">
+  1003→                              <p className="text-sm font-medium truncate">{emp.name}</p>
+  1004→                              {emp.isAnniversary && (
+  1005→                                <Badge variant="secondary" className="text-[8px] px-1 py-0 bg-amber-500/10 text-amber-600 shrink-0">
+  1006→                                  {emp.workYears}Y
+  1007→                                </Badge>
+  1008→                              )}
+  1009→                            </div>
+  1010→                            <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+  1011→                              <Mail className="w-2.5 h-2.5" />
+  1012→                              {emp.email}
+  1013→                            </p>
+  1014→                          </div>
+  1015→                        </div>
+  1016→                      </td>
+  1017→                      <td className="py-3 text-sm">{emp.role}</td>
+  1018→                      <td className="py-3 text-sm text-muted-foreground">{emp.department}</td>
+  1019→                      <td className="py-3">
+  1020→                        <StarRating rating={emp.performance} />
+  1021→                      </td>
+  1022→                      <td className="py-3">
+  1023→                        <Badge variant="secondary" className={`text-[10px] px-2 py-0.5 ${statusInfo.color}`}>
+  1024→                          {statusInfo.label}
+  1025→                        </Badge>
+  1026→                      </td>
+  1027→                      <td className="py-3 text-sm text-muted-foreground">{emp.joinDate}</td>
+  1028→                      <td className="py-3 text-sm font-medium text-end">${emp.salary.toLocaleString()}</td>
+  1029→                    </motion.tr>
+  1030→                  )
+  1031→                })}
+  1032→              </tbody>
+  1033→            </table>
+  1034→          </div>
+  1035→
+  1036→          {/* Expanded Employee Details */}
+  1037→          <AnimatePresence>
+  1038→            {expandedRow && (
+  1039→              <motion.div
+  1040→                key={`detail-${expandedRow}`}
+  1041→                initial={{ opacity: 0, height: 0 }}
+  1042→                animate={{ opacity: 1, height: 'auto' }}
+  1043→                exit={{ opacity: 0, height: 0 }}
+  1044→                transition={{ duration: 0.2 }}
+  1045→                className="overflow-hidden"
+  1046→              >
+  1047→                {(() => {
+  1048→                  const emp = enhancedEmployees.find(e => e.id === expandedRow)
+  1049→                  if (!emp) return null
+  1050→                  return (
+  1051→                    <div className="border rounded-lg p-4 mt-2 bg-muted/20">
+  1052→                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+  1053→                        {/* Contact Info */}
+  1054→                        <div>
+  1055→                          <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
+  1056→                            <Phone className="w-3 h-3" />
+  1057→                            {isAr ? 'معلومات الاتصال' : 'Contact Info'}
+  1058→                          </p>
+  1059→                          <div className="space-y-1.5">
+  1060→                            <div className="flex items-center gap-2 text-xs">
+  1061→                              <Mail className="w-3 h-3 text-muted-foreground shrink-0" />
+  1062→                              <span>{emp.email}</span>
+  1063→                            </div>
+  1064→                            <div className="flex items-center gap-2 text-xs">
+  1065→                              <Phone className="w-3 h-3 text-muted-foreground shrink-0" />
+  1066→                              <span>{emp.phone}</span>
+  1067→                            </div>
+  1068→                            <div className="flex items-center gap-2 text-xs">
+  1069→                              <MapPin className="w-3 h-3 text-muted-foreground shrink-0" />
+  1070→                              <span className="text-muted-foreground">{emp.department} Department</span>
+  1071→                            </div>
+  1072→                          </div>
+  1073→                        </div>
+  1074→                        {/* Skills */}
+  1075→                        <div>
+  1076→                          <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
+  1077→                            <BookOpen className="w-3 h-3" />
+  1078→                            {isAr ? 'المهارات' : 'Skills'}
+  1079→                          </p>
+  1080→                          <div className="flex flex-wrap gap-1.5">
+  1081→                            {emp.skills.map((skill) => (
+  1082→                              <Badge key={skill} variant="secondary" className="text-[10px] px-2 py-0.5 bg-[#038387]/10 text-[#038387]">
+  1083→                                {skill}
+  1084→                              </Badge>
+  1085→                            ))}
+  1086→                          </div>
+  1087→                        </div>
+  1088→                        {/* Certifications */}
+  1089→                        <div>
+  1090→                          <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
+  1091→                            <Award className="w-3 h-3" />
+  1092→                            {isAr ? 'الشهادات' : 'Certifications'}
+  1093→                          </p>
+  1094→                          <div className="space-y-1.5">
+  1095→                            {emp.certifications.map((cert) => (
+  1096→                              <div key={cert.name} className="flex items-center justify-between text-xs">
+  1097→                                <div className="flex items-center gap-1.5">
+  1098→                                  <Shield className="w-3 h-3 text-[#038387] shrink-0" />
+  1099→                                  <span className="font-medium">{cert.name}</span>
+  1100→                                </div>
+  1101→                                <span className="text-muted-foreground text-[10px]">{isAr ? 'تنتهي' : 'Exp'}: {cert.expiry}</span>
+  1102→                              </div>
+  1103→                            ))}
+  1104→                          </div>
+  1105→                        </div>
+  1106→                      </div>
+  1107→                    </div>
+  1108→                  )
+  1109→                })()}
+  1110→              </motion.div>
+  1111→            )}
+  1112→          </AnimatePresence>
+  1113→        </CardContent>
+  1114→      </Card>
+  1115→    </div>
+  1116→  )
+  1117→}
+  1118→

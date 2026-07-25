@@ -271,6 +271,29 @@ export function AccountingPage() {
     }))
   }, [])
 
+  const revenueVsExpenses = [
+    { month: 'Jan', revenue: 285000, expenses: 198000 },
+    { month: 'Feb', revenue: 312000, expenses: 205000 },
+    { month: 'Mar', revenue: 298000, expenses: 215000 },
+    { month: 'Apr', revenue: 340000, expenses: 208000 },
+    { month: 'May', revenue: 358000, expenses: 222000 },
+    { month: 'Jun', revenue: 375000, expenses: 230000 },
+    { month: 'Jul', revenue: 362000, expenses: 218000 },
+    { month: 'Aug', revenue: 390000, expenses: 235000 },
+    { month: 'Sep', revenue: 410000, expenses: 240000 },
+    { month: 'Oct', revenue: 385000, expenses: 225000 },
+    { month: 'Nov', revenue: 420000, expenses: 248000 },
+    { month: 'Dec', revenue: 445000, expenses: 260000 },
+  ]
+
+  const expenseBreakdown = [
+    { category: 'Staff Salaries', categoryAr: 'رواتب الموظفين', amount: 145000, percentage: 62, color: 'oklch(0.495 0.09 195)' },
+    { category: 'Medical Supplies', categoryAr: 'المستلزمات الطبية', amount: 42000, percentage: 28, color: 'oklch(0.65 0.15 140)' },
+    { category: 'Equipment', categoryAr: 'المعدات', amount: 25000, percentage: 17, color: 'oklch(0.6 0.2 40)' },
+    { category: 'Utilities', categoryAr: 'الخدمات', amount: 12000, percentage: 8, color: 'oklch(0.65 0.15 310)' },
+    { category: 'Insurance', categoryAr: 'التأمين', amount: 8500, percentage: 6, color: 'oklch(0.55 0.15 260)' },
+  ]
+
   return (
     <div className="space-y-6">
       {/* ── Page Header ── */}
@@ -994,6 +1017,69 @@ export function AccountingPage() {
           </motion.div>
         </TabsContent>
       </Tabs>
+
+      {/* Revenue Analytics */}
+      <div className="mt-6 space-y-4">
+        <h3 className="text-base font-semibold flex items-center gap-2">
+          <TrendingUp className="w-4 h-4 text-[#038387]" />
+          {isAr ? 'تحليل الإيرادات' : 'Revenue Analytics'}
+        </h3>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Revenue vs Expenses Trend */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-semibold">{isAr ? 'الإيرادات مقابل المصروفات' : 'Revenue vs Expenses'}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={220}>
+                <AreaChart data={revenueVsExpenses}>
+                  <defs>
+                    <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="oklch(0.495 0.09 195)" stopOpacity={0.3} />
+                      <stop offset="100%" stopColor="oklch(0.495 0.09 195)" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="oklch(0.577 0.245 27.325)" stopOpacity={0.3} />
+                      <stop offset="100%" stopColor="oklch(0.577 0.245 27.325)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="oklch(0.91 0.005 180)" />
+                  <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
+                  <Area type="monotone" dataKey="revenue" stroke="oklch(0.495 0.09 195)" fill="url(#revenueGrad)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="expenses" stroke="oklch(0.577 0.245 27.325)" fill="url(#expenseGrad)" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          {/* Expense Breakdown */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-semibold">{isAr ? 'توزيع المصروفات' : 'Expense Breakdown'}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {expenseBreakdown.map(item => (
+                  <div key={item.category} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="flex items-center gap-2">
+                        <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                        {isAr ? item.categoryAr : item.category}
+                      </span>
+                      <span className="font-semibold tabular-nums">${item.amount.toLocaleString()}</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div className="h-full rounded-full transition-all duration-700" style={{ width: `${item.percentage}%`, backgroundColor: item.color }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   )
 }

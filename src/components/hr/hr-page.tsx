@@ -320,6 +320,17 @@ export function HRPage() {
 
   const selectedPosition = recruitmentPositions.find(p => p.id === selectedRecPosition)
 
+  const scheduleData = [
+    { name: 'Dr. Sarah Johnson', role: isAr ? 'طبيب أطفال' : 'Pediatrician', shifts: ['morning', 'morning', 'afternoon', 'morning', 'morning', null, null] },
+    { name: 'Dr. Ahmed Al-Rashid', role: isAr ? 'جراح قلب' : 'Cardiologist', shifts: ['morning', 'afternoon', 'morning', 'afternoon', null, null, 'morning'] },
+    { name: 'Nurse Emily Chen', role: isAr ? 'ممرضة' : 'RN', shifts: ['night', 'night', null, null, 'morning', 'morning', 'afternoon'] },
+    { name: 'Dr. Maria Garcia', role: isAr ? 'طبيبة جلدية' : 'Dermatologist', shifts: ['afternoon', 'morning', 'morning', 'afternoon', 'morning', null, null] },
+    { name: 'Dr. James Wilson', role: isAr ? 'طبيب طوارئ' : 'ER Physician', shifts: ['night', null, 'night', 'night', null, 'morning', 'afternoon'] },
+    { name: 'Nurse Fatima Hassan', role: isAr ? 'ممرضة مخبر' : 'Lab Nurse', shifts: ['morning', 'morning', 'afternoon', 'morning', 'morning', 'afternoon', null] },
+    { name: 'Dr. Li Wei', role: isAr ? 'طبيب أعصاب' : 'Neurologist', shifts: ['morning', null, 'afternoon', 'morning', 'afternoon', null, 'morning'] },
+    { name: 'Nurse Omar Al-Farsi', role: isAr ? 'ممرضة عناية مركزة' : 'ICU Nurse', shifts: ['night', 'night', 'night', null, null, 'morning', 'morning'] },
+  ]
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -1110,6 +1121,93 @@ export function HRPage() {
               </motion.div>
             )}
           </AnimatePresence>
+        </CardContent>
+      </Card>
+
+      {/* Weekly Staff Schedule */}
+      <Card className="mt-6">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <CalendarDays className="w-4 h-4 text-[#038387]" />
+                {isAr ? 'جدول الموظفين الأسبوعي' : 'Weekly Staff Schedule'}
+              </CardTitle>
+              <CardDescription className="text-xs mt-0.5">
+                {isAr ? 'عرض وتعديل المناوبات الأسبوعية' : 'View and manage weekly shift assignments'}
+              </CardDescription>
+            </div>
+            <Button size="sm" className="h-8 text-xs gap-1.5 bg-[#038387] hover:bg-[#038387]/90">
+              <Plus className="w-3.5 h-3.5" />
+              {isAr ? 'إضافة مناوبة' : 'Add Shift'}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <div className="min-w-[700px]">
+              {/* Schedule Header */}
+              <div className="grid grid-cols-8 border-b bg-muted/30">
+                <div className="p-2.5 text-xs font-semibold text-muted-foreground border-r">
+                  {isAr ? 'الموظف' : 'Staff'}
+                </div>
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+                  <div key={day} className="p-2.5 text-xs font-semibold text-muted-foreground text-center">
+                    {day}
+                  </div>
+                ))}
+              </div>
+              {/* Schedule Rows */}
+              {scheduleData.map((staff, idx) => (
+                <motion.div
+                  key={staff.name}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: idx * 0.05 }}
+                  className="grid grid-cols-8 border-b last:border-0 hover:bg-muted/20 transition-colors"
+                >
+                  <div className="p-2.5 flex items-center gap-2 border-r">
+                    <div className="w-7 h-7 rounded-full bg-[#038387]/10 flex items-center justify-center shrink-0">
+                      <span className="text-[10px] font-bold text-[#038387]">{staff.name.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium truncate">{staff.name}</p>
+                      <p className="text-[10px] text-muted-foreground">{staff.role}</p>
+                    </div>
+                  </div>
+                  {staff.shifts.map((shift, dayIdx) => (
+                    <div key={dayIdx} className="p-2 text-center">
+                      {shift ? (
+                        <Badge 
+                          className={`text-[9px] px-1.5 py-0 h-5 border-0 ${
+                            shift === 'morning' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400' :
+                            shift === 'afternoon' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
+                            shift === 'night' ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400' :
+                            'bg-gray-100 text-gray-500 dark:bg-gray-800/30 dark:text-gray-400'
+                          }`}
+                        >
+                          {shift === 'morning' ? (isAr ? 'صباحي' : 'AM') :
+                           shift === 'afternoon' ? (isAr ? 'مسائي' : 'PM') :
+                           shift === 'night' ? (isAr ? 'ليلي' : 'Night') :
+                           (isAr ? 'إجازة' : 'Off')}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground/30 text-xs">—</span>
+                      )}
+                    </div>
+                  ))}
+                </motion.div>
+              ))}
+            </div>
+          </div>
+          {/* Legend */}
+          <div className="flex items-center gap-4 px-4 py-3 border-t bg-muted/20 text-xs text-muted-foreground">
+            <span className="font-medium">{isAr ? 'دليل المناوبات:' : 'Shift Legend:'}</span>
+            <span className="flex items-center gap-1"><Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-[9px] border-0 h-4 px-1.5">AM</Badge> {isAr ? 'صباحي' : 'Morning'}</span>
+            <span className="flex items-center gap-1"><Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 text-[9px] border-0 h-4 px-1.5">PM</Badge> {isAr ? 'مسائي' : 'Afternoon'}</span>
+            <span className="flex items-center gap-1"><Badge className="bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400 text-[9px] border-0 h-4 px-1.5">Night</Badge> {isAr ? 'ليلي' : 'Night'}</span>
+            <span className="flex items-center gap-1"><Badge className="bg-gray-100 text-gray-500 dark:bg-gray-800/30 dark:text-gray-400 text-[9px] border-0 h-4 px-1.5">Off</Badge> {isAr ? 'إجازة' : 'Day Off'}</span>
+          </div>
         </CardContent>
       </Card>
     </div>

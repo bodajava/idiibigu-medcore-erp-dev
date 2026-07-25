@@ -14,6 +14,7 @@ import {
   ArrowUpRight, ClipboardCheck, PackageSearch, HandHelping
 } from 'lucide-react'
 import { mockMedicines } from '@/lib/mock-data'
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
 
 function getStockLevel(stock: number, minStock: number): { percent: number; color: string; barColor: string; label: string; labelAr: string } {
   const percent = Math.min((stock / (minStock * 3)) * 100, 100)
@@ -167,6 +168,22 @@ export function PharmacyPage() {
       changeType: 'up' as const,
     },
   ]
+
+  const stockAlerts = [
+    { name: 'Amoxicillin 500mg', category: 'Antibiotic', categoryAr: 'مضاد حيوي', currentStock: 15, minStock: 50, expiry: '2026-08-15' },
+    { name: 'Ibuprofen 400mg', category: 'Analgesic', categoryAr: 'مسكن', currentStock: 8, minStock: 30, expiry: '2026-09-20' },
+    { name: 'Metformin 850mg', category: 'Antidiabetic', categoryAr: 'مضاد سكري', currentStock: 22, minStock: 40, expiry: '2026-07-30' },
+    { name: 'Omeprazole 20mg', category: 'Antacid', categoryAr: 'مضاد حموضة', currentStock: 5, minStock: 25, expiry: '2026-10-05' },
+    { name: 'Lisinopril 10mg', category: 'Antihypertensive', categoryAr: 'خافض ضغط', currentStock: 18, minStock: 35, expiry: '2026-08-28' },
+    { name: 'Atorvastatin 20mg', category: 'Statins', categoryAr: 'ستاتين', currentStock: 3, minStock: 20, expiry: '2026-11-12' },
+  ]
+  const lowStockItems = stockAlerts.filter(i => i.currentStock <= i.minStock)
+  const expiringSoonItems = stockAlerts.filter(i => {
+    const exp = new Date(i.expiry)
+    const now = new Date()
+    const diffDays = (exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
+    return diffDays < 60
+  })
 
   return (
     <div className="space-y-6">
@@ -675,6 +692,89 @@ export function PharmacyPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Stock Alerts & Inventory Management */}
+      <Card className="mt-6">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Package className="w-4 h-4 text-[#038387]" />
+                {isAr ? 'تنبيهات المخزون' : 'Stock Alerts'}
+              </CardTitle>
+              <CardDescription className="text-xs mt-0.5">
+                {isAr ? 'أدوية تحتاج إعادة طلب أو تقريب انتهاء الصلاحية' : 'Medicines needing reorder or near expiry'}
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border-0 text-xs">
+                {lowStockItems.length} {isAr ? 'منخفض المخزون' : 'Low Stock'}
+              </Badge>
+              <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-0 text-xs">
+                {expiringSoonItems.length} {isAr ? 'تقرب انتهاء الصلاحية' : 'Expiring Soon'}
+              </Badge>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="text-xs font-semibold">{isAr ? 'الدواء' : 'Medicine'}</TableHead>
+                <TableHead className="text-xs font-semibold">{isAr ? 'الفئة' : 'Category'}</TableHead>
+                <TableHead className="text-xs font-semibold">{isAr ? 'المخزون الحالي' : 'Current Stock'}</TableHead>
+                <TableHead className="text-xs font-semibold">{isAr ? 'الحد الأدنى' : 'Min Stock'}</TableHead>
+                <TableHead className="text-xs font-semibold">{isAr ? 'الصلاحية' : 'Expiry'}</TableHead>
+                <TableHead className="text-xs font-semibold">{isAr ? 'الحالة' : 'Status'}</TableHead>
+                <TableHead className="text-xs font-semibold text-end">{isAr ? 'إجراء' : 'Action'}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {stockAlerts.map((item, idx) => (
+                <motion.tr
+                  key={item.name}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: idx * 0.03 }}
+                  className="border-b transition-colors hover:bg-muted/50"
+                >
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <Pill className="w-4 h-4 text-[#038387]" />
+                      <span className="text-sm font-medium">{item.name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell><span className="text-xs text-muted-foreground">{isAr ? item.categoryAr : item.category}</span></TableCell>
+                  <TableCell>
+                    <span className={`text-sm font-semibold tabular-nums ${item.currentStock <= item.minStock ? 'text-rose-600' : 'text-amber-600'}`}>
+                      {item.currentStock}
+                    </span>
+                  </TableCell>
+                  <TableCell><span className="text-xs text-muted-foreground tabular-nums">{item.minStock}</span></TableCell>
+                  <TableCell><span className="text-xs">{item.expiry}</span></TableCell>
+                  <TableCell>
+                    {item.currentStock <= item.minStock ? (
+                      <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border-0 text-[10px]">
+                        {isAr ? 'منخفض' : 'Low'}
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-0 text-[10px]">
+                        {isAr ? 'تنبيه' : 'Alert'}
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-end">
+                    <Button variant="ghost" size="sm" className="h-7 text-[10px] gap-1 text-[#038387] hover:text-[#038387] hover:bg-[#038387]/10">
+                      <Package className="w-3 h-3" />
+                      {isAr ? 'أعد الطلب' : 'Reorder'}
+                    </Button>
+                  </TableCell>
+                </motion.tr>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   )
 }
