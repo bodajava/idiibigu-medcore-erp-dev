@@ -54,7 +54,7 @@ export function AppointmentsPage() {
     })
   }, [searchQuery, statusTab, dateFilter, doctorFilter, appointments])
 
-  const uniqueDates = Array.from(new Set(appointments.map((a: Record<string, unknown>) => a.date as string))).sort().reverse()
+  const uniqueDates: string[] = Array.from(new Set(appointments.map((a: Record<string, unknown>) => a.date as string))).sort().reverse()
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: appointments.length }
