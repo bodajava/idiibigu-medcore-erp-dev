@@ -44,7 +44,7 @@ function ToggleRow({ label, description, checked, onCheckedChange, icon: Icon }:
   description: string
   checked: boolean
   onCheckedChange: (v: boolean) => void
-  icon?: typeof Settings
+  icon?: React.ComponentType<{ className?: string }>
 }) {
   return (
     <div className="flex items-center justify-between py-3.5 group hover:bg-muted/20 -mx-2 px-2 rounded-lg transition-colors">
@@ -92,7 +92,7 @@ function SectionCard({ title, description, icon: Icon, children }: {
 
 function SelectRow({ label, icon: Icon, value, onValueChange, options }: {
   label: string
-  icon?: typeof Settings
+  icon?: React.ComponentType<{ className?: string }>
   value: string
   onValueChange: (v: string) => void
   options: { value: string; label: string }[]

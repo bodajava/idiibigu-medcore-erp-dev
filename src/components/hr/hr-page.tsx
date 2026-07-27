@@ -280,7 +280,7 @@ export function HRPage() {
   const employees = enhancedEmployees
   const totalEmployees = employees.length
   const activeEmployees = employees.filter(e => e.status === 'active').length
-  const onLeaveEmployees = employees.filter(e => e.status === 'on-leave').length
+  const onLeaveCount = employees.filter(e => e.status === 'on-leave').length
   const departments = ['all', ...new Set(employees.map(e => e.department))]
 
   const totalMonthlyPayroll = payrollData.reduce((sum, d) => sum + d.amount, 0)
@@ -314,7 +314,7 @@ export function HRPage() {
   const kpiCards = [
     { label: isAr ? 'إجمالي الموظفين' : 'Total Employees', value: totalEmployees, icon: Users, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+2', up: true },
     { label: isAr ? 'موظفون نشطون' : 'Active', value: activeEmployees, icon: UserCheck, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: `${Math.round((activeEmployees / totalEmployees) * 100)}%`, up: true },
-    { label: isAr ? 'في إجازة' : 'On Leave', value: onLeaveEmployees, icon: UserX, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '-1', up: false },
+    { label: isAr ? 'في إجازة' : 'On Leave', value: onLeaveCount, icon: UserX, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '-1', up: false },
     { label: isAr ? 'الأقسام' : 'Departments', value: departments.length - 1, icon: Building2, color: 'text-violet-600', bg: 'bg-violet-500/10', change: '', up: true },
   ]
 

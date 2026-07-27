@@ -1,0 +1,1067 @@
+     1→'use client'
+     2→
+     3→import { useState, useCallback, useMemo } from 'react'
+     4→import { motion, AnimatePresence } from 'framer-motion'
+     5→import { useAppStore } from '@/store/app-store'
+     6→import {
+     7→  Dialog,
+     8→  DialogContent,
+     9→  DialogHeader,
+    10→  DialogTitle,
+    11→  DialogDescription,
+    12→} from '@/components/ui/dialog'
+    13→import { Button } from '@/components/ui/button'
+    14→import { Input } from '@/components/ui/input'
+    15→import { Label } from '@/components/ui/label'
+    16→import { Badge } from '@/components/ui/badge'
+    17→import { Checkbox } from '@/components/ui/checkbox'
+    18→import {
+    19→  Select,
+    20→  SelectContent,
+    21→  SelectItem,
+    22→  SelectTrigger,
+    23→  SelectValue,
+    24→} from '@/components/ui/select'
+    25→import { Separator } from '@/components/ui/separator'
+    26→import {
+    27→  UserPlus,
+    28→  ChevronLeft,
+    29→  ChevronRight,
+    30→  Check,
+    31→  Loader2,
+    32→  Pencil,
+    33→  Heart,
+    34→  PhoneCall,
+    35→  ClipboardCheck,
+    36→  X,
+    37→  Plus,
+    38→} from 'lucide-react'
+    39→import { toast } from 'sonner'
+    40→
+    41→// ---------- Types ----------
+    42→
+    43→interface PatientFormData {
+    44→  // Step 1: Personal
+    45→  name: string
+    46→  nationalId: string
+    47→  dob: string
+    48→  gender: string
+    49→  phone: string
+    50→  email: string
+    51→  // Step 2: Medical
+    52→  bloodType: string
+    53→  allergies: string[]
+    54→  conditions: string[]
+    55→  insuranceProvider: string
+    56→  insuranceNumber: string
+    57→  hasInsurance: string
+    58→  // Step 3: Emergency
+    59→  emergencyName: string
+    60→  emergencyRelationship: string
+    61→  emergencyPhone: string
+    62→}
+    63→
+    64→interface FormErrors {
+    65→  [key: string]: string
+    66→}
+    67→
+    68→const TOTAL_STEPS = 4
+    69→
+    70→const initialFormData: PatientFormData = {
+    71→  name: '',
+    72→  nationalId: '',
+    73→  dob: '',
+    74→  gender: '',
+    75→  phone: '',
+    76→  email: '',
+    77→  bloodType: '',
+    78→  allergies: [],
+    79→  conditions: [],
+    80→  insuranceProvider: '',
+    81→  insuranceNumber: '',
+    82→  hasInsurance: 'no',
+    83→  emergencyName: '',
+    84→  emergencyRelationship: '',
+    85→  emergencyPhone: '',
+    86→}
+    87→
+    88→// ---------- Component ----------
+    89→
+    90→export function PatientRegistrationDialog({
+    91→  open,
+    92→  onOpenChange,
+    93→}: {
+    94→  open: boolean
+    95→  onOpenChange: (open: boolean) => void
+    96→}) {
+    97→  const { language } = useAppStore()
+    98→  const isAr = language === 'ar'
+    99→  const dir = isAr ? 'rtl' : 'ltr'
+   100→
+   101→  const [currentStep, setCurrentStep] = useState(1)
+   102→  const [errors, setErrors] = useState<FormErrors>({})
+   103→  const [isSubmitting, setIsSubmitting] = useState(false)
+   104→  const [termsAccepted, setTermsAccepted] = useState(false)
+   105→  const [allergyInput, setAllergyInput] = useState('')
+   106→  const [conditionInput, setConditionInput] = useState('')
+   107→  const [direction, setDirection] = useState(0)
+   108→
+   109→  const [formData, setFormData] = useState<PatientFormData>(initialFormData)
+   110→
+   111→  // Reset on close
+   112→  const handleClose = useCallback(() => {
+   113→    onOpenChange(false)
+   114→    setTimeout(() => {
+   115→      setCurrentStep(1)
+   116→      setErrors({})
+   117→      setTermsAccepted(false)
+   118→      setAllergyInput('')
+   119→      setConditionInput('')
+   120→      setDirection(0)
+   121→      setFormData(initialFormData)
+   122→    }, 300)
+   123→  }, [onOpenChange])
+   124→
+   125→  // ---------- Helpers ----------
+   126→
+   127→  const updateField = useCallback((field: keyof PatientFormData, value: string) => {
+   128→    setFormData((prev) => ({ ...prev, [field]: value }))
+   129→    setErrors((prev) => {
+   130→      const next = { ...prev }
+   131→      delete next[field]
+   132→      return next
+   133→    })
+   134→  }, [])
+   135→
+   136→  const addItem = useCallback(
+   137→    (field: 'allergies' | 'conditions', input: string, setInput: (v: string) => void) => {
+   138→      const trimmed = input.trim()
+   139→      if (trimmed && !formData[field].includes(trimmed)) {
+   140→        setFormData((prev) => ({
+   141→          ...prev,
+   142→          [field]: [...prev[field], trimmed],
+   143→        }))
+   144→        setInput('')
+   145→      }
+   146→    },
+   147→    [formData.allergies, formData.conditions],
+   148→  )
+   149→
+   150→  const removeItem = useCallback((field: 'allergies' | 'conditions', index: number) => {
+   151→    setFormData((prev) => ({
+   152→      ...prev,
+   153→      [field]: prev[field].filter((_, i) => i !== index),
+   154→    }))
+   155→  }, [])
+   156→
+   157→  // ---------- Validation ----------
+   158→
+   159→  const validateStep = useCallback(
+   160→    (step: number): boolean => {
+   161→      const newErrors: FormErrors = {}
+   162→
+   163→      if (step === 1) {
+   164→        if (!formData.name.trim()) newErrors.name = isAr ? 'الاسم مطلوب' : 'Name is required'
+   165→        if (!formData.nationalId.trim()) newErrors.nationalId = isAr ? 'رقم الهوية مطلوب' : 'National ID is required'
+   166→        if (!formData.dob) newErrors.dob = isAr ? 'تاريخ الميلاد مطلوب' : 'Date of birth is required'
+   167→        if (!formData.gender) newErrors.gender = isAr ? 'الجنس مطلوب' : 'Gender is required'
+   168→        if (!formData.phone.trim()) newErrors.phone = isAr ? 'رقم الهاتف مطلوب' : 'Phone is required'
+   169→        if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+   170→          newErrors.email = isAr ? 'بريد إلكتروني غير صالح' : 'Invalid email address'
+   171→        }
+   172→      }
+   173→
+   174→      if (step === 2) {
+   175→        if (formData.hasInsurance === 'yes' && !formData.insuranceProvider.trim()) {
+   176→          newErrors.insuranceProvider = isAr ? 'شركة التأمين مطلوبة' : 'Insurance provider is required'
+   177→        }
+   178→        if (formData.hasInsurance === 'yes' && !formData.insuranceNumber.trim()) {
+   179→          newErrors.insuranceNumber = isAr ? 'رقم التأمين مطلوب' : 'Insurance number is required'
+   180→        }
+   181→      }
+   182→
+   183→      if (step === 3) {
+   184→        if (!formData.emergencyName.trim()) newErrors.emergencyName = isAr ? 'اسم جهة الاتصال مطلوب' : 'Contact name is required'
+   185→        if (!formData.emergencyRelationship.trim()) newErrors.emergencyRelationship = isAr ? 'صلة القرابة مطلوبة' : 'Relationship is required'
+   186→        if (!formData.emergencyPhone.trim()) newErrors.emergencyPhone = isAr ? 'رقم الهاتف مطلوب' : 'Phone is required'
+   187→      }
+   188→
+   189→      setErrors(newErrors)
+   190→      return Object.keys(newErrors).length === 0
+   191→    },
+   192→    [formData, isAr],
+   193→  )
+   194→
+   195→  // ---------- Step Completion Status ----------
+   196→
+   197→  const stepComplete = useMemo(() => {
+   198→    return {
+   199→      1: !!(
+   200→        formData.name.trim() &&
+   201→        formData.nationalId.trim() &&
+   202→        formData.dob &&
+   203→        formData.gender &&
+   204→        formData.phone.trim()
+   205→      ),
+   206→      2: !(
+   207→        formData.hasInsurance === 'yes' &&
+   208→        (!formData.insuranceProvider.trim() || !formData.insuranceNumber.trim())
+   209→      ),
+   210→      3: !!(
+   211→        formData.emergencyName.trim() &&
+   212→        formData.emergencyRelationship.trim() &&
+   213→        formData.emergencyPhone.trim()
+   214→      ),
+   215→      4: false,
+   216→    }
+   217→  }, [formData])
+   218→
+   219→  // ---------- Navigation ----------
+   220→
+   221→  const goNext = useCallback(() => {
+   222→    if (validateStep(currentStep)) {
+   223→      setDirection(1)
+   224→      setCurrentStep((s) => Math.min(s + 1, TOTAL_STEPS))
+   225→    }
+   226→  }, [currentStep, validateStep])
+   227→
+   228→  const goPrev = useCallback(() => {
+   229→    setDirection(-1)
+   230→    setErrors({})
+   231→    setCurrentStep((s) => Math.max(s - 1, 1))
+   232→  }, [])
+   233→
+   234→  const goToStep = useCallback(
+   235→    (step: number) => {
+   236→      if (step < currentStep) {
+   237→        setDirection(-1)
+   238→        setErrors({})
+   239→        setCurrentStep(step)
+   240→      } else if (step > currentStep) {
+   241→        let canJump = true
+   242→        for (let i = currentStep; i < step; i++) {
+   243→          if (!stepComplete[i as 1 | 2 | 3]) {
+   244→            canJump = false
+   245→            break
+   246→          }
+   247→        }
+   248→        if (canJump && validateStep(currentStep)) {
+   249→          setDirection(1)
+   250→          setCurrentStep(step)
+   251→        }
+   252→      }
+   253→    },
+   254→    [currentStep, stepComplete, validateStep],
+   255→  )
+   256→
+   257→  // ---------- Submit ----------
+   258→
+   259→  const handleSubmit = useCallback(async () => {
+   260→    if (!termsAccepted) {
+   261→      toast.error(isAr ? 'يجب قبول الشروط والأحكام' : 'You must accept the terms and conditions')
+   262→      return
+   263→    }
+   264→
+   265→    setIsSubmitting(true)
+   266→    try {
+   267→      const response = await fetch('/api/patients', {
+   268→        method: 'POST',
+   269→        headers: { 'Content-Type': 'application/json' },
+   270→        body: JSON.stringify({
+   271→          name: formData.name,
+   272→          nationalId: formData.nationalId,
+   273→          phone: formData.phone,
+   274→          email: formData.email,
+   275→          gender: formData.gender,
+   276→          dob: formData.dob,
+   277→          bloodType: formData.bloodType,
+   278→          insurance: formData.hasInsurance === 'yes' ? 'yes' : 'no',
+   279→          insuranceProvider: formData.insuranceProvider,
+   280→          insuranceNumber: formData.insuranceNumber,
+   281→          emergencyContact: formData.emergencyName,
+   282→          emergencyPhone: formData.emergencyPhone,
+   283→          emergencyRelationship: formData.emergencyRelationship,
+   284→          allergies: formData.allergies,
+   285→          chronicDiseases: formData.conditions,
+   286→        }),
+   287→      })
+   288→
+   289→      if (response.ok) {
+   290→        toast.success(isAr ? 'تم تسجيل المريض بنجاح' : 'Patient registered successfully', {
+   291→          description: formData.name,
+   292→        })
+   293→        handleClose()
+   294→      } else {
+   295→        toast.error(isAr ? 'فشل تسجيل المريض' : 'Failed to register patient')
+   296→      }
+   297→    } catch {
+   298→      toast.error(isAr ? 'خطأ في الاتصال بالخادم' : 'Server connection error')
+   299→    } finally {
+   300→      setIsSubmitting(false)
+   301→    }
+   302→  }, [formData, termsAccepted, isAr, handleClose])
+   303→
+   304→  // ---------- Step metadata ----------
+   305→
+   306→  const steps = useMemo(
+   307→    () => [
+   308→      { number: 1, label: isAr ? 'معلومات شخصية' : 'Personal Info', icon: UserPlus },
+   309→      { number: 2, label: isAr ? 'معلومات طبية' : 'Medical Info', icon: Heart },
+   310→      { number: 3, label: isAr ? 'جهة اتصال طوارئ' : 'Emergency', icon: PhoneCall },
+   311→      { number: 4, label: isAr ? 'مراجعة' : 'Review', icon: ClipboardCheck },
+   312→    ],
+   313→    [isAr],
+   314→  )
+   315→
+   316→  // ---------- Animation variants ----------
+   317→
+   318→  const slideVariants = {
+   319→    enter: (d: number) => ({ x: d > 0 ? 40 : -40, opacity: 0 }),
+   320→    center: { x: 0, opacity: 1 },
+   321→    exit: (d: number) => ({ x: d > 0 ? -40 : 40, opacity: 0 }),
+   322→  }
+   323→
+   324→  // ---------- Options ----------
+   325→
+   326→  const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+   327→  const genderOptions = [
+   328→    { value: 'male', label: isAr ? 'ذكر' : 'Male' },
+   329→    { value: 'female', label: isAr ? 'أنثى' : 'Female' },
+   330→  ]
+   331→  const relationshipOptions = [
+   332→    { value: 'spouse', label: isAr ? 'زوج/زوجة' : 'Spouse' },
+   333→    { value: 'parent', label: isAr ? 'والد/والدة' : 'Parent' },
+   334→    { value: 'sibling', label: isAr ? 'أخ/أخت' : 'Sibling' },
+   335→    { value: 'child', label: isAr ? 'ابن/ابنة' : 'Child' },
+   336→    { value: 'friend', label: isAr ? 'صديق' : 'Friend' },
+   337→    { value: 'other', label: isAr ? 'أخرى' : 'Other' },
+   338→  ]
+   339→
+   340→  const genderLabel = (val: string) =>
+   341→    genderOptions.find((g) => g.value === val)?.label || val
+   342→
+   343→  const relationshipLabel = (val: string) =>
+   344→    relationshipOptions.find((r) => r.value === val)?.label || val
+   345→
+   346→  // ---------- Field error helper ----------
+   347→
+   348→  const fieldError = (field: string) =>
+   349→    errors[field] ? 'border-rose-500 focus-visible:ring-rose-500' : ''
+   350→
+   351→  const fieldErrorMsg = (field: string) =>
+   352→    errors[field] ? <p className="text-[11px] text-rose-500 mt-1">{errors[field]}</p> : null
+   353→
+   354→  // ---------- Render ----------
+   355→
+   356→  return (
+   357→    <Dialog open={open} onOpenChange={handleClose}>
+   358→      <DialogContent className="max-w-2xl max-h-[92vh] flex flex-col p-0 gap-0 overflow-hidden sm:rounded-2xl">
+   359→        {/* ========== Header ========== */}
+   360→        <div className="bg-gradient-to-r from-[#038387] to-[#026a6d] px-6 py-5 shrink-0">
+   361→          <DialogHeader>
+   362→            <DialogTitle className="text-white text-lg flex items-center gap-2.5">
+   363→              <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
+   364→                <UserPlus className="w-4 h-4" />
+   365→              </div>
+   366→              {isAr ? 'تسجيل مريض جديد' : 'Register New Patient'}
+   367→            </DialogTitle>
+   368→            <DialogDescription className="text-white/70 text-sm mt-1">
+   369→              {isAr
+   370→                ? 'أدخل بيانات المريض خطوة بخطوة'
+   371→                : 'Enter patient information step by step'}
+   372→            </DialogDescription>
+   373→          </DialogHeader>
+   374→        </div>
+   375→
+   376→        {/* ========== Step Progress Indicator ========== */}
+   377→        <div className="px-6 pt-5 pb-2 shrink-0" dir={dir}>
+   378→          <div className="flex items-center gap-0">
+   379→            {steps.map((s, idx) => {
+   380→              const isActive = currentStep === s.number
+   381→              const isCompleted = currentStep > s.number
+   382→              const StepIcon = s.icon
+   383→
+   384→              return (
+   385→                <div key={s.number} className="flex items-center flex-1 last:flex-none">
+   386→                  <button
+   387→                    type="button"
+   388→                    onClick={() => goToStep(s.number)}
+   389→                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
+   390→                  >
+   391→                    <motion.div
+   392→                      className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold shadow-sm ${
+   393→                        isActive
+   394→                          ? 'bg-[#038387] text-white shadow-[#038387]/30 shadow-md'
+   395→                          : isCompleted
+   396→                            ? 'bg-emerald-500 text-white'
+   397→                            : 'bg-muted text-muted-foreground'
+   398→                      }`}
+   399→                      whileHover={{ scale: 1.08 }}
+   400→                      whileTap={{ scale: 0.95 }}
+   401→                    >
+   402→                      {isCompleted ? <Check className="w-4 h-4" /> : <StepIcon className="w-4 h-4" />}
+   403→                    </motion.div>
+   404→                    <span
+   405→                      className={`text-[11px] font-medium text-center leading-tight whitespace-nowrap ${
+   406→                        isActive
+   407→                          ? 'text-[#038387]'
+   408→                          : isCompleted
+   409→                            ? 'text-emerald-600'
+   410→                            : 'text-muted-foreground'
+   411→                      }`}
+   412→                    >
+   413→                      {s.label}
+   414→                    </span>
+   415→                  </button>
+   416→                  {idx < steps.length - 1 && (
+   417→                    <div className="flex-1 mx-2 mt-[-18px]">
+   418→                      <motion.div
+   419→                        className="h-0.5 rounded-full bg-gray-200"
+   420→                        animate={{
+   421→                          scaleX: isCompleted ? 1 : 0,
+   422→                          backgroundColor: isCompleted ? '#10b981' : '#e5e7eb',
+   423→                        }}
+   424→                        transition={{ duration: 0.4, ease: 'easeInOut' }}
+   425→                        style={{ transformOrigin: isAr ? 'right center' : 'left center' }}
+   426→                      />
+   427→                    </div>
+   428→                  )}
+   429→                </div>
+   430→              )
+   431→            })}
+   432→          </div>
+   433→        </div>
+   434→
+   435→        <Separator className="mt-1" />
+   436→
+   437→        {/* ========== Step Content (scrollable) ========== */}
+   438→        <div className="flex-1 overflow-y-auto px-6 py-5">
+   439→          <AnimatePresence mode="wait" custom={direction}>
+   440→            {/* ===== STEP 1: Personal Information ===== */}
+   441→            {currentStep === 1 && (
+   442→              <motion.div
+   443→                key="step1"
+   444→                custom={direction}
+   445→                variants={slideVariants}
+   446→                initial="enter"
+   447→                animate="center"
+   448→                exit="exit"
+   449→                transition={{ duration: 0.25, ease: 'easeInOut' }}
+   450→                className="space-y-5"
+   451→              >
+   452→                <div className="bg-muted/30 rounded-xl p-4 space-y-4">
+   453→                  <h3 className="text-sm font-semibold flex items-center gap-2">
+   454→                    <UserPlus className="w-4 h-4 text-[#038387]" />
+   455→                    {isAr ? 'المعلومات الشخصية' : 'Personal Information'}
+   456→                  </h3>
+   457→
+   458→                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   459→                    {/* Full Name */}
+   460→                    <div className="space-y-1.5">
+   461→                      <Label className="text-xs font-medium">
+   462→                        {isAr ? 'الاسم الكامل' : 'Full Name'}
+   463→                        <span className="text-rose-500 ms-1">*</span>
+   464→                      </Label>
+   465→                      <Input
+   466→                        placeholder={isAr ? 'أدخل اسم المريض' : 'Enter patient name'}
+   467→                        value={formData.name}
+   468→                        onChange={(e) => updateField('name', e.target.value)}
+   469→                        className={fieldError('name')}
+   470→                      />
+   471→                      {fieldErrorMsg('name')}
+   472→                    </div>
+   473→
+   474→                    {/* National ID */}
+   475→                    <div className="space-y-1.5">
+   476→                      <Label className="text-xs font-medium">
+   477→                        {isAr ? 'رقم الهوية الوطنية' : 'National ID'}
+   478→                        <span className="text-rose-500 ms-1">*</span>
+   479→                      </Label>
+   480→                      <Input
+   481→                        placeholder={isAr ? 'أدخل رقم الهوية' : 'Enter ID number'}
+   482→                        value={formData.nationalId}
+   483→                        onChange={(e) => updateField('nationalId', e.target.value)}
+   484→                        className={fieldError('nationalId')}
+   485→                      />
+   486→                      {fieldErrorMsg('nationalId')}
+   487→                    </div>
+   488→
+   489→                    {/* Date of Birth */}
+   490→                    <div className="space-y-1.5">
+   491→                      <Label className="text-xs font-medium">
+   492→                        {isAr ? 'تاريخ الميلاد' : 'Date of Birth'}
+   493→                        <span className="text-rose-500 ms-1">*</span>
+   494→                      </Label>
+   495→                      <Input
+   496→                        type="date"
+   497→                        value={formData.dob}
+   498→                        onChange={(e) => updateField('dob', e.target.value)}
+   499→                        className={fieldError('dob')}
+   500→                      />
+   501→                      {fieldErrorMsg('dob')}
+   502→                    </div>
+   503→
+   504→                    {/* Gender */}
+   505→                    <div className="space-y-1.5">
+   506→                      <Label className="text-xs font-medium">
+   507→                        {isAr ? 'الجنس' : 'Gender'}
+   508→                        <span className="text-rose-500 ms-1">*</span>
+   509→                      </Label>
+   510→                      <Select value={formData.gender} onValueChange={(v) => updateField('gender', v)}>
+   511→                        <SelectTrigger className={errors.gender ? 'border-rose-500' : ''}>
+   512→                          <SelectValue placeholder={isAr ? 'اختر الجنس' : 'Select gender'} />
+   513→                        </SelectTrigger>
+   514→                        <SelectContent>
+   515→                          {genderOptions.map((g) => (
+   516→                            <SelectItem key={g.value} value={g.value}>
+   517→                              {g.label}
+   518→                            </SelectItem>
+   519→                          ))}
+   520→                        </SelectContent>
+   521→                      </Select>
+   522→                      {fieldErrorMsg('gender')}
+   523→                    </div>
+   524→
+   525→                    {/* Phone */}
+   526→                    <div className="space-y-1.5">
+   527→                      <Label className="text-xs font-medium">
+   528→                        {isAr ? 'رقم الهاتف' : 'Phone Number'}
+   529→                        <span className="text-rose-500 ms-1">*</span>
+   530→                      </Label>
+   531→                      <Input
+   532→                        placeholder={isAr ? '+966 5XX XXX XXXX' : '+1 (555) 000-0000'}
+   533→                        value={formData.phone}
+   534→                        onChange={(e) => updateField('phone', e.target.value)}
+   535→                        className={fieldError('phone')}
+   536→                      />
+   537→                      {fieldErrorMsg('phone')}
+   538→                    </div>
+   539→
+   540→                    {/* Email */}
+   541→                    <div className="space-y-1.5">
+   542→                      <Label className="text-xs font-medium">
+   543→                        {isAr ? 'البريد الإلكتروني' : 'Email'}
+   544→                      </Label>
+   545→                      <Input
+   546→                        placeholder={isAr ? 'patient@example.com' : 'patient@example.com'}
+   547→                        type="email"
+   548→                        value={formData.email}
+   549→                        onChange={(e) => updateField('email', e.target.value)}
+   550→                        className={fieldError('email')}
+   551→                      />
+   552→                      {fieldErrorMsg('email')}
+   553→                    </div>
+   554→                  </div>
+   555→                </div>
+   556→              </motion.div>
+   557→            )}
+   558→
+   559→            {/* ===== STEP 2: Medical Information ===== */}
+   560→            {currentStep === 2 && (
+   561→              <motion.div
+   562→                key="step2"
+   563→                custom={direction}
+   564→                variants={slideVariants}
+   565→                initial="enter"
+   566→                animate="center"
+   567→                exit="exit"
+   568→                transition={{ duration: 0.25, ease: 'easeInOut' }}
+   569→                className="space-y-4"
+   570→              >
+   571→                {/* Blood Type & Insurance */}
+   572→                <div className="bg-muted/30 rounded-xl p-4 space-y-4">
+   573→                  <h3 className="text-sm font-semibold flex items-center gap-2">
+   574→                    <Heart className="w-4 h-4 text-[#038387]" />
+   575→                    {isAr ? 'المعلومات الطبية' : 'Medical Information'}
+   576→                  </h3>
+   577→
+   578→                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   579→                    {/* Blood Type */}
+   580→                    <div className="space-y-1.5">
+   581→                      <Label className="text-xs font-medium">
+   582→                        {isAr ? 'فصيلة الدم' : 'Blood Type'}
+   583→                      </Label>
+   584→                      <Select value={formData.bloodType} onValueChange={(v) => updateField('bloodType', v)}>
+   585→                        <SelectTrigger>
+   586→                          <SelectValue placeholder={isAr ? 'اختر فصيلة الدم' : 'Select blood type'} />
+   587→                        </SelectTrigger>
+   588→                        <SelectContent>
+   589→                          {bloodTypes.map((bt) => (
+   590→                            <SelectItem key={bt} value={bt}>
+   591→                              {bt}
+   592→                            </SelectItem>
+   593→                          ))}
+   594→                          <SelectItem value="unknown">{isAr ? 'غير معروف' : 'Unknown'}</SelectItem>
+   595→                        </SelectContent>
+   596→                      </Select>
+   597→                    </div>
+   598→
+   599→                    {/* Has Insurance */}
+   600→                    <div className="space-y-1.5">
+   601→                      <Label className="text-xs font-medium">
+   602→                        {isAr ? 'لديه تأمين؟' : 'Has Insurance?'}
+   603→                      </Label>
+   604→                      <Select
+   605→                        value={formData.hasInsurance}
+   606→                        onValueChange={(v) => updateField('hasInsurance', v)}
+   607→                      >
+   608→                        <SelectTrigger>
+   609→                          <SelectValue />
+   610→                        </SelectTrigger>
+   611→                        <SelectContent>
+   612→                          <SelectItem value="yes">{isAr ? 'نعم' : 'Yes'}</SelectItem>
+   613→                          <SelectItem value="no">{isAr ? 'لا' : 'No'}</SelectItem>
+   614→                        </SelectContent>
+   615→                      </Select>
+   616→                    </div>
+   617→
+   618→                    {formData.hasInsurance === 'yes' && (
+   619→                      <>
+   620→                        <div className="space-y-1.5">
+   621→                          <Label className="text-xs font-medium">
+   622→                            {isAr ? 'شركة التأمين' : 'Insurance Provider'}
+   623→                            <span className="text-rose-500 ms-1">*</span>
+   624→                          </Label>
+   625→                          <Input
+   626→                            placeholder={isAr ? 'اسم شركة التأمين' : 'Provider name'}
+   627→                            value={formData.insuranceProvider}
+   628→                            onChange={(e) => updateField('insuranceProvider', e.target.value)}
+   629→                            className={fieldError('insuranceProvider')}
+   630→                          />
+   631→                          {fieldErrorMsg('insuranceProvider')}
+   632→                        </div>
+   633→                        <div className="space-y-1.5">
+   634→                          <Label className="text-xs font-medium">
+   635→                            {isAr ? 'رقم التأمين' : 'Insurance Number'}
+   636→                            <span className="text-rose-500 ms-1">*</span>
+   637→                          </Label>
+   638→                          <Input
+   639→                            placeholder={isAr ? 'أدخل رقم التأمين' : 'Enter insurance number'}
+   640→                            value={formData.insuranceNumber}
+   641→                            onChange={(e) => updateField('insuranceNumber', e.target.value)}
+   642→                            className={fieldError('insuranceNumber')}
+   643→                          />
+   644→                          {fieldErrorMsg('insuranceNumber')}
+   645→                        </div>
+   646→                      </>
+   647→                    )}
+   648→                  </div>
+   649→                </div>
+   650→
+   651→                {/* Allergies */}
+   652→                <div className="bg-muted/30 rounded-xl p-4 space-y-3">
+   653→                  <div className="flex items-center justify-between">
+   654→                    <Label className="text-sm font-semibold">{isAr ? 'الحساسية' : 'Allergies'}</Label>
+   655→                    <Badge variant="outline" className="text-[10px]">
+   656→                      {formData.allergies.length} {isAr ? 'عناصر' : 'items'}
+   657→                    </Badge>
+   658→                  </div>
+   659→                  <div className="flex gap-2">
+   660→                    <Input
+   661→                      placeholder={isAr ? 'أدخل الحساسية ثم اضغط Enter...' : 'Type allergy and press Enter...'}
+   662→                      value={allergyInput}
+   663→                      onChange={(e) => setAllergyInput(e.target.value)}
+   664→                      onKeyDown={(e) => {
+   665→                        if (e.key === 'Enter') {
+   666→                          e.preventDefault()
+   667→                          addItem('allergies', allergyInput, setAllergyInput)
+   668→                        }
+   669→                      }}
+   670→                      className="flex-1"
+   671→                    />
+   672→                    <Button
+   673→                      type="button"
+   674→                      variant="outline"
+   675→                      size="sm"
+   676→                      onClick={() => addItem('allergies', allergyInput, setAllergyInput)}
+   677→                      className="px-3 shrink-0"
+   678→                    >
+   679→                      <Plus className="w-4 h-4" />
+   680→                    </Button>
+   681→                  </div>
+   682→                  {formData.allergies.length > 0 && (
+   683→                    <div className="flex flex-wrap gap-1.5">
+   684→                      {formData.allergies.map((a, i) => (
+   685→                        <Badge
+   686→                          key={i}
+   687→                          variant="secondary"
+   688→                          className="gap-1.5 px-2.5 py-1 bg-rose-500/10 text-rose-600 text-xs"
+   689→                        >
+   690→                          {a}
+   691→                          <button
+   692→                            type="button"
+   693→                            onClick={() => removeItem('allergies', i)}
+   694→                            className="hover:bg-rose-500/20 rounded-full p-0.5 transition-colors"
+   695→                          >
+   696→                            <X className="w-3 h-3" />
+   697→                          </button>
+   698→                        </Badge>
+   699→                      ))}
+   700→                    </div>
+   701→                  )}
+   702→                </div>
+   703→
+   704→                {/* Chronic Conditions */}
+   705→                <div className="bg-muted/30 rounded-xl p-4 space-y-3">
+   706→                  <div className="flex items-center justify-between">
+   707→                    <Label className="text-sm font-semibold">
+   708→                      {isAr ? 'الأمراض المزمنة' : 'Chronic Conditions'}
+   709→                    </Label>
+   710→                    <Badge variant="outline" className="text-[10px]">
+   711→                      {formData.conditions.length} {isAr ? 'عناصر' : 'items'}
+   712→                    </Badge>
+   713→                  </div>
+   714→                  <div className="flex gap-2">
+   715→                    <Input
+   716→                      placeholder={isAr ? 'أدخل المرض المزمن ثم اضغط Enter...' : 'Type condition and press Enter...'}
+   717→                      value={conditionInput}
+   718→                      onChange={(e) => setConditionInput(e.target.value)}
+   719→                      onKeyDown={(e) => {
+   720→                        if (e.key === 'Enter') {
+   721→                          e.preventDefault()
+   722→                          addItem('conditions', conditionInput, setConditionInput)
+   723→                        }
+   724→                      }}
+   725→                      className="flex-1"
+   726→                    />
+   727→                    <Button
+   728→                      type="button"
+   729→                      variant="outline"
+   730→                      size="sm"
+   731→                      onClick={() => addItem('conditions', conditionInput, setConditionInput)}
+   732→                      className="px-3 shrink-0"
+   733→                    >
+   734→                      <Plus className="w-4 h-4" />
+   735→                    </Button>
+   736→                  </div>
+   737→                  {formData.conditions.length > 0 && (
+   738→                    <div className="flex flex-wrap gap-1.5">
+   739→                      {formData.conditions.map((c, i) => (
+   740→                        <Badge
+   741→                          key={i}
+   742→                          variant="secondary"
+   743→                          className="gap-1.5 px-2.5 py-1 bg-amber-500/10 text-amber-600 text-xs"
+   744→                        >
+   745→                          {c}
+   746→                          <button
+   747→                            type="button"
+   748→                            onClick={() => removeItem('conditions', i)}
+   749→                            className="hover:bg-amber-500/20 rounded-full p-0.5 transition-colors"
+   750→                          >
+   751→                            <X className="w-3 h-3" />
+   752→                          </button>
+   753→                        </Badge>
+   754→                      ))}
+   755→                    </div>
+   756→                  )}
+   757→                </div>
+   758→              </motion.div>
+   759→            )}
+   760→
+   761→            {/* ===== STEP 3: Emergency Contact ===== */}
+   762→            {currentStep === 3 && (
+   763→              <motion.div
+   764→                key="step3"
+   765→                custom={direction}
+   766→                variants={slideVariants}
+   767→                initial="enter"
+   768→                animate="center"
+   769→                exit="exit"
+   770→                transition={{ duration: 0.25, ease: 'easeInOut' }}
+   771→                className="space-y-5"
+   772→              >
+   773→                <div className="bg-muted/30 rounded-xl p-4 space-y-4">
+   774→                  <h3 className="text-sm font-semibold flex items-center gap-2">
+   775→                    <PhoneCall className="w-4 h-4 text-[#038387]" />
+   776→                    {isAr ? 'جهة اتصال الطوارئ' : 'Emergency Contact'}
+   777→                  </h3>
+   778→                  <p className="text-xs text-muted-foreground">
+   779→                    {isAr
+   780→                      ? 'شخص للاتصال به في حالات الطوارئ'
+   781→                      : 'Person to contact in case of emergency'}
+   782→                  </p>
+   783→
+   784→                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+   785→                    {/* Contact Name */}
+   786→                    <div className="space-y-1.5">
+   787→                      <Label className="text-xs font-medium">
+   788→                        {isAr ? 'اسم جهة الاتصال' : 'Contact Name'}
+   789→                        <span className="text-rose-500 ms-1">*</span>
+   790→                      </Label>
+   791→                      <Input
+   792→                        placeholder={isAr ? 'الاسم الكامل' : 'Full name'}
+   793→                        value={formData.emergencyName}
+   794→                        onChange={(e) => updateField('emergencyName', e.target.value)}
+   795→                        className={fieldError('emergencyName')}
+   796→                      />
+   797→                      {fieldErrorMsg('emergencyName')}
+   798→                    </div>
+   799→
+   800→                    {/* Relationship */}
+   801→                    <div className="space-y-1.5">
+   802→                      <Label className="text-xs font-medium">
+   803→                        {isAr ? 'صلة القرابة' : 'Relationship'}
+   804→                        <span className="text-rose-500 ms-1">*</span>
+   805→                      </Label>
+   806→                      <Select
+   807→                        value={formData.emergencyRelationship}
+   808→                        onValueChange={(v) => updateField('emergencyRelationship', v)}
+   809→                      >
+   810→                        <SelectTrigger className={errors.emergencyRelationship ? 'border-rose-500' : ''}>
+   811→                          <SelectValue placeholder={isAr ? 'اختر صلة القرابة' : 'Select relationship'} />
+   812→                        </SelectTrigger>
+   813→                        <SelectContent>
+   814→                          {relationshipOptions.map((r) => (
+   815→                            <SelectItem key={r.value} value={r.value}>
+   816→                              {r.label}
+   817→                            </SelectItem>
+   818→                          ))}
+   819→                        </SelectContent>
+   820→                      </Select>
+   821→                      {fieldErrorMsg('emergencyRelationship')}
+   822→                    </div>
+   823→
+   824→                    {/* Phone */}
+   825→                    <div className="space-y-1.5 md:col-span-2">
+   826→                      <Label className="text-xs font-medium">
+   827→                        {isAr ? 'رقم الهاتف' : 'Phone Number'}
+   828→                        <span className="text-rose-500 ms-1">*</span>
+   829→                      </Label>
+   830→                      <Input
+   831→                        placeholder={isAr ? '+966 5XX XXX XXXX' : '+1 (555) 000-0000'}
+   832→                        value={formData.emergencyPhone}
+   833→                        onChange={(e) => updateField('emergencyPhone', e.target.value)}
+   834→                        className={fieldError('emergencyPhone')}
+   835→                      />
+   836→                      {fieldErrorMsg('emergencyPhone')}
+   837→                    </div>
+   838→                  </div>
+   839→                </div>
+   840→              </motion.div>
+   841→            )}
+   842→
+   843→            {/* ===== STEP 4: Review & Submit ===== */}
+   844→            {currentStep === 4 && (
+   845→              <motion.div
+   846→                key="step4"
+   847→                custom={direction}
+   848→                variants={slideVariants}
+   849→                initial="enter"
+   850→                animate="center"
+   851→                exit="exit"
+   852→                transition={{ duration: 0.25, ease: 'easeInOut' }}
+   853→                className="space-y-4"
+   854→                dir={dir}
+   855→              >
+   856→                <div className="flex items-center gap-2 mb-1">
+   857→                  <ClipboardCheck className="w-5 h-5 text-[#038387]" />
+   858→                  <h3 className="text-sm font-semibold">{isAr ? 'مراجعة البيانات' : 'Review Information'}</h3>
+   859→                </div>
+   860→
+   861→                {/* Personal Info Review */}
+   862→                <div className="bg-muted/30 rounded-xl p-4 space-y-2">
+   863→                  <div className="flex items-center justify-between">
+   864→                    <h4 className="text-xs font-semibold text-[#038387] flex items-center gap-1.5">
+   865→                      <UserPlus className="w-3.5 h-3.5" />
+   866→                      {isAr ? 'المعلومات الشخصية' : 'Personal Information'}
+   867→                    </h4>
+   868→                    <button
+   869→                      type="button"
+   870→                      onClick={() => { setDirection(-1); setCurrentStep(1) }}
+   871→                      className="text-xs text-[#038387] hover:underline flex items-center gap-1"
+   872→                    >
+   873→                      <Pencil className="w-3 h-3" />
+   874→                      {isAr ? 'تعديل' : 'Edit'}
+   875→                    </button>
+   876→                  </div>
+   877→                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+   878→                    <span className="text-muted-foreground">{isAr ? 'الاسم' : 'Name'}</span>
+   879→                    <span className="font-medium text-end">{formData.name || '—'}</span>
+   880→                    <span className="text-muted-foreground">{isAr ? 'رقم الهوية' : 'National ID'}</span>
+   881→                    <span className="font-medium text-end">{formData.nationalId || '—'}</span>
+   882→                    <span className="text-muted-foreground">{isAr ? 'تاريخ الميلاد' : 'Date of Birth'}</span>
+   883→                    <span className="font-medium text-end">{formData.dob || '—'}</span>
+   884→                    <span className="text-muted-foreground">{isAr ? 'الجنس' : 'Gender'}</span>
+   885→                    <span className="font-medium text-end">{genderLabel(formData.gender) || '—'}</span>
+   886→                    <span className="text-muted-foreground">{isAr ? 'الهاتف' : 'Phone'}</span>
+   887→                    <span className="font-medium text-end">{formData.phone || '—'}</span>
+   888→                    <span className="text-muted-foreground">{isAr ? 'البريد' : 'Email'}</span>
+   889→                    <span className="font-medium text-end">{formData.email || '—'}</span>
+   890→                  </div>
+   891→                </div>
+   892→
+   893→                {/* Medical Info Review */}
+   894→                <div className="bg-muted/30 rounded-xl p-4 space-y-2">
+   895→                  <div className="flex items-center justify-between">
+   896→                    <h4 className="text-xs font-semibold text-[#038387] flex items-center gap-1.5">
+   897→                      <Heart className="w-3.5 h-3.5" />
+   898→                      {isAr ? 'المعلومات الطبية' : 'Medical Information'}
+   899→                    </h4>
+   900→                    <button
+   901→                      type="button"
+   902→                      onClick={() => { setDirection(-1); setCurrentStep(2) }}
+   903→                      className="text-xs text-[#038387] hover:underline flex items-center gap-1"
+   904→                    >
+   905→                      <Pencil className="w-3 h-3" />
+   906→                      {isAr ? 'تعديل' : 'Edit'}
+   907→                    </button>
+   908→                  </div>
+   909→                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+   910→                    <span className="text-muted-foreground">{isAr ? 'فصيلة الدم' : 'Blood Type'}</span>
+   911→                    <span className="font-medium text-end">
+   912→                      {formData.bloodType
+   913→                        ? formData.bloodType
+   914→                        : isAr
+   915→                          ? 'غير معروف'
+   916→                          : 'Unknown'}
+   917→                    </span>
+   918→                    <span className="text-muted-foreground">{isAr ? 'الحساسية' : 'Allergies'}</span>
+   919→                    <span className="font-medium text-end">
+   920→                      {formData.allergies.length > 0
+   921→                        ? formData.allergies.join(', ')
+   922→                        : isAr
+   923→                          ? 'لا يوجد'
+   924→                          : 'None'}
+   925→                    </span>
+   926→                    <span className="text-muted-foreground">{isAr ? 'الأمراض المزمنة' : 'Conditions'}</span>
+   927→                    <span className="font-medium text-end">
+   928→                      {formData.conditions.length > 0
+   929→                        ? formData.conditions.join(', ')
+   930→                        : isAr
+   931→                          ? 'لا يوجد'
+   932→                          : 'None'}
+   933→                    </span>
+   934→                    <span className="text-muted-foreground">{isAr ? 'التأمين' : 'Insurance'}</span>
+   935→                    <span className="font-medium text-end">
+   936→                      {formData.hasInsurance === 'yes'
+   937→                        ? `${formData.insuranceProvider} (${formData.insuranceNumber})`
+   938→                        : isAr
+   939→                          ? 'لا يوجد'
+   940→                          : 'None'}
+   941→                    </span>
+   942→                  </div>
+   943→                </div>
+   944→
+   945→                {/* Emergency Contact Review */}
+   946→                <div className="bg-muted/30 rounded-xl p-4 space-y-2">
+   947→                  <div className="flex items-center justify-between">
+   948→                    <h4 className="text-xs font-semibold text-[#038387] flex items-center gap-1.5">
+   949→                      <PhoneCall className="w-3.5 h-3.5" />
+   950→                      {isAr ? 'جهة اتصال الطوارئ' : 'Emergency Contact'}
+   951→                    </h4>
+   952→                    <button
+   953→                      type="button"
+   954→                      onClick={() => { setDirection(-1); setCurrentStep(3) }}
+   955→                      className="text-xs text-[#038387] hover:underline flex items-center gap-1"
+   956→                    >
+   957→                      <Pencil className="w-3 h-3" />
+   958→                      {isAr ? 'تعديل' : 'Edit'}
+   959→                    </button>
+   960→                  </div>
+   961→                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+   962→                    <span className="text-muted-foreground">{isAr ? 'الاسم' : 'Name'}</span>
+   963→                    <span className="font-medium text-end">{formData.emergencyName || '—'}</span>
+   964→                    <span className="text-muted-foreground">{isAr ? 'صلة القرابة' : 'Relationship'}</span>
+   965→                    <span className="font-medium text-end">
+   966→                      {relationshipLabel(formData.emergencyRelationship) || '—'}
+   967→                    </span>
+   968→                    <span className="text-muted-foreground">{isAr ? 'الهاتف' : 'Phone'}</span>
+   969→                    <span className="font-medium text-end">{formData.emergencyPhone || '—'}</span>
+   970→                  </div>
+   971→                </div>
+   972→
+   973→                {/* Terms & Conditions */}
+   974→                <div className="bg-muted/30 rounded-xl p-4">
+   975→                  <div className="flex items-start gap-3">
+   976→                    <Checkbox
+   977→                      id="terms"
+   978→                      checked={termsAccepted}
+   979→                      onCheckedChange={(checked) => setTermsAccepted(checked === true)}
+   980→                      className="mt-0.5 data-[state=checked]:bg-[#038387] data-[state=checked]:border-[#038387]"
+   981→                    />
+   982→                    <Label
+   983→                      htmlFor="terms"
+   984→                      className="text-xs text-muted-foreground leading-relaxed cursor-pointer"
+   985→                    >
+   986→                      {isAr
+   987→                        ? 'أوافق على الشروط والأحكام وسياسة الخصوصية المتعلقة بمعالجة بيانات المريض.'
+   988→                        : 'I agree to the terms and conditions and privacy policy regarding the processing of patient data.'}
+   989→                    </Label>
+   990→                  </div>
+   991→                </div>
+   992→              </motion.div>
+   993→            )}
+   994→          </AnimatePresence>
+   995→        </div>
+   996→
+   997→        {/* ========== Footer Navigation ========== */}
+   998→        <div className="shrink-0 border-t px-6 py-4 bg-background">
+   999→          <div className="flex items-center justify-between">
+  1000→            <Button
+  1001→              variant="outline"
+  1002→              size="sm"
+  1003→              onClick={handleClose}
+  1004→              className="text-xs"
+  1005→            >
+  1006→              {isAr ? 'إلغاء' : 'Cancel'}
+  1007→            </Button>
+  1008→
+  1009→            <div className="flex items-center gap-2">
+  1010→              {currentStep > 1 && (
+  1011→                <Button
+  1012→                  variant="outline"
+  1013→                  size="sm"
+  1014→                  onClick={goPrev}
+  1015→                  className="text-xs gap-1"
+  1016→                >
+  1017→                  {isAr ? (
+  1018→                    <ChevronRight className="w-3.5 h-3.5" />
+  1019→                  ) : (
+  1020→                    <ChevronLeft className="w-3.5 h-3.5" />
+  1021→                  )}
+  1022→                  {isAr ? 'السابق' : 'Previous'}
+  1023→                </Button>
+  1024→              )}
+  1025→
+  1026→              {currentStep < TOTAL_STEPS ? (
+  1027→                <Button
+  1028→                  size="sm"
+  1029→                  onClick={goNext}
+  1030→                  className="text-xs gap-1 bg-[#038387] hover:bg-[#038387]/90 text-white"
+  1031→                >
+  1032→                  {isAr ? 'التالي' : 'Next'}
+  1033→                  {isAr ? (
+  1034→                    <ChevronLeft className="w-3.5 h-3.5" />
+  1035→                  ) : (
+  1036→                    <ChevronRight className="w-3.5 h-3.5" />
+  1037→                  )}
+  1038→                </Button>
+  1039→              ) : (
+  1040→                <Button
+  1041→                  size="sm"
+  1042→                  onClick={handleSubmit}
+  1043→                  disabled={isSubmitting || !termsAccepted}
+  1044→                  className="text-xs gap-1.5 bg-[#038387] hover:bg-[#038387]/90 text-white disabled:opacity-50"
+  1045→                >
+  1046→                  {isSubmitting ? (
+  1047→                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+  1048→                  ) : (
+  1049→                    <UserPlus className="w-3.5 h-3.5" />
+  1050→                  )}
+  1051→                  {isSubmitting
+  1052→                    ? isAr
+  1053→                      ? 'جارٍ التسجيل...'
+  1054→                      : 'Registering...'
+  1055→                    : isAr
+  1056→                      ? 'تسجيل المريض'
+  1057→                      : 'Register Patient'}
+  1058→                </Button>
+  1059→              )}
+  1060→            </div>
+  1061→          </div>
+  1062→        </div>
+  1063→      </DialogContent>
+  1064→    </Dialog>
+  1065→  )
+  1066→}
+  1067→

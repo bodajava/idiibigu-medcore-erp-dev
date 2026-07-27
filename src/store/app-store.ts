@@ -18,6 +18,7 @@ export type PageKey =
   | 'accounting'
   | 'reports'
   | 'ai-assistant'
+  | 'telemedicine'
   | 'settings'
   | 'notifications'
   | 'profile'

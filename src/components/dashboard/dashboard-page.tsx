@@ -71,7 +71,7 @@ const weeklyRevenueExpenseData = [
 ]
 
 const liveActivityIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-  CalendarDays, FlaskConical: TestTubes, CreditCard, AlertTriangle, FileText, BedDouble, Activity, CalendarDays,
+  CalendarDays, FlaskConical: TestTubes, CreditCard, AlertTriangle, FileText, BedDouble, Activity, ClipboardCheck,
 }
 
 const patientFlowStages = [

@@ -48,7 +48,8 @@ export function DoctorsPage() {
     return matchSearch && matchStatus && matchSpecialty
   })
 
-  const specialties = [...new Set(doctors.map((d: Record<string, unknown>) => d.specialty as string))]
+  const specialties = [...new Set<string>(doctors.map((d: Record<string, unknown>) => d.specialty as string))]
+
 
   const { sortedData, sortKey, sortDir, toggleSort } = useSort(
     filtered as unknown as Record<string, unknown>[],
@@ -141,7 +142,7 @@ export function DoctorsPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{isAr ? 'كل التخصصات' : 'All Specialties'}</SelectItem>
-            {specialties.map((s) => (
+            {specialties.map((s: string) => (
               <SelectItem key={s} value={s}>{s}</SelectItem>
             ))}
           </SelectContent>

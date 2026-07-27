@@ -71,7 +71,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
     }
     setSubmitting(true)
     try {
-      const response = await fetch('/api/invoices', {
+      const response = await fetch('/api/billing', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -110,10 +110,10 @@ export function DoctorDetailPage() {
       {/* Stats */}
       <motion.div variants={item} className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         {[
-          { label: isAr ? 'Patients Today' : 'Patients Today', value: doctor.patientsToday, icon: Users, color: 'text-[#038387]' },
-          { label: 'Total Patients', value: doctor.totalPatients.toLocaleString(), icon: UserCircle, color: 'text-blue-600' },
-          { label: 'Completed Today', value: completedToday, icon: Activity, color: 'text-green-600' },
-          { label: 'Consultation Fee', value: `$${doctor.fee}`, icon: FileText, color: 'text-purple-600' },
+          { label: isAr ? 'مرضى اليوم' : 'Patients Today', value: doctor.patientsToday, icon: Users, color: 'text-[#038387]' },
+          { label: isAr ? 'إجمالي المرضى' : 'Total Patients', value: doctor.totalPatients.toLocaleString(), icon: UserCircle, color: 'text-blue-600' },
+          { label: isAr ? 'مكتمل اليوم' : 'Completed Today', value: completedToday, icon: Activity, color: 'text-green-600' },
+          { label: isAr ? 'رسوم الاستشارة' : 'Consultation Fee', value: `$${doctor.fee}`, icon: FileText, color: 'text-purple-600' },
         ].map((stat) => (
           <Card key={stat.label} className="medical-card">
             <CardContent className="p-4 flex items-center gap-4">
@@ -133,22 +133,22 @@ export function DoctorDetailPage() {
       <motion.div variants={item}>
         <Tabs defaultValue="schedule" className="space-y-4">
           <TabsList className="bg-gray-100">
-            <TabsTrigger value="schedule" className="data-[state=active]:bg-[#038387] data-[state=active]:text-white"><Calendar className="mr-2 h-4 w-4" />Schedule</TabsTrigger>
-            <TabsTrigger value="patients" className="data-[state=active]:bg-[#038387] data-[state=active]:text-white"><Users className="mr-2 h-4 w-4" />Patients</TabsTrigger>
-            <TabsTrigger value="prescriptions" className="data-[state=active]:bg-[#038387] data-[state=active]:text-white"><ClipboardList className="mr-2 h-4 w-4" />Rx</TabsTrigger>
-            <TabsTrigger value="notes" className="data-[state=active]:bg-[#038387] data-[state=active]:text-white"><FileText className="mr-2 h-4 w-4" />Notes</TabsTrigger>
+            <TabsTrigger value="schedule" className="data-[state=active]:bg-[#038387] data-[state=active]:text-white"><Calendar className="mr-2 h-4 w-4" />{isAr ? 'الجدول' : 'Schedule'}</TabsTrigger>
+            <TabsTrigger value="patients" className="data-[state=active]:bg-[#038387] data-[state=active]:text-white"><Users className="mr-2 h-4 w-4" />{isAr ? 'المرضى' : 'Patients'}</TabsTrigger>
+            <TabsTrigger value="prescriptions" className="data-[state=active]:bg-[#038387] data-[state=active]:text-white"><ClipboardList className="mr-2 h-4 w-4" />{isAr ? 'الوصفات' : 'Rx'}</TabsTrigger>
+            <TabsTrigger value="notes" className="data-[state=active]:bg-[#038387] data-[state=active]:text-white"><FileText className="mr-2 h-4 w-4" />{isAr ? 'ملاحظات' : 'Notes'}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="schedule">
             <Card>
-              <CardHeader><CardTitle>Weekly Schedule</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{isAr ? 'الجدول الأسبوعي' : 'Weekly Schedule'}</CardTitle></CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   {doctor.schedule.map((s) => (
                     <div key={s.day} className="flex items-center justify-between rounded-lg border p-3 hover:bg-gray-50">
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#038387]/10 text-[#038387] font-semibold text-sm">{s.day}</div>
-                        <div><p className="font-medium">Working Hours</p><p className="text-sm text-gray-500">{s.start} \u2014 {s.end}</p></div>
+                        <div><p className="font-medium">{isAr ? 'ساعات العمل' : 'Working Hours'}</p><p className="text-sm text-gray-500">{s.start} \u2014 {s.end}</p></div>
                       </div>
                       <Badge variant="outline" className="text-[#038387] border-[#038387]/30">
                         {(() => { const [sh,sm]=s.start.split(':').map(Number);const[eh,em]=s.end.split(':').map(Number);return `${((eh*60+em-sh*60-sm)/60)}h` })()}
@@ -162,10 +162,10 @@ export function DoctorDetailPage() {
 
           <TabsContent value="patients">
             <Card>
-              <CardHeader><CardTitle>Today Appointments ({todayAppointments.length})</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{isAr ? 'مواعيد اليوم' : 'Today Appointments'} ({todayAppointments.length})</CardTitle></CardHeader>
               <CardContent>
                 {todayAppointments.length === 0 ? (
-                  <div className="text-center py-8 text-gray-400"><Users className="h-10 w-10 mx-auto mb-2" /><p>No appointments today</p></div>
+                  <div className="text-center py-8 text-gray-400"><Users className="h-10 w-10 mx-auto mb-2" /><p>{isAr ? 'لا توجد مواعيد اليوم' : 'No appointments today'}</p></div>
                 ) : (
                   <div className="space-y-3">
                     {todayAppointments.map((appt) => (
@@ -185,10 +185,10 @@ export function DoctorDetailPage() {
 
           <TabsContent value="prescriptions">
             <Card>
-              <CardHeader><CardTitle>Prescriptions ({doctorPrescriptions.length})</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{isAr ? 'الوصفات الطبية' : 'Prescriptions'} ({doctorPrescriptions.length})</CardTitle></CardHeader>
               <CardContent>
                 {doctorPrescriptions.length === 0 ? (
-                  <div className="text-center py-8 text-gray-400"><ClipboardList className="h-10 w-10 mx-auto mb-2" /><p>No prescriptions</p></div>
+                  <div className="text-center py-8 text-gray-400"><ClipboardList className="h-10 w-10 mx-auto mb-2" /><p>{isAr ? 'لا توجد وصفات' : 'No prescriptions'}</p></div>
                 ) : (
                   <div className="space-y-3">
                     {doctorPrescriptions.map((rx) => (
@@ -209,13 +209,13 @@ export function DoctorDetailPage() {
 
           <TabsContent value="notes">
             <Card>
-              <CardHeader><CardTitle>Consultation Notes</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{isAr ? 'ملاحظات الاستشارة' : 'Consultation Notes'}</CardTitle></CardHeader>
               <CardContent className="space-y-4">
-                <Textarea placeholder="Add new consultation notes..." value={consultationNote} onChange={(e) => setConsultationNote(e.target.value)} rows={6} className="resize-none" />
-                <div className="flex justify-end"><Button className="bg-[#038387] hover:bg-[#038387]/90">Save Notes</Button></div>
+                <Textarea placeholder={isAr ? 'أضف ملاحظات استشارة جديدة...' : 'Add new consultation notes...'} value={consultationNote} onChange={(e) => setConsultationNote(e.target.value)} rows={6} className="resize-none" />
+                <div className="flex justify-end"><Button className="bg-[#038387] hover:bg-[#038387]/90">{isAr ? 'حفظ الملاحظات' : 'Save Notes'}</Button></div>
                 <Separator />
                 <div className="space-y-3">
-                  <h4 className="text-sm font-medium text-gray-700">Previous Notes</h4>
+                  <h4 className="text-sm font-medium text-gray-700">{isAr ? 'ملاحظات سابقة' : 'Previous Notes'}</h4>
                   <div className="rounded-lg border bg-gray-50 p-4">
                     <div className="flex items-center justify-between mb-2"><p className="text-xs font-medium text-[#038387]">Cardiac Evaluation</p><p className="text-[10px] text-gray-400">2025-01-15</p></div>
                     <p className="text-sm text-gray-600">Patient presenting with chest pain. Echocardiogram and blood work ordered. Continuous monitoring required.</p>
