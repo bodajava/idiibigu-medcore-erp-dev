@@ -197,8 +197,7 @@ export function AppointmentsPage() {
               : 'Manage appointments and clinic schedules'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          {/* View Toggle */}
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center bg-muted/60 rounded-lg p-0.5">
             <button
               onClick={() => setViewMode('list')}
@@ -363,7 +362,8 @@ export function AppointmentsPage() {
               <CardContent className="p-0">
                 {/* Status Tabs */}
                 <Tabs value={statusTab} onValueChange={(v) => setStatusTab(v as AppointmentStatus)} className="px-4 pt-0">
-                  <TabsList className="mb-4 flex-wrap h-auto gap-1 p-1">
+                  <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                  <TabsList className="mb-4 flex-wrap h-auto gap-1 p-1 min-w-max">
                     <TabsTrigger value="all" className="text-[11px] h-7 px-2.5 gap-1">
                       {isAr ? 'الكل' : 'All'} ({statusCounts.all || 0})
                     </TabsTrigger>
@@ -388,6 +388,7 @@ export function AppointmentsPage() {
                       {isAr ? 'ملغي' : 'Cancelled'} ({statusCounts.cancelled || 0})
                     </TabsTrigger>
                   </TabsList>
+                  </div>
                 </Tabs>
 
                 {/* Appointments List */}
@@ -409,7 +410,7 @@ export function AppointmentsPage() {
                             initial={{ opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: index * 0.03 }}
-                            className={`flex items-center gap-4 px-4 py-3 hover:bg-muted/30 transition-colors cursor-pointer ${
+                            className={`flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-4 py-3 hover:bg-muted/30 transition-colors cursor-pointer ${
                               apt.status === 'in-progress' ? 'bg-amber-50/50 dark:bg-amber-950/10' : ''
                             }`}
                             onClick={() => {
@@ -418,11 +419,12 @@ export function AppointmentsPage() {
                             }}
                           >
                             {/* Time Block */}
-                            <div className="text-center min-w-[52px]">
+                            <div className="flex items-center gap-3 sm:gap-0 sm:text-center sm:min-w-[52px]">
                               <p className="text-sm font-bold">{apt.time}</p>
-                              <p className="text-[10px] text-muted-foreground">{apt.duration}m</p>
+                              <p className="text-[10px] text-muted-foreground sm:hidden">· {apt.duration}m</p>
+                              <p className="text-[10px] text-muted-foreground hidden sm:block">{apt.duration}m</p>
                             </div>
-                            <div className="w-px h-12 bg-border" />
+                            <div className="w-px h-12 bg-border hidden sm:block" />
 
                             {/* Status Indicator */}
                             <div className={`w-9 h-9 rounded-full ${statusConfig.bgColor} flex items-center justify-center shrink-0`}>

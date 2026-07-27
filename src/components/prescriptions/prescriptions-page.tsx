@@ -130,6 +130,7 @@ export function PrescriptionsPage() {
                             {isAr ? '\u0627\u0644\u0623\u062f\u0648\u064a\u0629' : 'Medications'} ({rx.medications.length})
                           </h4>
                           <div className="rounded-lg border overflow-hidden">
+                            <div className="overflow-x-auto">
                             <table className="w-full text-sm">
                               <thead><tr className="bg-gray-50 text-left text-xs text-gray-500 uppercase">
                                 <th className="p-3">{isAr ? '\u0627\u0644\u062f\u0648\u0627\u0621' : 'Medication'}</th>
@@ -150,6 +151,7 @@ export function PrescriptionsPage() {
                                 ))}
                               </tbody>
                             </table>
+                            </div>
                           </div>
                         </div>
 

@@ -188,12 +188,12 @@ export function PharmacyPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'الصيدلية' : 'Pharmacy'}</h1>
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">{isAr ? 'الصيدلية' : 'Pharmacy'}</h1>
           <p className="text-muted-foreground text-sm mt-1">{isAr ? 'إدارة المخزون والأدوية' : 'Drug inventory & dispensing management'}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm">
             <ShoppingCart className="w-4 h-4 mr-2" />
             {isAr ? 'طلب شراء' : 'Purchase Order'}
@@ -216,7 +216,7 @@ export function PharmacyPage() {
 
       {/* KPI Cards - Enhanced with change indicators */}
       <motion.div
-        className="grid grid-cols-2 md:grid-cols-4 gap-4"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
         variants={containerVariants}
         initial="hidden"
         animate="visible"
@@ -579,7 +579,7 @@ export function PharmacyPage() {
       >
         <Card>
           <CardContent className="p-0">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
               <table className="w-full text-sm table-medical-enhanced">
                 <thead>
                   <tr className="border-b bg-muted/30">
@@ -717,16 +717,17 @@ export function PharmacyPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
+          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="text-xs font-semibold">{isAr ? 'الدواء' : 'Medicine'}</TableHead>
-                <TableHead className="text-xs font-semibold">{isAr ? 'الفئة' : 'Category'}</TableHead>
+                <TableHead className="text-xs font-semibold hidden md:table-cell">{isAr ? 'الفئة' : 'Category'}</TableHead>
                 <TableHead className="text-xs font-semibold">{isAr ? 'المخزون الحالي' : 'Current Stock'}</TableHead>
-                <TableHead className="text-xs font-semibold">{isAr ? 'الحد الأدنى' : 'Min Stock'}</TableHead>
-                <TableHead className="text-xs font-semibold">{isAr ? 'الصلاحية' : 'Expiry'}</TableHead>
+                <TableHead className="text-xs font-semibold hidden sm:table-cell">{isAr ? 'الحد الأدنى' : 'Min Stock'}</TableHead>
+                <TableHead className="text-xs font-semibold hidden md:table-cell">{isAr ? 'الصلاحية' : 'Expiry'}</TableHead>
                 <TableHead className="text-xs font-semibold">{isAr ? 'الحالة' : 'Status'}</TableHead>
-                <TableHead className="text-xs font-semibold text-end">{isAr ? 'إجراء' : 'Action'}</TableHead>
+                <TableHead className="text-xs font-semibold text-end hidden sm:table-cell">{isAr ? 'إجراء' : 'Action'}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -744,14 +745,14 @@ export function PharmacyPage() {
                       <span className="text-sm font-medium">{item.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell><span className="text-xs text-muted-foreground">{isAr ? item.categoryAr : item.category}</span></TableCell>
+                  <TableCell className="hidden md:table-cell"><span className="text-xs text-muted-foreground">{isAr ? item.categoryAr : item.category}</span></TableCell>
                   <TableCell>
                     <span className={`text-sm font-semibold tabular-nums ${item.currentStock <= item.minStock ? 'text-rose-600' : 'text-amber-600'}`}>
                       {item.currentStock}
                     </span>
                   </TableCell>
-                  <TableCell><span className="text-xs text-muted-foreground tabular-nums">{item.minStock}</span></TableCell>
-                  <TableCell><span className="text-xs">{item.expiry}</span></TableCell>
+                  <TableCell className="hidden sm:table-cell"><span className="text-xs text-muted-foreground tabular-nums">{item.minStock}</span></TableCell>
+                  <TableCell className="hidden md:table-cell"><span className="text-xs">{item.expiry}</span></TableCell>
                   <TableCell>
                     {item.currentStock <= item.minStock ? (
                       <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border-0 text-[10px]">
@@ -763,7 +764,7 @@ export function PharmacyPage() {
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-end">
+                  <TableCell className="text-end hidden sm:table-cell">
                     <Button variant="ghost" size="sm" className="h-7 text-[10px] gap-1 text-[#038387] hover:text-[#038387] hover:bg-[#038387]/10">
                       <Package className="w-3 h-3" />
                       {isAr ? 'أعد الطلب' : 'Reorder'}
@@ -773,6 +774,7 @@ export function PharmacyPage() {
               ))}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

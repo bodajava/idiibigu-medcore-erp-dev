@@ -1,0 +1,1801 @@
+     1→'use client'
+     2→
+     3→import { useAppStore } from '@/store/app-store'
+     4→import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+     5→import { Badge } from '@/components/ui/badge'
+     6→import { Button } from '@/components/ui/button'
+     7→import { Input } from '@/components/ui/input'
+     8→import { Label } from '@/components/ui/label'
+     9→import { Switch } from '@/components/ui/switch'
+    10→import { Separator } from '@/components/ui/separator'
+    11→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+    12→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    13→import {
+    14→  Settings, Building2, Palette, Bell, Shield, Plug, Info,
+    15→  Globe, Mail, Phone, Clock, Save, Check, AlertCircle,
+    16→  Key, Lock, Monitor, Server, HardDrive, RefreshCw, ExternalLink,
+    17→  Sun, Moon, MonitorDot, Volume2, VolumeX, Eye, EyeOff,
+    18→  ShieldCheck, Timer, KeyRound, Copy, Webhook, Activity,
+    19→  Heart, Cpu, Database, Wifi, ChevronRight, SlidersHorizontal,
+    20→  LayoutDashboard, PaletteIcon, Users, Pencil, Trash2, Plus, UserPlus
+    21→} from 'lucide-react'
+    22→import { motion } from 'framer-motion'
+    23→import { useState, useCallback, useEffect } from 'react'
+    24→import { toast } from 'sonner'
+    25→import {
+    26→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    27→} from '@/components/ui/table'
+    28→import {
+    29→  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+    30→} from '@/components/ui/dialog'
+    31→import { Checkbox } from '@/components/ui/checkbox'
+    32→import { Textarea } from '@/components/ui/textarea'
+    33→import { ScrollArea } from '@/components/ui/scroll-area'
+    34→
+    35→/* ─── Reusable Sub-Components ─── */
+    36→
+    37→function ToggleRow({ label, description, checked, onCheckedChange, icon: Icon }: {
+    38→  label: string
+    39→  description: string
+    40→  checked: boolean
+    41→  onCheckedChange: (v: boolean) => void
+    42→  icon?: typeof Settings
+    43→}) {
+    44→  return (
+    45→    <div className="flex items-center justify-between py-3.5 group hover:bg-muted/20 -mx-2 px-2 rounded-lg transition-colors">
+    46→      <div className="flex items-start gap-3">
+    47→        {Icon && (
+    48→          <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center shrink-0 mt-0.5">
+    49→            <Icon className="w-4 h-4 text-muted-foreground" />
+    50→          </div>
+    51→        )}
+    52→        <div>
+    53→          <p className="text-sm font-medium">{label}</p>
+    54→          <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+    55→        </div>
+    56→      </div>
+    57→      <Switch checked={checked} onCheckedChange={onCheckedChange} />
+    58→    </div>
+    59→  )
+    60→}
+    61→
+    62→function SectionCard({ title, description, icon: Icon, children }: {
+    63→  title: string
+    64→  description: string
+    65→  icon: typeof Settings
+    66→  children: React.ReactNode
+    67→}) {
+    68→  return (
+    69→    <Card className="medical-card">
+    70→      <CardHeader className="pb-3">
+    71→        <div className="flex items-center gap-2">
+    72→          <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+    73→            <Icon className="w-4 h-4 text-[#038387]" />
+    74→          </div>
+    75→          <div>
+    76→            <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+    77→            {description && <CardDescription className="text-[10px] mt-0.5">{description}</CardDescription>}
+    78→          </div>
+    79→        </div>
+    80→      </CardHeader>
+    81→      <CardContent className="space-y-0 divide-y divide-border/50">
+    82→        {children}
+    83→      </CardContent>
+    84→    </Card>
+    85→  )
+    86→}
+    87→
+    88→function SelectRow({ label, icon: Icon, value, onValueChange, options }: {
+    89→  label: string
+    90→  icon?: typeof Settings
+    91→  value: string
+    92→  onValueChange: (v: string) => void
+    93→  options: { value: string; label: string }[]
+    94→}) {
+    95→  return (
+    96→    <div className="flex items-center justify-between py-3.5 group hover:bg-muted/20 -mx-2 px-2 rounded-lg transition-colors">
+    97→      <div className="flex items-center gap-3">
+    98→        {Icon && (
+    99→          <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center shrink-0">
+   100→            <Icon className="w-4 h-4 text-muted-foreground" />
+   101→          </div>
+   102→        )}
+   103→        <Label className="text-sm font-medium">{label}</Label>
+   104→      </div>
+   105→      <Select value={value} onValueChange={onValueChange}>
+   106→        <SelectTrigger className="w-48 h-8 text-xs">
+   107→          <SelectValue />
+   108→        </SelectTrigger>
+   109→        <SelectContent>
+   110→          {options.map((opt) => (
+   111→            <SelectItem key={opt.value} value={opt.value} className="text-xs">
+   112→              {opt.label}
+   113→            </SelectItem>
+   114→          ))}
+   115→        </SelectContent>
+   116→      </Select>
+   117→    </div>
+   118→  )
+   119→}
+   120→
+   121→/* ─── Main Settings Page ─── */
+   122→
+   123→export function SettingsPage() {
+   124→  const { language } = useAppStore()
+   125→  const isAr = language === 'ar'
+   126→  const [hasChanges, setHasChanges] = useState(false)
+   127→  const [saving, setSaving] = useState(false)
+   128→
+   129→  // General
+   130→  const [orgName, setOrgName] = useState('MedCore General Hospital')
+   131→  const [orgEmail, setOrgEmail] = useState('info@medcore-hospital.com')
+   132→  const [orgPhone, setOrgPhone] = useState('+1-555-0100')
+   133→  const [languagePref, setLanguagePref] = useState('en')
+   134→  const [timezone, setTimezone] = useState('UTC+3')
+   135→  const [dateFormat, setDateFormat] = useState('YYYY-MM-DD')
+   136→  const [currency, setCurrency] = useState('USD')
+   137→
+   138→  // Appearance
+   139→  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('light')
+   140→  const [accentColor, setAccentColor] = useState('#038387')
+   141→  const [sidebarPosition, setSidebarPosition] = useState<'left' | 'right'>('left')
+   142→  const [compactMode, setCompactMode] = useState(false)
+   143→  const [animationsEnabled, setAnimationsEnabled] = useState(true)
+   144→
+   145→  // Notifications
+   146→  const [emailNotifications, setEmailNotifications] = useState(true)
+   147→  const [smsAlerts, setSmsAlerts] = useState(false)
+   148→  const [pushNotifications, setPushNotifications] = useState(true)
+   149→  const [notificationSounds, setNotificationSounds] = useState(true)
+   150→  const [appointmentReminders, setAppointmentReminders] = useState(true)
+   151→  const [labResultAlerts, setLabResultAlerts] = useState(true)
+   152→  const [billingAlerts, setBillingAlerts] = useState(true)
+   153→  const [systemAlerts, setSystemAlerts] = useState(true)
+   154→
+   155→  // Security
+   156→  const [twoFactorAuth, setTwoFactorAuth] = useState(false)
+   157→  const [sessionTimeout, setSessionTimeout] = useState('30')
+   158→  const [passwordMinLength, setPasswordMinLength] = useState('8')
+   159→  const [requireSpecialChars, setRequireSpecialChars] = useState(true)
+   160→  const [requireNumbers, setRequireNumbers] = useState(true)
+   161→  const [autoBackup, setAutoBackup] = useState(true)
+   162→  const [auditLog, setAuditLog] = useState(true)
+   163→
+   164→  // Audit log entries for Security tab
+   165→  const [securityAuditLogs, setSecurityAuditLogs] = useState<Array<{
+   166→    id: string
+   167→    action: string
+   168→    entity: string
+   169→    details: string | null
+   170→    createdAt: string
+   171→    user: { name: string; nameAr: string | null } | null
+   172→  }>>([])
+   173→
+   174→  // Integration
+   175→  const [apiKeyEnabled, setApiKeyEnabled] = useState(true)
+   176→  const [apiKeyValue] = useState('mcr_live_sk_a1b2c3d4e5f6g7h8')
+   177→  const [webhookUrl, setWebhookUrl] = useState('https://hooks.medcore.com/v1/events')
+   178→  const [hl7Enabled, setHl7Enabled] = useState(false)
+   179→  const [fhirEnabled, setFhirEnabled] = useState(true)
+   180→  const [fhirServer, setFhirServer] = useState('https://fhir.medcore.com/r4')
+   181→  const [labSystemConnected, setLabSystemConnected] = useState(true)
+   182→  const [insuranceConnected, setInsuranceConnected] = useState(true)
+   183→  const [pharmacyConnected, setPharmacyConnected] = useState(true)
+   184→
+   185→  const markChanged = useCallback(() => setHasChanges(true), [])
+   186→
+   187→  // Fetch last 5 audit logs for Security tab
+   188→  const fetchSecurityAuditLogs = async () => {
+   189→    try {
+   190→      const res = await fetch('/api/audit?limit=5')
+   191→      if (res.ok) {
+   192→        const data = await res.json()
+   193→        setSecurityAuditLogs(data.logs || [])
+   194→      }
+   195→    } catch {
+   196→      // ignore
+   197→    }
+   198→  }
+   199→
+   200→  useEffect(() => {
+   201→    // eslint-disable-next-line react-hooks/set-state-in-effect
+   202→    void fetchSecurityAuditLogs()
+   203→  }, [])
+   204→
+   205→  const handleSave = useCallback(() => {
+   206→    setSaving(true)
+   207→    setTimeout(() => {
+   208→      setSaving(false)
+   209→      setHasChanges(false)
+   210→      toast.success(
+   211→        isAr ? 'تم حفظ الإعدادات بنجاح' : 'Settings saved successfully',
+   212→        {
+   213→          description: isAr ? 'تم تحديث جميع التغييرات' : 'All changes have been updated',
+   214→        }
+   215→      )
+   216→    }, 800)
+   217→  }, [isAr])
+   218→
+   219→  const handleCopyKey = useCallback(() => {
+   220→    navigator.clipboard.writeText(apiKeyValue)
+   221→    toast.success(isAr ? 'تم نسخ مفتاح API' : 'API key copied to clipboard')
+   222→  }, [isAr, apiKeyValue])
+   223→
+   224→  /* ─── Users & Roles State ─── */
+   225→  const [usersList, setUsersList] = useState<any[]>([])
+   226→  const [rolesList, setRolesList] = useState<any[]>([])
+   227→  const [usersLoading, setUsersLoading] = useState(false)
+   228→  const [rolesLoading, setRolesLoading] = useState(false)
+   229→
+   230→  // User dialog
+   231→  const [userDialogOpen, setUserDialogOpen] = useState(false)
+   232→  const [userEditingId, setUserEditingId] = useState<string | null>(null)
+   233→  const [userForm, setUserForm] = useState({ name: '', nameAr: '', email: '', phone: '', password: '', role: 'staff' })
+   234→
+   235→  // Role dialog
+   236→  const [roleDialogOpen, setRoleDialogOpen] = useState(false)
+   237→  const [roleEditingId, setRoleEditingId] = useState<string | null>(null)
+   238→  const [roleForm, setRoleForm] = useState({ name: '', nameAr: '', description: '', permissions: '{}' })
+   239→
+   240→  // Permissions modules
+   241→  const permissionModules = [
+   242→    'dashboard', 'patients', 'appointments', 'doctors', 'prescriptions',
+   243→    'laboratory', 'pharmacy', 'billing', 'rooms', 'nursing', 'hr', 'crm',
+   244→    'accounting', 'reports', 'ai-assistant', 'settings', 'notifications', 'telemedicine'
+   245→  ]
+   246→  const permissionActions = ['read', 'write', 'delete', 'manage']
+   247→
+   248→  // Fetch users
+   249→  const fetchUsers = async () => {
+   250→    setUsersLoading(true)
+   251→    try {
+   252→      const res = await fetch('/api/auth/users')
+   253→      if (res.ok) {
+   254→        const data = await res.json()
+   255→        setUsersList(data.users || [])
+   256→      }
+   257→    } catch (err) {
+   258→      console.error('Fetch users error:', err)
+   259→    }
+   260→    setUsersLoading(false)
+   261→  }
+   262→
+   263→  // Fetch roles
+   264→  const fetchRoles = async () => {
+   265→    setRolesLoading(true)
+   266→    try {
+   267→      const res = await fetch('/api/auth/roles')
+   268→      if (res.ok) {
+   269→        const data = await res.json()
+   270→        setRolesList(data.roles || [])
+   271→      }
+   272→    } catch (err) {
+   273→      console.error('Fetch roles error:', err)
+   274→    }
+   275→    setRolesLoading(false)
+   276→  }
+   277→
+   278→  useEffect(() => {
+   279→    // eslint-disable-next-line react-hooks/set-state-in-effect
+   280→    void fetchUsers()
+   281→    void fetchRoles()
+   282→  }, [])
+   283→
+   284→  // User CRUD handlers
+   285→  const openAddUserDialog = useCallback(() => {
+   286→    setUserEditingId(null)
+   287→    setUserForm({ name: '', nameAr: '', email: '', phone: '', password: '', role: 'staff' })
+   288→    setUserDialogOpen(true)
+   289→  }, [])
+   290→
+   291→  const openEditUserDialog = useCallback((user: any) => {
+   292→    setUserEditingId(user.id)
+   293→    setUserForm({
+   294→      name: user.name || '',
+   295→      nameAr: user.nameAr || '',
+   296→      email: user.email || '',
+   297→      phone: user.phone || '',
+   298→      password: '',
+   299→      role: user.role || 'staff',
+   300→    })
+   301→    setUserDialogOpen(true)
+   302→  }, [])
+   303→
+   304→  const handleSaveUser = useCallback(async () => {
+   305→    if (!userForm.name || !userForm.email) {
+   306→      toast.error(isAr ? 'الاسم والبريد الإلكتروني مطلوبان' : 'Name and email are required')
+   307→      return
+   308→    }
+   309→    try {
+   310→      const payload: any = {
+   311→        name: userForm.name,
+   312→        nameAr: userForm.nameAr || undefined,
+   313→        email: userForm.email,
+   314→        phone: userForm.phone || undefined,
+   315→        role: userForm.role,
+   316→      }
+   317→      if (!userEditingId && !userForm.password) {
+   318→        toast.error(isAr ? 'كلمة المرور مطلوبة للمستخدم الجديد' : 'Password is required for new user')
+   319→        return
+   320→      }
+   321→      if (userForm.password) {
+   322→        payload.password = userForm.password
+   323→      }
+   324→
+   325→      let res: Response
+   326→      if (userEditingId) {
+   327→        res = await fetch('/api/auth/users', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: userEditingId, ...payload }) })
+   328→      } else {
+   329→        res = await fetch('/api/auth/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+   330→      }
+   331→
+   332→      if (res.ok) {
+   333→        toast.success(userEditingId ? (isAr ? 'تم تحديث المستخدم' : 'User updated') : (isAr ? 'تم إنشاء المستخدم' : 'User created'))
+   334→        setUserDialogOpen(false)
+   335→        fetchUsers()
+   336→      } else {
+   337→        const err = await res.json()
+   338→        toast.error(err.error || (isAr ? 'فشل العملية' : 'Operation failed'))
+   339→      }
+   340→    } catch (err) {
+   341→      toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
+   342→    }
+   343→  }, [userForm, userEditingId, isAr, fetchUsers])
+   344→
+   345→  const handleDeleteUser = useCallback(async (userId: string) => {
+   346→    try {
+   347→      const res = await fetch(`/api/auth/users?id=${userId}`, { method: 'DELETE' })
+   348→      if (res.ok) {
+   349→        toast.success(isAr ? 'تم حذف المستخدم' : 'User deleted')
+   350→        fetchUsers()
+   351→      } else {
+   352→        const err = await res.json()
+   353→        toast.error(err.error || (isAr ? 'فشل الحذف' : 'Delete failed'))
+   354→      }
+   355→    } catch (err) {
+   356→      toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
+   357→    }
+   358→  }, [isAr, fetchUsers])
+   359→
+   360→  // Role CRUD handlers
+   361→  const openAddRoleDialog = useCallback(() => {
+   362→    setRoleEditingId(null)
+   363→    setRoleForm({ name: '', nameAr: '', description: '', permissions: '{}' })
+   364→    setRoleDialogOpen(true)
+   365→  }, [])
+   366→
+   367→  const openEditRoleDialog = useCallback((role: any) => {
+   368→    setRoleEditingId(role.id)
+   369→    setRoleForm({
+   370→      name: role.name || '',
+   371→      nameAr: role.nameAr || '',
+   372→      description: role.description || '',
+   373→      permissions: role.permissions || '{}',
+   374→    })
+   375→    setRoleDialogOpen(true)
+   376→  }, [])
+   377→
+   378→  const handleTogglePermission = useCallback((module: string, action: string) => {
+   379→    setRoleForm(prev => {
+   380→      const perms = JSON.parse(prev.permissions || '{}')
+   381→      if (!perms[module]) perms[module] = []
+   382→      const idx = perms[module].indexOf(action)
+   383→      if (idx === -1) {
+   384→        perms[module].push(action)
+   385→      } else {
+   386→        perms[module] = perms[module].filter((a: string) => a !== action)
+   387→        if (perms[module].length === 0) delete perms[module]
+   388→      }
+   389→      return { ...prev, permissions: JSON.stringify(perms) }
+   390→    })
+   391→  }, [])
+   392→
+   393→  const handleSaveRole = useCallback(async () => {
+   394→    if (!roleForm.name) {
+   395→      toast.error(isAr ? 'اسم الدور مطلوب' : 'Role name is required')
+   396→      return
+   397→    }
+   398→    try {
+   399→      const payload = {
+   400→        name: roleForm.name,
+   401→        nameAr: roleForm.nameAr || undefined,
+   402→        description: roleForm.description || undefined,
+   403→        permissions: roleForm.permissions,
+   404→      }
+   405→
+   406→      let res: Response
+   407→      if (roleEditingId) {
+   408→        res = await fetch('/api/auth/roles', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: roleEditingId, ...payload }) })
+   409→      } else {
+   410→        res = await fetch('/api/auth/roles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+   411→      }
+   412→
+   413→      if (res.ok) {
+   414→        toast.success(roleEditingId ? (isAr ? 'تم تحديث الدور' : 'Role updated') : (isAr ? 'تم إنشاء الدور' : 'Role created'))
+   415→        setRoleDialogOpen(false)
+   416→        fetchRoles()
+   417→      } else {
+   418→        const err = await res.json()
+   419→        toast.error(err.error || (isAr ? 'فشل العملية' : 'Operation failed'))
+   420→      }
+   421→    } catch (err) {
+   422→      toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
+   423→    }
+   424→  }, [roleForm, roleEditingId, isAr, fetchRoles])
+   425→
+   426→  const handleDeleteRole = useCallback(async (roleId: string) => {
+   427→    try {
+   428→      const res = await fetch(`/api/auth/roles?id=${roleId}`, { method: 'DELETE' })
+   429→      if (res.ok) {
+   430→        toast.success(isAr ? 'تم حذف الدور' : 'Role deleted')
+   431→        fetchRoles()
+   432→        fetchUsers()
+   433→      } else {
+   434→        const err = await res.json()
+   435→        toast.error(err.error || (isAr ? 'فشل الحذف' : 'Delete failed'))
+   436→      }
+   437→    } catch (err) {
+   438→      toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
+   439→    }
+   440→  }, [isAr, fetchRoles, fetchUsers])
+   441→
+   442→  // Count total permissions for a role
+   443→  const countPermissions = useCallback((permissionsStr: string) => {
+   444→    try {
+   445→      const perms = JSON.parse(permissionsStr || '{}')
+   446→      let count = 0
+   447→      for (const mod of Object.values(perms) as string[][]) {
+   448→        count += mod.length
+   449→      }
+   450→      return count
+   451→    } catch {
+   452→      return 0
+   453→    }
+   454→  }, [])
+   455→
+   456→  const tabs = [
+   457→    { id: 'general', label: isAr ? 'عام' : 'General', icon: Building2 },
+   458→    { id: 'users-roles', label: isAr ? 'المستخدمين والأدوار' : 'Users & Roles', icon: Users },
+   459→    { id: 'appearance', label: isAr ? 'المظهر' : 'Appearance', icon: Palette },
+   460→    { id: 'notifications', label: isAr ? 'الإشعارات' : 'Notifications', icon: Bell },
+   461→    { id: 'security', label: isAr ? 'الأمان' : 'Security', icon: Shield },
+   462→    { id: 'integration', label: isAr ? 'التكامل' : 'Integration', icon: Plug },
+   463→    { id: 'about', label: isAr ? 'حول' : 'About', icon: Info },
+   464→  ]
+   465→
+   466→  const themeOptions = [
+   467→    { value: 'light', label: isAr ? 'فاتح' : 'Light' },
+   468→    { value: 'dark', label: isAr ? 'داكن' : 'Dark' },
+   469→    { value: 'system', label: isAr ? 'النظام' : 'System' },
+   470→  ]
+   471→
+   472→  const accentColors = [
+   473→    { color: '#038387', name: 'Teal' },
+   474→    { color: '#0d9488', name: 'Teal Light' },
+   475→    { color: '#059669', name: 'Emerald' },
+   476→    { color: '#0e7490', name: 'Cyan' },
+   477→    { color: '#0891b2', name: 'Cyan Dark' },
+   478→    { color: '#d97706', name: 'Amber' },
+   479→    { color: '#dc2626', name: 'Rose' },
+   480→    { color: '#7c3aed', name: 'Violet' },
+   481→  ]
+   482→
+   483→  const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : MonitorDot
+   484→
+   485→  return (
+   486→    <div className="space-y-6">
+   487→      {/* Page Header */}
+   488→      <div className="flex items-center justify-between flex-wrap gap-3">
+   489→        <div className="flex items-center gap-3">
+   490→          <div className="w-12 h-12 rounded-2xl bg-[#038387]/10 flex items-center justify-center shadow-sm">
+   491→            <Settings className="w-6 h-6 text-[#038387]" />
+   492→          </div>
+   493→          <div>
+   494→            <h1 className="text-3xl font-extrabold tracking-tight">
+   495→              {isAr ? 'إعدادات النظام' : 'System Settings'}
+   496→            </h1>
+   497→            <p className="text-muted-foreground text-sm mt-0.5">
+   498→              {isAr ? 'تكوين وإدارة إعدادات النظام' : 'Configure and manage system settings'}
+   499→            </p>
+   500→          </div>
+   501→        </div>
+   502→        <div className="flex items-center gap-2">
+   503→          {hasChanges && (
+   504→            <motion.div
+   505→              initial={{ opacity: 0, scale: 0.9 }}
+   506→              animate={{ opacity: 1, scale: 1 }}
+   507→              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 text-xs"
+   508→            >
+   509→              <div className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+   510→              {isAr ? 'تغييرات غير محفوظة' : 'Unsaved changes'}
+   511→            </motion.div>
+   512→          )}
+   513→          <Button
+   514→            size="sm"
+   515→            className="bg-[#038387] hover:bg-[#038387]/90 text-white min-w-[120px]"
+   516→            onClick={handleSave}
+   517→            disabled={saving}
+   518→          >
+   519→            {saving ? (
+   520→              <RefreshCw className="w-4 h-4 animate-spin" />
+   521→            ) : (
+   522→              <Save className="w-4 h-4 me-2" />
+   523→            )}
+   524→            {saving
+   525→              ? isAr ? 'جارٍ الحفظ...' : 'Saving...'
+   526→              : isAr ? 'حفظ التغييرات' : 'Save Changes'}
+   527→          </Button>
+   528→        </div>
+   529→      </div>
+   530→
+   531→      {/* Settings Tabs */}
+   532→      <Tabs defaultValue="general" className="space-y-6">
+   533→        <TabsList className="flex flex-wrap h-auto gap-1 bg-muted/50 p-1">
+   534→          {tabs.map((tab) => {
+   535→            const Icon = tab.icon
+   536→            return (
+   537→              <TabsTrigger
+   538→                key={tab.id}
+   539→                value={tab.id}
+   540→                className="text-xs gap-1.5 px-3 py-2 data-[state=active]:bg-[#038387] data-[state=active]:text-white"
+   541→              >
+   542→                <Icon className="w-3.5 h-3.5" />
+   543→                {tab.label}
+   544→              </TabsTrigger>
+   545→            )
+   546→          })}
+   547→        </TabsList>
+   548→
+   549→        {/* ═══════ General Tab ═══════ */}
+   550→        <TabsContent value="general" className="space-y-4">
+   551→          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+   552→            <SectionCard
+   553→              title={isAr ? 'معلومات المنظمة' : 'Organization Information'}
+   554→              description={isAr ? 'الاسم ومعلومات الاتصال الأساسية' : 'Basic name and contact information'}
+   555→              icon={Building2}
+   556→            >
+   557→              <div className="pt-2 space-y-4">
+   558→                <div className="space-y-1.5">
+   559→                  <Label className="text-xs font-medium flex items-center gap-1.5">
+   560→                    <Building2 className="w-3 h-3 text-muted-foreground" />
+   561→                    {isAr ? 'اسم المنظمة' : 'Organization Name'}
+   562→                  </Label>
+   563→                  <Input
+   564→                    value={orgName}
+   565→                    onChange={(e) => { setOrgName(e.target.value); markChanged() }}
+   566→                    className="h-9 text-sm"
+   567→                  />
+   568→                </div>
+   569→                <div className="space-y-1.5">
+   570→                  <Label className="text-xs font-medium flex items-center gap-1.5">
+   571→                    <Mail className="w-3 h-3 text-muted-foreground" />
+   572→                    {isAr ? 'البريد الإلكتروني' : 'Email'}
+   573→                  </Label>
+   574→                  <Input
+   575→                    type="email"
+   576→                    value={orgEmail}
+   577→                    onChange={(e) => { setOrgEmail(e.target.value); markChanged() }}
+   578→                    className="h-9 text-sm"
+   579→                  />
+   580→                </div>
+   581→                <div className="space-y-1.5">
+   582→                  <Label className="text-xs font-medium flex items-center gap-1.5">
+   583→                    <Phone className="w-3 h-3 text-muted-foreground" />
+   584→                    {isAr ? 'الهاتف' : 'Phone'}
+   585→                  </Label>
+   586→                  <Input
+   587→                    value={orgPhone}
+   588→                    onChange={(e) => { setOrgPhone(e.target.value); markChanged() }}
+   589→                    className="h-9 text-sm"
+   590→                  />
+   591→                </div>
+   592→              </div>
+   593→            </SectionCard>
+   594→
+   595→            <SectionCard
+   596→              title={isAr ? 'المنطقة والتنسيق' : 'Locale & Format'}
+   597→              description={isAr ? 'إعدادات المنطقة الزمنية والتنسيق' : 'Timezone and format configuration'}
+   598→              icon={Globe}
+   599→            >
+   600→              <div className="pt-1">
+   601→                <SelectRow
+   602→                  label={isAr ? 'اللغة' : 'Language'}
+   603→                  icon={Globe}
+   604→                  value={languagePref}
+   605→                  onValueChange={(v) => { setLanguagePref(v); markChanged() }}
+   606→                  options={[
+   607→                    { value: 'en', label: 'English' },
+   608→                    { value: 'ar', label: 'العربية (Arabic)' },
+   609→                    { value: 'fr', label: 'Français (French)' },
+   610→                  ]}
+   611→                />
+   612→                <SelectRow
+   613→                  label={isAr ? 'المنطقة الزمنية' : 'Timezone'}
+   614→                  icon={Clock}
+   615→                  value={timezone}
+   616→                  onValueChange={(v) => { setTimezone(v); markChanged() }}
+   617→                  options={[
+   618→                    { value: 'UTC+0', label: 'UTC+0 (London)' },
+   619→                    { value: 'UTC+1', label: 'UTC+1 (Paris/Berlin)' },
+   620→                    { value: 'UTC+3', label: 'UTC+3 (Riyadh/Moscow)' },
+   621→                    { value: 'UTC+4', label: 'UTC+4 (Dubai)' },
+   622→                    { value: 'UTC+5.5', label: 'UTC+5:30 (Mumbai)' },
+   623→                    { value: 'UTC+8', label: 'UTC+8 (Singapore)' },
+   624→                    { value: 'UTC-5', label: 'UTC-5 (New York)' },
+   625→                    { value: 'UTC-8', label: 'UTC-8 (Los Angeles)' },
+   626→                  ]}
+   627→                />
+   628→                <SelectRow
+   629→                  label={isAr ? 'تنسيق التاريخ' : 'Date Format'}
+   630→                  icon={CalendarIcon}
+   631→                  value={dateFormat}
+   632→                  onValueChange={(v) => { setDateFormat(v); markChanged() }}
+   633→                  options={[
+   634→                    { value: 'YYYY-MM-DD', label: 'YYYY-MM-DD (2025-01-15)' },
+   635→                    { value: 'DD/MM/YYYY', label: 'DD/MM/YYYY (15/01/2025)' },
+   636→                    { value: 'MM/DD/YYYY', label: 'MM/DD/YYYY (01/15/2025)' },
+   637→                    { value: 'DD-MMM-YYYY', label: 'DD-MMM-YYYY (15-Jan-2025)' },
+   638→                  ]}
+   639→                />
+   640→                <SelectRow
+   641→                  label={isAr ? 'العملة' : 'Currency'}
+   642→                  icon={Globe}
+   643→                  value={currency}
+   644→                  onValueChange={(v) => { setCurrency(v); markChanged() }}
+   645→                  options={[
+   646→                    { value: 'USD', label: 'USD ($) - US Dollar' },
+   647→                    { value: 'EUR', label: 'EUR (€) - Euro' },
+   648→                    { value: 'GBP', label: 'GBP (£) - British Pound' },
+   649→                    { value: 'SAR', label: 'SAR (﷼) - Saudi Riyal' },
+   650→                    { value: 'AED', label: 'AED (د.إ) - UAE Dirham' },
+   651→                  ]}
+   652→                />
+   653→              </div>
+   654→            </SectionCard>
+   655→          </div>
+   656→        </TabsContent>
+   657→
+   658→        {/* ═══════ Users & Roles Tab ═══════ */}
+   659→        <TabsContent value="users-roles" className="space-y-6">
+   660→          {/* ── Users Management ── */}
+   661→          <SectionCard
+   662→            title={isAr ? 'إدارة المستخدمين' : 'Users Management'}
+   663→            description={isAr ? 'إدارة حسابات المستخدمين والأدوار' : 'Manage user accounts and roles'}
+   664→            icon={UserPlus}
+   665→          >
+   666→            <div className="pt-2">
+   667→              <div className="flex items-center justify-between mb-4">
+   668→                <div className="flex items-center gap-2">
+   669→                  <Badge variant="secondary" className="text-xs bg-[#038387]/10 text-[#038387]">
+   670→                    {usersList.length} {isAr ? 'مستخدم' : 'users'}
+   671→                  </Badge>
+   672→                </div>
+   673→                <Button
+   674→                  size="sm"
+   675→                  className="bg-[#038387] hover:bg-[#038387]/90 text-white text-xs gap-1.5"
+   676→                  onClick={openAddUserDialog}
+   677→                >
+   678→                  <Plus className="w-3.5 h-3.5" />
+   679→                  {isAr ? 'إضافة مستخدم' : 'Add User'}
+   680→                </Button>
+   681→              </div>
+   682→
+   683→              {usersLoading ? (
+   684→                <div className="flex items-center justify-center py-8">
+   685→                  <RefreshCw className="w-5 h-5 animate-spin text-muted-foreground" />
+   686→                </div>
+   687→              ) : (
+   688→                <div className="border rounded-lg overflow-hidden">
+   689→                  <div className="max-h-[400px] overflow-y-auto">
+   690→                    <Table>
+   691→                      <TableHeader>
+   692→                        <TableRow className="bg-muted/30 hover:bg-muted/30">
+   693→                          <TableHead className="text-xs font-semibold">{isAr ? 'الاسم' : 'Name'}</TableHead>
+   694→                          <TableHead className="text-xs font-semibold">{isAr ? 'البريد الإلكتروني' : 'Email'}</TableHead>
+   695→                          <TableHead className="text-xs font-semibold">{isAr ? 'الدور' : 'Role'}</TableHead>
+   696→                          <TableHead className="text-xs font-semibold">{isAr ? 'الحالة' : 'Status'}</TableHead>
+   697→                          <TableHead className="text-xs font-semibold">{isAr ? 'آخر دخول' : 'Last Login'}</TableHead>
+   698→                          <TableHead className="text-xs font-semibold text-end">{isAr ? 'إجراءات' : 'Actions'}</TableHead>
+   699→                        </TableRow>
+   700→                      </TableHeader>
+   701→                      <TableBody>
+   702→                        {usersList.length === 0 ? (
+   703→                          <TableRow>
+   704→                            <TableCell colSpan={6} className="text-center py-8 text-muted-foreground text-xs">
+   705→                              {isAr ? 'لا يوجد مستخدمين بعد' : 'No users yet'}
+   706→                            </TableCell>
+   707→                          </TableRow>
+   708→                        ) : (
+   709→                          usersList.map((user) => (
+   710→                            <TableRow key={user.id} className="group">
+   711→                              <TableCell className="text-xs font-medium">
+   712→                                <div className="flex items-center gap-2">
+   713→                                  <div className="w-7 h-7 rounded-full bg-[#038387]/10 flex items-center justify-center shrink-0">
+   714→                                    <span className="text-[10px] font-bold text-[#038387]">
+   715→                                      {user.name?.charAt(0)?.toUpperCase() || '?'}
+   716→                                    </span>
+   717→                                  </div>
+   718→                                  <div>
+   719→                                    <div className="font-medium">{user.name}</div>
+   720→                                    {user.nameAr && (
+   721→                                      <div className="text-[10px] text-muted-foreground">{user.nameAr}</div>
+   722→                                    )}
+   723→                                  </div>
+   724→                                </div>
+   725→                              </TableCell>
+   726→                              <TableCell className="text-xs">{user.email}</TableCell>
+   727→                              <TableCell className="text-xs">
+   728→                                <Badge
+   729→                                  variant="secondary"
+   730→                                  className={`text-[10px] font-medium ${
+   731→                                    user.role === 'admin'
+   732→                                      ? 'bg-amber-500/10 text-amber-600'
+   733→                                      : user.role === 'doctor'
+   734→                                        ? 'bg-emerald-500/10 text-emerald-600'
+   735→                                        : user.role === 'nurse'
+   736→                                          ? 'bg-sky-500/10 text-sky-600'
+   737→                                          : 'bg-[#038387]/10 text-[#038387]'
+   738→                                  }`}
+   739→                                >
+   740→                                  {user.roleObj?.nameAr || user.role}
+   741→                                </Badge>
+   742→                              </TableCell>
+   743→                              <TableCell className="text-xs">
+   744→                                <Badge
+   745→                                  variant="secondary"
+   746→                                  className={`text-[10px] ${
+   747→                                    user.status === 'active'
+   748→                                      ? 'bg-emerald-500/10 text-emerald-600'
+   749→                                      : 'bg-rose-500/10 text-rose-600'
+   750→                                  }`}
+   751→                                >
+   752→                                  <div className={`w-1.5 h-1.5 rounded-full me-1 ${user.status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+   753→                                  {user.status === 'active'
+   754→                                    ? (isAr ? 'نشط' : 'Active')
+   755→                                    : (isAr ? 'غير نشط' : 'Inactive')}
+   756→                                </Badge>
+   757→                              </TableCell>
+   758→                              <TableCell className="text-xs text-muted-foreground">
+   759→                                {user.lastLogin
+   760→                                  ? new Date(user.lastLogin).toLocaleDateString(isAr ? 'ar' : 'en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+   761→                                  : '—'}
+   762→                              </TableCell>
+   763→                              <TableCell className="text-end">
+   764→                                <div className="flex items-center justify-end gap-1">
+   765→                                  <Button
+   766→                                    variant="ghost"
+   767→                                    size="icon"
+   768→                                    className="w-7 h-7 opacity-0 group-hover:opacity-100 transition-opacity"
+   769→                                    onClick={() => openEditUserDialog(user)}
+   770→                                  >
+   771→                                    <Pencil className="w-3.5 h-3.5" />
+   772→                                  </Button>
+   773→                                  <Button
+   774→                                    variant="ghost"
+   775→                                    size="icon"
+   776→                                    className="w-7 h-7 opacity-0 group-hover:opacity-100 transition-opacity text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+   777→                                    onClick={() => handleDeleteUser(user.id)}
+   778→                                  >
+   779→                                    <Trash2 className="w-3.5 h-3.5" />
+   780→                                  </Button>
+   781→                                </div>
+   782→                              </TableCell>
+   783→                            </TableRow>
+   784→                          ))
+   785→                        )}
+   786→                      </TableBody>
+   787→                    </Table>
+   788→                  </div>
+   789→                </div>
+   790→              )}
+   791→            </div>
+   792→          </SectionCard>
+   793→
+   794→          {/* ── Roles Management ── */}
+   795→          <SectionCard
+   796→            title={isAr ? 'إدارة الأدوار' : 'Roles Management'}
+   797→            description={isAr ? 'إنشاء وتكوين أدوار وصلاحيات المستخدمين' : 'Create and configure user roles and permissions'}
+   798→            icon={ShieldCheck}
+   799→          >
+   800→            <div className="pt-2">
+   801→              <div className="flex items-center justify-between mb-4">
+   802→                <div className="flex items-center gap-2">
+   803→                  <Badge variant="secondary" className="text-xs bg-[#038387]/10 text-[#038387]">
+   804→                    {rolesList.length} {isAr ? 'دور' : 'roles'}
+   805→                  </Badge>
+   806→                </div>
+   807→                <Button
+   808→                  size="sm"
+   809→                  className="bg-[#038387] hover:bg-[#038387]/90 text-white text-xs gap-1.5"
+   810→                  onClick={openAddRoleDialog}
+   811→                >
+   812→                  <Plus className="w-3.5 h-3.5" />
+   813→                  {isAr ? 'إضافة دور' : 'Add Role'}
+   814→                </Button>
+   815→              </div>
+   816→
+   817→              {rolesLoading ? (
+   818→                <div className="flex items-center justify-center py-8">
+   819→                  <RefreshCw className="w-5 h-5 animate-spin text-muted-foreground" />
+   820→                </div>
+   821→              ) : (
+   822→                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+   823→                  {rolesList.length === 0 ? (
+   824→                    <div className="col-span-full text-center py-8 text-muted-foreground text-xs">
+   825→                      {isAr ? 'لا توجد أدوار بعد' : 'No roles yet'}
+   826→                    </div>
+   827→                  ) : (
+   828→                    rolesList.map((role) => (
+   829→                      <motion.div
+   830→                        key={role.id}
+   831→                        initial={{ opacity: 0, y: 8 }}
+   832→                        animate={{ opacity: 1, y: 0 }}
+   833→                        transition={{ duration: 0.2 }}
+   834→                        className="border rounded-xl p-4 hover:border-[#038387]/30 hover:shadow-sm transition-all group"
+   835→                      >
+   836→                        <div className="flex items-start justify-between mb-3">
+   837→                          <div className="flex items-center gap-2.5">
+   838→                            <div className="w-9 h-9 rounded-lg bg-[#038387]/10 flex items-center justify-center shrink-0">
+   839→                              <ShieldCheck className="w-4 h-4 text-[#038387]" />
+   840→                            </div>
+   841→                            <div>
+   842→                              <h4 className="text-sm font-semibold">{role.name}</h4>
+   843→                              {role.nameAr && (
+   844→                                <p className="text-[10px] text-muted-foreground">{role.nameAr}</p>
+   845→                              )}
+   846→                            </div>
+   847→                          </div>
+   848→                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+   849→                            <Button
+   850→                              variant="ghost"
+   851→                              size="icon"
+   852→                              className="w-7 h-7"
+   853→                              onClick={() => openEditRoleDialog(role)}
+   854→                            >
+   855→                              <Pencil className="w-3.5 h-3.5" />
+   856→                            </Button>
+   857→                            <Button
+   858→                              variant="ghost"
+   859→                              size="icon"
+   860→                              className="w-7 h-7 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+   861→                              onClick={() => handleDeleteRole(role.id)}
+   862→                            >
+   863→                              <Trash2 className="w-3.5 h-3.5" />
+   864→                            </Button>
+   865→                          </div>
+   866→                        </div>
+   867→                        {role.description && (
+   868→                          <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{role.description}</p>
+   869→                        )}
+   870→                        <div className="flex items-center gap-3">
+   871→                          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+   872→                            <Users className="w-3 h-3" />
+   873→                            <span>{role._count?.users || 0} {isAr ? 'مستخدم' : 'users'}</span>
+   874→                          </div>
+   875→                          <div className="w-px h-3 bg-border" />
+   876→                          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+   877→                            <Key className="w-3 h-3" />
+   878→                            <span>{countPermissions(role.permissions)} {isAr ? 'صلاحية' : 'permissions'}</span>
+   879→                          </div>
+   880→                        </div>
+   881→                      </motion.div>
+   882→                    ))
+   883→                  )}
+   884→                </div>
+   885→              )}
+   886→            </div>
+   887→          </SectionCard>
+   888→
+   889→          {/* ── User Add/Edit Dialog ── */}
+   890→          <Dialog open={userDialogOpen} onOpenChange={setUserDialogOpen}>
+   891→            <DialogContent className="sm:max-w-[480px]">
+   892→              <DialogHeader>
+   893→                <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+   894→                  <UserPlus className="w-4 h-4 text-[#038387]" />
+   895→                  {userEditingId
+   896→                    ? (isAr ? 'تعديل المستخدم' : 'Edit User')
+   897→                    : (isAr ? 'إضافة مستخدم جديد' : 'Add New User')}
+   898→                </DialogTitle>
+   899→                <DialogDescription className="text-xs">
+   900→                  {userEditingId
+   901→                    ? (isAr ? 'تحديث بيانات المستخدم' : 'Update user information')
+   902→                    : (isAr ? 'إنشاء حساب مستخدم جديد' : 'Create a new user account')}
+   903→                </DialogDescription>
+   904→              </DialogHeader>
+   905→              <div className="grid gap-3 py-2">
+   906→                <div className="grid grid-cols-2 gap-3">
+   907→                  <div className="space-y-1.5">
+   908→                    <Label className="text-xs font-medium">{isAr ? 'الاسم (إنجليزي)' : 'Name (English)'}</Label>
+   909→                    <Input
+   910→                      value={userForm.name}
+   911→                      onChange={(e) => setUserForm(p => ({ ...p, name: e.target.value }))}
+   912→                      className="h-9 text-sm"
+   913→                      placeholder={isAr ? 'John Doe' : 'John Doe'}
+   914→                    />
+   915→                  </div>
+   916→                  <div className="space-y-1.5">
+   917→                    <Label className="text-xs font-medium">{isAr ? 'الاسم (عربي)' : 'Name (Arabic)'}</Label>
+   918→                    <Input
+   919→                      value={userForm.nameAr}
+   920→                      onChange={(e) => setUserForm(p => ({ ...p, nameAr: e.target.value }))}
+   921→                      className="h-9 text-sm"
+   922→                      placeholder={isAr ? 'محمد أحمد' : 'محمد أحمد'}
+   923→                      dir="rtl"
+   924→                    />
+   925→                  </div>
+   926→                </div>
+   927→                <div className="space-y-1.5">
+   928→                  <Label className="text-xs font-medium">{isAr ? 'البريد الإلكتروني' : 'Email'}</Label>
+   929→                  <Input
+   930→                    type="email"
+   931→                    value={userForm.email}
+   932→                    onChange={(e) => setUserForm(p => ({ ...p, email: e.target.value }))}
+   933→                    className="h-9 text-sm"
+   934→                    placeholder="user@example.com"
+   935→                  />
+   936→                </div>
+   937→                <div className="space-y-1.5">
+   938→                  <Label className="text-xs font-medium">{isAr ? 'الهاتف' : 'Phone'}</Label>
+   939→                  <Input
+   940→                    value={userForm.phone}
+   941→                    onChange={(e) => setUserForm(p => ({ ...p, phone: e.target.value }))}
+   942→                    className="h-9 text-sm"
+   943→                    placeholder="+966 5xx xxx xxxx"
+   944→                  />
+   945→                </div>
+   946→                <div className="space-y-1.5">
+   947→                  <Label className="text-xs font-medium">
+   948→                    {isAr ? 'كلمة المرور' : 'Password'}
+   949→                    {!userEditingId && <span className="text-rose-500 ms-1">*</span>}
+   950→                  </Label>
+   951→                  <Input
+   952→                    type="password"
+   953→                    value={userForm.password}
+   954→                    onChange={(e) => setUserForm(p => ({ ...p, password: e.target.value }))}
+   955→                    className="h-9 text-sm"
+   956→                    placeholder={userEditingId ? (isAr ? 'اتركها فارغة للإبقاء' : 'Leave empty to keep') : '••••••••'}
+   957→                  />
+   958→                </div>
+   959→                <div className="space-y-1.5">
+   960→                  <Label className="text-xs font-medium">{isAr ? 'الدور' : 'Role'}</Label>
+   961→                  <Select value={userForm.role} onValueChange={(v) => setUserForm(p => ({ ...p, role: v }))}>
+   962→                    <SelectTrigger className="h-9 text-sm">
+   963→                      <SelectValue />
+   964→                    </SelectTrigger>
+   965→                    <SelectContent>
+   966→                      {rolesList.map((r) => (
+   967→                        <SelectItem key={r.id} value={r.name} className="text-xs">
+   968→                          {isAr && r.nameAr ? r.nameAr : r.name}
+   969→                        </SelectItem>
+   970→                      ))}
+   971→                    </SelectContent>
+   972→                  </Select>
+   973→                </div>
+   974→              </div>
+   975→              <DialogFooter className="gap-2">
+   976→                <Button variant="outline" size="sm" onClick={() => setUserDialogOpen(false)}>
+   977→                  {isAr ? 'إلغاء' : 'Cancel'}
+   978→                </Button>
+   979→                <Button
+   980→                  size="sm"
+   981→                  className="bg-[#038387] hover:bg-[#038387]/90 text-white"
+   982→                  onClick={handleSaveUser}
+   983→                >
+   984→                  <Check className="w-3.5 h-3.5 me-1.5" />
+   985→                  {userEditingId ? (isAr ? 'تحديث' : 'Update') : (isAr ? 'إنشاء' : 'Create')}
+   986→                </Button>
+   987→              </DialogFooter>
+   988→            </DialogContent>
+   989→          </Dialog>
+   990→
+   991→          {/* ── Role Add/Edit Dialog ── */}
+   992→          <Dialog open={roleDialogOpen} onOpenChange={setRoleDialogOpen}>
+   993→            <DialogContent className="sm:max-w-[580px] max-h-[90vh]">
+   994→              <DialogHeader>
+   995→                <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+   996→                  <ShieldCheck className="w-4 h-4 text-[#038387]" />
+   997→                  {roleEditingId
+   998→                    ? (isAr ? 'تعديل الدور' : 'Edit Role')
+   999→                    : (isAr ? 'إضافة دور جديد' : 'Add New Role')}
+  1000→                </DialogTitle>
+  1001→                <DialogDescription className="text-xs">
+  1002→                  {isAr ? 'تحديد اسم الدور والصلاحيات' : 'Define the role name and permissions'}
+  1003→                </DialogDescription>
+  1004→              </DialogHeader>
+  1005→              <div className="grid gap-3 py-2">
+  1006→                <div className="grid grid-cols-2 gap-3">
+  1007→                  <div className="space-y-1.5">
+  1008→                    <Label className="text-xs font-medium">{isAr ? 'اسم الدور (إنجليزي)' : 'Role Name (English)'}</Label>
+  1009→                    <Input
+  1010→                      value={roleForm.name}
+  1011→                      onChange={(e) => setRoleForm(p => ({ ...p, name: e.target.value }))}
+  1012→                      className="h-9 text-sm"
+  1013→                      placeholder="manager"
+  1014→                    />
+  1015→                  </div>
+  1016→                  <div className="space-y-1.5">
+  1017→                    <Label className="text-xs font-medium">{isAr ? 'اسم الدور (عربي)' : 'Role Name (Arabic)'}</Label>
+  1018→                    <Input
+  1019→                      value={roleForm.nameAr}
+  1020→                      onChange={(e) => setRoleForm(p => ({ ...p, nameAr: e.target.value }))}
+  1021→                      className="h-9 text-sm"
+  1022→                      placeholder={isAr ? 'مدير' : 'مدير'}
+  1023→                      dir="rtl"
+  1024→                    />
+  1025→                  </div>
+  1026→                </div>
+  1027→                <div className="space-y-1.5">
+  1028→                  <Label className="text-xs font-medium">{isAr ? 'الوصف' : 'Description'}</Label>
+  1029→                  <Textarea
+  1030→                    value={roleForm.description}
+  1031→                    onChange={(e) => setRoleForm(p => ({ ...p, description: e.target.value }))}
+  1032→                    className="text-sm min-h-[60px]"
+  1033→                    placeholder={isAr ? 'وصف مختصر للدور' : 'Brief role description'}
+  1034→                    rows={2}
+  1035→                  />
+  1036→                </div>
+  1037→
+  1038→                {/* Permissions */}
+  1039→                <div className="space-y-1.5">
+  1040→                  <Label className="text-xs font-medium flex items-center gap-1.5">
+  1041→                    <Key className="w-3 h-3 text-muted-foreground" />
+  1042→                    {isAr ? 'الصلاحيات' : 'Permissions'}
+  1043→                  </Label>
+  1044→                  <ScrollArea className="h-[260px] rounded-lg border p-3">
+  1045→                    <div className="space-y-3">
+  1046→                      {permissionModules.map((mod) => {
+  1047→                        const perms: Record<string, string[]> = JSON.parse(roleForm.permissions || '{}')
+  1048→                        const modPerms = perms[mod] || []
+  1049→                        return (
+  1050→                          <div key={mod} className="space-y-1.5">
+  1051→                            <div className="flex items-center gap-2">
+  1052→                              <div className="w-1.5 h-1.5 rounded-full bg-[#038387]/50" />
+  1053→                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{mod}</span>
+  1054→                            </div>
+  1055→                            <div className="flex items-center gap-4 ps-3.5">
+  1056→                              {permissionActions.map((action) => (
+  1057→                                <label
+  1058→                                  key={`${mod}-${action}`}
+  1059→                                  className="flex items-center gap-1.5 cursor-pointer group/perm"
+  1060→                                >
+  1061→                                  <Checkbox
+  1062→                                    checked={modPerms.includes(action)}
+  1063→                                    onCheckedChange={() => handleTogglePermission(mod, action)}
+  1064→                                    className="w-3.5 h-3.5 data-[state=checked]:bg-[#038387] data-[state=checked]:border-[#038387]"
+  1065→                                  />
+  1066→                                  <span className="text-[10px] text-muted-foreground group-hover/perm:text-foreground transition-colors">
+  1067→                                    {action}
+  1068→                                  </span>
+  1069→                                </label>
+  1070→                              ))}
+  1071→                            </div>
+  1072→                          </div>
+  1073→                        )
+  1074→                      })}
+  1075→                    </div>
+  1076→                  </ScrollArea>
+  1077→                </div>
+  1078→              </div>
+  1079→              <DialogFooter className="gap-2">
+  1080→                <Button variant="outline" size="sm" onClick={() => setRoleDialogOpen(false)}>
+  1081→                  {isAr ? 'إلغاء' : 'Cancel'}
+  1082→                </Button>
+  1083→                <Button
+  1084→                  size="sm"
+  1085→                  className="bg-[#038387] hover:bg-[#038387]/90 text-white"
+  1086→                  onClick={handleSaveRole}
+  1087→                >
+  1088→                  <Check className="w-3.5 h-3.5 me-1.5" />
+  1089→                  {roleEditingId ? (isAr ? 'تحديث' : 'Update') : (isAr ? 'إنشاء' : 'Create')}
+  1090→                </Button>
+  1091→              </DialogFooter>
+  1092→            </DialogContent>
+  1093→          </Dialog>
+  1094→        </TabsContent>
+  1095→
+  1096→        {/* ═══════ Appearance Tab ═══════ */}
+  1097→        <TabsContent value="appearance" className="space-y-4">
+  1098→          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  1099→            <SectionCard
+  1100→              title={isAr ? 'المظهر والسمة' : 'Theme & Display'}
+  1101→              description={isAr ? 'تخصيص مظهر النظام' : 'Customize system appearance'}
+  1102→              icon={Monitor}
+  1103→            >
+  1104→              <div className="pt-1">
+  1105→                <SelectRow
+  1106→                  label={isAr ? 'السمة' : 'Theme'}
+  1107→                  icon={ThemeIcon}
+  1108→                  value={theme}
+  1109→                  onValueChange={(v) => { setTheme(v as 'light' | 'dark' | 'system'); markChanged() }}
+  1110→                  options={themeOptions}
+  1111→                />
+  1112→                <div className="py-3.5">
+  1113→                  <div className="flex items-center gap-3 mb-3">
+  1114→                    <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center">
+  1115→                      <PaletteIcon className="w-4 h-4 text-muted-foreground" />
+  1116→                    </div>
+  1117→                    <Label className="text-sm font-medium">
+  1118→                      {isAr ? 'اللون المميز' : 'Accent Color'}
+  1119→                    </Label>
+  1120→                  </div>
+  1121→                  <div className="flex items-center gap-3">
+  1122→                    <div className="flex gap-2 flex-wrap">
+  1123→                      {accentColors.map((ac) => (
+  1124→                        <motion.button
+  1125→                          key={ac.color}
+  1126→                          whileHover={{ scale: 1.15 }}
+  1127→                          whileTap={{ scale: 0.95 }}
+  1128→                          onClick={() => { setAccentColor(ac.color); markChanged() }}
+  1129→                          className={`w-8 h-8 rounded-xl border-2 transition-all ${
+  1130→                            accentColor === ac.color
+  1131→                              ? 'border-foreground ring-2 ring-foreground/20 scale-110'
+  1132→                              : 'border-transparent hover:border-border'
+  1133→                          }`}
+  1134→                          style={{ backgroundColor: ac.color }}
+  1135→                          title={ac.name}
+  1136→                        />
+  1137→                      ))}
+  1138→                    </div>
+  1139→                    <div className="flex-1">
+  1140→                      <Input
+  1141→                        value={accentColor}
+  1142→                        onChange={(e) => { setAccentColor(e.target.value); markChanged() }}
+  1143→                        className="h-8 text-xs font-mono w-28"
+  1144→                      />
+  1145→                    </div>
+  1146→                  </div>
+  1147→                </div>
+  1148→                <ToggleRow
+  1149→                  label={isAr ? 'الوضع المضغوط' : 'Compact Mode'}
+  1150→                  description={isAr ? 'تقليل المسافات في الواجهة' : 'Reduce spacing in UI for denser layout'}
+  1151→                  checked={compactMode}
+  1152→                  onCheckedChange={(v) => { setCompactMode(v); markChanged() }}
+  1153→                  icon={SlidersHorizontal}
+  1154→                />
+  1155→                <ToggleRow
+  1156→                  label={isAr ? 'الرسوم المتحركة' : 'Animations'}
+  1157→                  description={isAr ? 'تفعيل الرسوم المتحركة في الواجهة' : 'Enable UI animations and transitions'}
+  1158→                  checked={animationsEnabled}
+  1159→                  onCheckedChange={(v) => { setAnimationsEnabled(v); markChanged() }}
+  1160→                  icon={RefreshCw}
+  1161→                />
+  1162→              </div>
+  1163→            </SectionCard>
+  1164→
+  1165→            <SectionCard
+  1166→              title={isAr ? 'التخطيط' : 'Layout'}
+  1167→              description={isAr ? 'إعدادات تخطيط الواجهة' : 'Interface layout configuration'}
+  1168→              icon={LayoutDashboard}
+  1169→            >
+  1170→              <div className="pt-1">
+  1171→                <SelectRow
+  1172→                  label={isAr ? 'موضع الشريط الجانبي' : 'Sidebar Position'}
+  1173→                  icon={LayoutDashboard}
+  1174→                  value={sidebarPosition}
+  1175→                  onValueChange={(v) => { setSidebarPosition(v as 'left' | 'right'); markChanged() }}
+  1176→                  options={[
+  1177→                    { value: 'left', label: isAr ? 'يسار' : 'Left' },
+  1178→                    { value: 'right', label: isAr ? 'يمين' : 'Right' },
+  1179→                  ]}
+  1180→                />
+  1181→              </div>
+  1182→
+  1183→              <Separator className="my-3" />
+  1184→
+  1185→              <div className="pt-1">
+  1186→                <h4 className="text-xs font-semibold text-muted-foreground mb-3">
+  1187→                  {isAr ? 'معاينة السمة' : 'Theme Preview'}
+  1188→                </h4>
+  1189→                <div className="grid grid-cols-3 gap-2">
+  1190→                  {[
+  1191→                    { id: 'light', icon: Sun, label: isAr ? 'فاتح' : 'Light' },
+  1192→                    { id: 'dark', icon: Moon, label: isAr ? 'داكن' : 'Dark' },
+  1193→                    { id: 'system', icon: MonitorDot, label: isAr ? 'النظام' : 'System' },
+  1194→                  ].map((t) => {
+  1195→                    const TIcon = t.icon
+  1196→                    return (
+  1197→                      <motion.button
+  1198→                        key={t.id}
+  1199→                        whileHover={{ scale: 1.03 }}
+  1200→                        whileTap={{ scale: 0.97 }}
+  1201→                        onClick={() => { setTheme(t.id as 'light' | 'dark' | 'system'); markChanged() }}
+  1202→                        className={`flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all ${
+  1203→                          theme === t.id
+  1204→                            ? 'border-[#038387] bg-[#038387]/5'
+  1205→                            : 'border-transparent bg-muted/30 hover:bg-muted/50'
+  1206→                        }`}
+  1207→                      >
+  1208→                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+  1209→                          theme === t.id ? 'bg-[#038387]/10' : 'bg-muted/50'
+  1210→                        }`}>
+  1211→                          <TIcon className={`w-5 h-5 ${theme === t.id ? 'text-[#038387]' : 'text-muted-foreground'}`} />
+  1212→                        </div>
+  1213→                        <span className={`text-[10px] font-medium ${theme === t.id ? 'text-[#038387]' : 'text-muted-foreground'}`}>
+  1214→                          {t.label}
+  1215→                        </span>
+  1216→                      </motion.button>
+  1217→                    )
+  1218→                  })}
+  1219→                </div>
+  1220→              </div>
+  1221→            </SectionCard>
+  1222→          </div>
+  1223→        </TabsContent>
+  1224→
+  1225→        {/* ═══════ Notifications Tab ═══════ */}
+  1226→        <TabsContent value="notifications" className="space-y-4">
+  1227→          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  1228→            <SectionCard
+  1229→              title={isAr ? 'قنوات الإشعارات' : 'Notification Channels'}
+  1230→              description={isAr ? 'اختر كيفية تلقي الإشعارات' : 'Choose how to receive notifications'}
+  1231→              icon={Bell}
+  1232→            >
+  1233→              <div className="pt-1">
+  1234→                <ToggleRow
+  1235→                  label={isAr ? 'إشعارات البريد الإلكتروني' : 'Email Notifications'}
+  1236→                  description={isAr ? 'استلام الإشعارات عبر البريد الإلكتروني' : 'Receive notifications via email'}
+  1237→                  checked={emailNotifications}
+  1238→                  onCheckedChange={(v) => { setEmailNotifications(v); markChanged() }}
+  1239→                  icon={Mail}
+  1240→                />
+  1241→                <ToggleRow
+  1242→                  label={isAr ? 'تنبيهات الرسائل القصيرة' : 'SMS Alerts'}
+  1243→                  description={isAr ? 'استلام التنبيهات المهمة عبر الرسائل القصيرة' : 'Receive critical alerts via SMS'}
+  1244→                  checked={smsAlerts}
+  1245→                  onCheckedChange={(v) => { setSmsAlerts(v); markChanged() }}
+  1246→                  icon={Phone}
+  1247→                />
+  1248→                <ToggleRow
+  1249→                  label={isAr ? 'الإشعارات الفورية' : 'Push Notifications'}
+  1250→                  description={isAr ? 'استلام الإشعارات الفورية في المتصفح' : 'Receive push notifications in browser'}
+  1251→                  checked={pushNotifications}
+  1252→                  onCheckedChange={(v) => { setPushNotifications(v); markChanged() }}
+  1253→                  icon={Bell}
+  1254→                />
+  1255→                <ToggleRow
+  1256→                  label={isAr ? 'أصوات الإشعارات' : 'Notification Sounds'}
+  1257→                  description={isAr ? 'تشغيل صوت عند وصول إشعار جديد' : 'Play a sound when a new notification arrives'}
+  1258→                  checked={notificationSounds}
+  1259→                  onCheckedChange={(v) => { setNotificationSounds(v); markChanged() }}
+  1260→                  icon={notificationSounds ? Volume2 : VolumeX}
+  1261→                />
+  1262→              </div>
+  1263→            </SectionCard>
+  1264→
+  1265→            <SectionCard
+  1266→              title={isAr ? 'أنواع الإشعارات' : 'Notification Types'}
+  1267→              description={isAr ? 'تكوين التنبيهات حسب النوع' : 'Configure alerts by category'}
+  1268→              icon={Settings}
+  1269→            >
+  1270→              <div className="pt-1">
+  1271→                <ToggleRow
+  1272→                  label={isAr ? 'تذكير المواعيد' : 'Appointment Reminders'}
+  1273→                  description={isAr ? 'تذكير المرضى بالمواعيد القادمة' : 'Remind patients of upcoming appointments'}
+  1274→                  checked={appointmentReminders}
+  1275→                  onCheckedChange={(v) => { setAppointmentReminders(v); markChanged() }}
+  1276→                  icon={Clock}
+  1277→                />
+  1278→                <ToggleRow
+  1279→                  label={isAr ? 'تنبيهات المختبر' : 'Lab Result Alerts'}
+  1280→                  description={isAr ? 'تنبيهات النتائج الحرجة وغير الطبيعية' : 'Critical and abnormal result alerts'}
+  1281→                  checked={labResultAlerts}
+  1282→                  onCheckedChange={(v) => { setLabResultAlerts(v); markChanged() }}
+  1283→                  icon={AlertCircle}
+  1284→                />
+  1285→                <ToggleRow
+  1286→                  label={isAr ? 'تنبيهات الفواتير' : 'Billing Alerts'}
+  1287→                  description={isAr ? 'تنبيهات الفواتير المتأخرة والمدفوعات' : 'Overdue invoice and payment alerts'}
+  1288→                  checked={billingAlerts}
+  1289→                  onCheckedChange={(v) => { setBillingAlerts(v); markChanged() }}
+  1290→                  icon={Mail}
+  1291→                />
+  1292→                <ToggleRow
+  1293→                  label={isAr ? 'تنبيهات النظام' : 'System Alerts'}
+  1294→                  description={isAr ? 'تنبيهات الصيانة والتحديثات' : 'Maintenance and update notifications'}
+  1295→                  checked={systemAlerts}
+  1296→                  onCheckedChange={(v) => { setSystemAlerts(v); markChanged() }}
+  1297→                  icon={Server}
+  1298→                />
+  1299→              </div>
+  1300→            </SectionCard>
+  1301→          </div>
+  1302→        </TabsContent>
+  1303→
+  1304→        {/* ═══════ Security Tab ═══════ */}
+  1305→        <TabsContent value="security" className="space-y-4">
+  1306→          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  1307→            <SectionCard
+  1308→              title={isAr ? 'المصادقة والأمان' : 'Authentication & Security'}
+  1309→              description={isAr ? 'إعدادات أمان الحسابات' : 'Account security settings'}
+  1310→              icon={Shield}
+  1311→            >
+  1312→              <div className="pt-1">
+  1313→                <ToggleRow
+  1314→                  label={isAr ? 'المصادقة الثنائية (2FA)' : 'Two-Factor Authentication (2FA)'}
+  1315→                  description={isAr ? 'فرض المصادقة الثنائية لجميع المستخدمين' : 'Enforce 2FA for all user accounts'}
+  1316→                  checked={twoFactorAuth}
+  1317→                  onCheckedChange={(v) => { setTwoFactorAuth(v); markChanged() }}
+  1318→                  icon={ShieldCheck}
+  1319→                />
+  1320→                <SelectRow
+  1321→                  label={isAr ? 'مهلة الجلسة' : 'Session Timeout'}
+  1322→                  icon={Timer}
+  1323→                  value={sessionTimeout}
+  1324→                  onValueChange={(v) => { setSessionTimeout(v); markChanged() }}
+  1325→                  options={[
+  1326→                    { value: '15', label: isAr ? '15 دقيقة' : '15 minutes' },
+  1327→                    { value: '30', label: isAr ? '30 دقيقة' : '30 minutes' },
+  1328→                    { value: '60', label: isAr ? 'ساعة واحدة' : '1 hour' },
+  1329→                    { value: '120', label: isAr ? 'ساعتان' : '2 hours' },
+  1330→                    { value: '480', label: isAr ? '8 ساعات' : '8 hours' },
+  1331→                  ]}
+  1332→                />
+  1333→              </div>
+  1334→            </SectionCard>
+  1335→
+  1336→            <SectionCard
+  1337→              title={isAr ? 'سياسة كلمة المرور' : 'Password Policy'}
+  1338→              description={isAr ? 'متطلبات قوة كلمة المرور' : 'Password strength requirements'}
+  1339→              icon={KeyRound}
+  1340→            >
+  1341→              <div className="pt-1">
+  1342→                <SelectRow
+  1343→                  label={isAr ? 'الحد الأدنى للطول' : 'Minimum Length'}
+  1344→                  icon={Key}
+  1345→                  value={passwordMinLength}
+  1346→                  onValueChange={(v) => { setPasswordMinLength(v); markChanged() }}
+  1347→                  options={[
+  1348→                    { value: '6', label: '6' },
+  1349→                    { value: '8', label: '8' },
+  1350→                    { value: '10', label: '10' },
+  1351→                    { value: '12', label: '12' },
+  1352→                    { value: '16', label: '16' },
+  1353→                  ]}
+  1354→                />
+  1355→                <ToggleRow
+  1356→                  label={isAr ? 'يتطلب أحرفاً خاصة' : 'Require Special Characters'}
+  1357→                  description={isAr ? 'يجب أن تحتوي على أحرف خاصة (!@#$%...)' : 'Must include special characters (!@#$%...)'}
+  1358→                  checked={requireSpecialChars}
+  1359→                  onCheckedChange={(v) => { setRequireSpecialChars(v); markChanged() }}
+  1360→                  icon={Key}
+  1361→                />
+  1362→                <ToggleRow
+  1363→                  label={isAr ? 'يتطلب أرقاماً' : 'Require Numbers'}
+  1364→                  description={isAr ? 'يجب أن تحتوي على أرقام على الأقل' : 'Must include at least one number'}
+  1365→                  checked={requireNumbers}
+  1366→                  onCheckedChange={(v) => { setRequireNumbers(v); markChanged() }}
+  1367→                  icon={Key}
+  1368→                />
+  1369→              </div>
+  1370→            </SectionCard>
+  1371→
+  1372→            <SectionCard
+  1373→              title={isAr ? 'حماية البيانات' : 'Data Protection'}
+  1374→              description={isAr ? 'إعدادات النسخ الاحتياطي والتدقيق' : 'Backup and audit settings'}
+  1375→              icon={HardDrive}
+  1376→            >
+  1377→              <div className="pt-1">
+  1378→                <ToggleRow
+  1379→                  label={isAr ? 'النسخ الاحتياطي التلقائي' : 'Automatic Backup'}
+  1380→                  description={isAr ? 'نسخ احتياطي تلقائي يومي للبيانات' : 'Daily automatic data backup'}
+  1381→                  checked={autoBackup}
+  1382→                  onCheckedChange={(v) => { setAutoBackup(v); markChanged() }}
+  1383→                  icon={HardDrive}
+  1384→                />
+  1385→                <ToggleRow
+  1386→                  label={isAr ? 'سجل التدقيق' : 'Audit Log'}
+  1387→                  description={isAr ? 'تسجيل جميع أنشطة المستخدمين' : 'Log all user activities for compliance'}
+  1388→                  checked={auditLog}
+  1389→                  onCheckedChange={(v) => { setAuditLog(v); markChanged() }}
+  1390→                  icon={Eye}
+  1391→                />
+  1392→              </div>
+  1393→            </SectionCard>
+  1394→
+  1395→            {/* ── Audit Log Section ── */}
+  1396→            <Card className="medical-card lg:col-span-2">
+  1397→              <CardHeader className="pb-3">
+  1398→                <div className="flex items-center justify-between">
+  1399→                  <div className="flex items-center gap-2">
+  1400→                    <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+  1401→                      <Eye className="w-4 h-4 text-[#038387]" />
+  1402→                    </div>
+  1403→                    <div>
+  1404→                      <CardTitle className="text-sm font-semibold">
+  1405→                        {isAr ? 'سجل التدقيق' : 'Audit Log'}
+  1406→                      </CardTitle>
+  1407→                      <CardDescription className="text-[10px]">
+  1408→                        {isAr ? 'آخر 5 سجلات تدقيق' : 'Last 5 audit log entries'}
+  1409→                      </CardDescription>
+  1410→                    </div>
+  1411→                  </div>
+  1412→                  <Button
+  1413→                    variant="outline"
+  1414→                    size="sm"
+  1415→                    className="text-xs"
+  1416→                    onClick={() => useAppStore.getState().setCurrentPage('notifications')}
+  1417→                  >
+  1418→                    {isAr ? 'عرض سجل التدقيق الكامل' : 'View Full Audit Log'}
+  1419→                    <ChevronRight className="w-3 h-3 ms-1 rtl:rotate-180" />
+  1420→                  </Button>
+  1421→                </div>
+  1422→              </CardHeader>
+  1423→              <CardContent>
+  1424→                {securityAuditLogs.length === 0 ? (
+  1425→                  <div className="text-center py-8 text-muted-foreground">
+  1426→                    <Eye className="w-8 h-8 mx-auto mb-2 opacity-30" />
+  1427→                    <p className="text-sm">{isAr ? 'لا توجد سجلات تدقيق حتى الآن' : 'No audit log entries yet'}</p>
+  1428→                  </div>
+  1429→                ) : (
+  1430→                  <div className="space-y-2">
+  1431→                    {securityAuditLogs.map((log) => (
+  1432→                      <div
+  1433→                        key={log.id}
+  1434→                        className="flex items-center gap-3 p-2.5 rounded-lg border hover:bg-muted/20 transition-colors"
+  1435→                      >
+  1436→                        <div className="w-8 h-8 rounded-full bg-[#038387]/10 flex items-center justify-center shrink-0">
+  1437→                          <Activity className="w-3.5 h-3.5 text-[#038387]" />
+  1438→                        </div>
+  1439→                        <div className="flex-1 min-w-0">
+  1440→                          <div className="text-xs font-medium truncate">
+  1441→                            {isAr && log.user?.nameAr ? log.user.nameAr : log.user?.name || '—'}
+  1442→                            {' · '}
+  1443→                            <span className="text-muted-foreground">{log.action}</span>
+  1444→                            {' → '}
+  1445→                            <Badge variant="outline" className="text-[10px] font-normal">{log.entity}</Badge>
+  1446→                          </div>
+  1447→                          {log.details && (
+  1448→                            <div className="text-[10px] text-muted-foreground truncate">{log.details}</div>
+  1449→                          )}
+  1450→                        </div>
+  1451→                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+  1452→                          {new Date(log.createdAt).toLocaleString(isAr ? 'ar-SA' : 'en-US', {
+  1453→                            month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+  1454→                          })}
+  1455→                        </span>
+  1456→                      </div>
+  1457→                    ))}
+  1458→                  </div>
+  1459→                )}
+  1460→              </CardContent>
+  1461→            </Card>
+  1462→          </div>
+  1463→        </TabsContent>
+  1464→
+  1465→        {/* ═══════ Integration Tab ═══════ */}
+  1466→        <TabsContent value="integration" className="space-y-4">
+  1467→          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  1468→            <SectionCard
+  1469→              title={isAr ? 'مفاتيح API' : 'API Keys'}
+  1470→              description={isAr ? 'إدارة مفاتيح واجهة البرمجة' : 'Manage API access keys'}
+  1471→              icon={Key}
+  1472→            >
+  1473→              <div className="pt-2 space-y-4">
+  1474→                <ToggleRow
+  1475→                  label={isAr ? 'تفعيل API' : 'API Enabled'}
+  1476→                  description={isAr ? 'تفعيل الوصول لواجهة البرمجة' : 'Enable external API access'}
+  1477→                  checked={apiKeyEnabled}
+  1478→                  onCheckedChange={(v) => { setApiKeyEnabled(v); markChanged() }}
+  1479→                  icon={Globe}
+  1480→                />
+  1481→                <div className="space-y-1.5">
+  1482→                  <Label className="text-xs font-medium">
+  1483→                    {isAr ? 'مفتاح API المباشر' : 'Live API Key'}
+  1484→                  </Label>
+  1485→                  <div className="flex items-center gap-2">
+  1486→                    <Input
+  1487→                      type="password"
+  1488→                      value={apiKeyValue}
+  1489→                      readOnly
+  1490→                      className="h-9 text-xs font-mono"
+  1491→                    />
+  1492→                    <Button
+  1493→                      variant="outline"
+  1494→                      size="icon"
+  1495→                      className="shrink-0"
+  1496→                      onClick={handleCopyKey}
+  1497→                    >
+  1498→                      <Copy className="w-4 h-4" />
+  1499→                    </Button>
+  1500→                  </div>
+  1501→                </div>
+  1502→              </div>
+  1503→            </SectionCard>
+  1504→
+  1505→            <SectionCard
+  1506→              title={isAr ? 'إعدادات الويب هوك' : 'Webhook Settings'}
+  1507→              description={isAr ? 'تكوين عناوين الويب هوك للإشعارات' : 'Configure webhook URLs for event notifications'}
+  1508→              icon={Webhook}
+  1509→            >
+  1510→              <div className="pt-2 space-y-4">
+  1511→                <div className="space-y-1.5">
+  1512→                  <Label className="text-xs font-medium">
+  1513→                    {isAr ? 'عنوان الويب هوك' : 'Webhook URL'}
+  1514→                  </Label>
+  1515→                  <Input
+  1516→                    value={webhookUrl}
+  1517→                    onChange={(e) => { setWebhookUrl(e.target.value); markChanged() }}
+  1518→                    className="h-9 text-xs font-mono"
+  1519→                    placeholder="https://..."
+  1520→                  />
+  1521→                </div>
+  1522→                <div className="flex items-center gap-2">
+  1523→                  <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+  1524→                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 me-1" />
+  1525→                    {isAr ? 'نشط' : 'Active'}
+  1526→                  </Badge>
+  1527→                  <span className="text-[10px] text-muted-foreground">
+  1528→                    {isAr ? 'آخر عملية ناجحة: 5 دقائق مضت' : 'Last successful delivery: 5 min ago'}
+  1529→                  </span>
+  1530→                </div>
+  1531→              </div>
+  1532→            </SectionCard>
+  1533→
+  1534→            <SectionCard
+  1535→              title={isAr ? 'HL7 / FHIR' : 'HL7 / FHIR'}
+  1536→              description={isAr ? 'تكوين معايير التشغيل البيني الصحي' : 'Healthcare interoperability standards'}
+  1537→              icon={Heart}
+  1538→            >
+  1539→              <div className="pt-1">
+  1540→                <ToggleRow
+  1541→                  label={isAr ? 'HL7 v2' : 'HL7 v2 Messaging'}
+  1542→                  description={isAr ? 'تفعيل رسائل HL7 v2' : 'Enable HL7 v2 message support'}
+  1543→                  checked={hl7Enabled}
+  1544→                  onCheckedChange={(v) => { setHl7Enabled(v); markChanged() }}
+  1545→                  icon={Activity}
+  1546→                />
+  1547→                <ToggleRow
+  1548→                  label={isAr ? 'FHIR R4' : 'FHIR R4 API'}
+  1549→                  description={isAr ? 'تفعيل واجهة FHIR R4' : 'Enable FHIR R4 REST API'}
+  1550→                  checked={fhirEnabled}
+  1551→                  onCheckedChange={(v) => { setFhirEnabled(v); markChanged() }}
+  1552→                  icon={Heart}
+  1553→                />
+  1554→                {fhirEnabled && (
+  1555→                  <div className="py-3.5">
+  1556→                    <Label className="text-xs font-medium">
+  1557→                      {isAr ? 'خادم FHIR' : 'FHIR Server'}
+  1558→                    </Label>
+  1559→                    <Input
+  1560→                      value={fhirServer}
+  1561→                      onChange={(e) => { setFhirServer(e.target.value); markChanged() }}
+  1562→                      className="h-9 text-xs font-mono mt-1.5"
+  1563→                      placeholder="https://..."
+  1564→                    />
+  1565→                  </div>
+  1566→                )}
+  1567→              </div>
+  1568→            </SectionCard>
+  1569→
+  1570→            <Card className="medical-card">
+  1571→              <CardHeader className="pb-3">
+  1572→                <div className="flex items-center gap-2">
+  1573→                  <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+  1574→                    <Wifi className="w-4 h-4 text-[#038387]" />
+  1575→                  </div>
+  1576→                  <div>
+  1577→                    <CardTitle className="text-sm font-semibold">
+  1578→                      {isAr ? 'حالة الاتصال' : 'Connection Status'}
+  1579→                    </CardTitle>
+  1580→                    <CardDescription className="text-[10px]">
+  1581→                      {isAr ? 'الاتصال بالأنظمة الخارجية' : 'External system connections'}
+  1582→                    </CardDescription>
+  1583→                  </div>
+  1584→                </div>
+  1585→              </CardHeader>
+  1586→              <CardContent>
+  1587→                <div className="space-y-2">
+  1588→                  {[
+  1589→                    { name: isAr ? 'نظام المختبر' : 'Lab System', status: labSystemConnected, latency: '12ms' },
+  1590→                    { name: isAr ? 'شركة التأمين' : 'Insurance API', status: insuranceConnected, latency: '45ms' },
+  1591→                    { name: isAr ? 'نظام الصيدلية' : 'Pharmacy DB', status: pharmacyConnected, latency: '8ms' },
+  1592→                    { name: 'HL7 / FHIR', status: hl7Enabled, latency: hl7Enabled ? '23ms' : '—' },
+  1593→                  ].map((conn) => (
+  1594→                    <div
+  1595→                      key={conn.name}
+  1596→                      className="flex items-center gap-3 p-2.5 rounded-lg border hover:bg-muted/20 transition-colors"
+  1597→                    >
+  1598→                      <div className={`w-2 h-2 rounded-full ${conn.status ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+  1599→                      <span className="text-sm flex-1">{conn.name}</span>
+  1600→                      <Badge
+  1601→                        variant="secondary"
+  1602→                        className={`text-[10px] ${
+  1603→                          conn.status
+  1604→                            ? 'bg-emerald-500/10 text-emerald-600'
+  1605→                            : 'bg-rose-500/10 text-rose-600'
+  1606→                        }`}
+  1607→                      >
+  1608→                        {conn.status
+  1609→                          ? isAr ? 'متصل' : 'Connected'
+  1610→                          : isAr ? 'غير متصل' : 'Disconnected'}
+  1611→                      </Badge>
+  1612→                      <span className="text-[10px] text-muted-foreground font-mono w-12 text-end">
+  1613→                        {conn.latency}
+  1614→                      </span>
+  1615→                    </div>
+  1616→                  ))}
+  1617→                </div>
+  1618→              </CardContent>
+  1619→            </Card>
+  1620→          </div>
+  1621→        </TabsContent>
+  1622→
+  1623→        {/* ═══════ About Tab ═══════ */}
+  1624→        <TabsContent value="about" className="space-y-4">
+  1625→          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  1626→            <SectionCard
+  1627→              title={isAr ? 'معلومات النظام' : 'System Information'}
+  1628→              description={isAr ? 'تفاصيل إصدار وترخيص النظام' : 'Version and license details'}
+  1629→              icon={Info}
+  1630→            >
+  1631→              <div className="pt-3 space-y-3">
+  1632→                {[
+  1633→                  { label: isAr ? 'اسم المنتج' : 'Product', value: 'MedCore ERP' },
+  1634→                  { label: isAr ? 'إصدار النظام' : 'Version', value: 'v2.4.1' },
+  1635→                  { label: isAr ? 'رقم البناء' : 'Build', value: '2025.01.15.1' },
+  1636→                  { label: isAr ? 'آخر تحديث' : 'Last Updated', value: 'Jan 15, 2025' },
+  1637→                  { label: isAr ? 'الترخيص' : 'License', value: 'Enterprise' },
+  1638→                  { label: isAr ? 'انتهاء الترخيص' : 'License Expiry', value: 'Dec 31, 2025' },
+  1639→                ].map((item) => (
+  1640→                  <div key={item.label} className="flex items-center justify-between text-sm">
+  1641→                    <span className="text-muted-foreground">{item.label}</span>
+  1642→                    <Badge variant="secondary" className="font-mono text-xs">
+  1643→                      {item.value}
+  1644→                    </Badge>
+  1645→                  </div>
+  1646→                ))}
+  1647→              </div>
+  1648→            </SectionCard>
+  1649→
+  1650→            <SectionCard
+  1651→              title={isAr ? 'صحة النظام' : 'System Health'}
+  1652→              description={isAr ? 'حالة تشغيل النظام' : 'System operational status'}
+  1653→              icon={Activity}
+  1654→            >
+  1655→              <div className="pt-3 space-y-3">
+  1656→                {[
+  1657→                  {
+  1658→                    label: isAr ? 'الخادم' : 'Server',
+  1659→                    value: 'Next.js 16 · Port 3000',
+  1660→                    status: 'healthy' as const,
+  1661→                  },
+  1662→                  {
+  1663→                    label: isAr ? 'قاعدة البيانات' : 'Database',
+  1664→                    value: 'SQLite · 24.5 MB',
+  1665→                    status: 'healthy' as const,
+  1666→                  },
+  1667→                  {
+  1668→                    label: isAr ? 'الذاكرة' : 'Memory',
+  1669→                    value: '2.4 GB / 8 GB',
+  1670→                    status: 'warning' as const,
+  1671→                  },
+  1672→                  {
+  1673→                    label: isAr ? 'التخزين' : 'Storage',
+  1674→                    value: '156 GB / 500 GB',
+  1675→                    status: 'healthy' as const,
+  1676→                  },
+  1677→                  {
+  1678→                    label: isAr ? 'آخر نسخ احتياطي' : 'Last Backup',
+  1679→                    value: 'Jan 15, 03:00 AM',
+  1680→                    status: 'healthy' as const,
+  1681→                  },
+  1682→                ].map((item) => (
+  1683→                  <div key={item.label} className="flex items-center justify-between text-sm">
+  1684→                    <div className="flex items-center gap-2">
+  1685→                      <div
+  1686→                        className={`w-2 h-2 rounded-full ${
+  1687→                          item.status === 'healthy'
+  1688→                            ? 'bg-emerald-500'
+  1689→                            : item.status === 'warning'
+  1690→                              ? 'bg-amber-500'
+  1691→                              : 'bg-rose-500'
+  1692→                        }`}
+  1693→                      />
+  1694→                      <span className="text-muted-foreground">{item.label}</span>
+  1695→                    </div>
+  1696→                    <Badge
+  1697→                      variant="secondary"
+  1698→                      className={`font-mono text-xs ${
+  1699→                        item.status === 'healthy'
+  1700→                          ? 'bg-emerald-500/10 text-emerald-600'
+  1701→                          : item.status === 'warning'
+  1702→                            ? 'bg-amber-500/10 text-amber-600'
+  1703→                            : 'bg-rose-500/10 text-rose-600'
+  1704→                      }`}
+  1705→                    >
+  1706→                      {item.value}
+  1707→                    </Badge>
+  1708→                  </div>
+  1709→                ))}
+  1710→              </div>
+  1711→            </SectionCard>
+  1712→
+  1713→            <Card className="medical-card">
+  1714→              <CardHeader className="pb-3">
+  1715→                <div className="flex items-center gap-2">
+  1716→                  <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+  1717→                    <Cpu className="w-4 h-4 text-[#038387]" />
+  1718→                  </div>
+  1719→                  <div>
+  1720→                    <CardTitle className="text-sm font-semibold">
+  1721→                      {isAr ? 'بيئة التشغيل' : 'Runtime Environment'}
+  1722→                    </CardTitle>
+  1723→                  </div>
+  1724→                </div>
+  1725→              </CardHeader>
+  1726→              <CardContent>
+  1727→                <div className="space-y-3">
+  1728→                  {[
+  1729→                    { label: 'Runtime', value: 'Bun 1.2.x' },
+  1730→                    { label: 'Framework', value: 'Next.js 16 (App Router)' },
+  1731→                    { label: 'Language', value: 'TypeScript 5' },
+  1732→                    { label: 'Styling', value: 'Tailwind CSS 4' },
+  1733→                    { label: 'UI Library', value: 'shadcn/ui (New York)' },
+  1734→                    { label: 'ORM', value: 'Prisma (SQLite)' },
+  1735→                  ].map((item) => (
+  1736→                    <div key={item.label} className="flex items-center justify-between text-sm">
+  1737→                      <span className="text-muted-foreground">{item.label}</span>
+  1738→                      <span className="text-xs font-mono">{item.value}</span>
+  1739→                    </div>
+  1740→                  ))}
+  1741→                </div>
+  1742→              </CardContent>
+  1743→            </Card>
+  1744→
+  1745→            <Card className="medical-card">
+  1746→              <CardHeader className="pb-3">
+  1747→                <div className="flex items-center gap-2">
+  1748→                  <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+  1749→                    <Database className="w-4 h-4 text-[#038387]" />
+  1750→                  </div>
+  1751→                  <div>
+  1752→                    <CardTitle className="text-sm font-semibold">
+  1753→                      {isAr ? 'المكونات النشطة' : 'Active Modules'}
+  1754→                    </CardTitle>
+  1755→                  </div>
+  1756→                </div>
+  1757→              </CardHeader>
+  1758→              <CardContent>
+  1759→                <div className="grid grid-cols-2 gap-2">
+  1760→                  {[
+  1761→                    { name: isAr ? 'المرضى' : 'Patients', active: true },
+  1762→                    { name: isAr ? 'المواعيد' : 'Appointments', active: true },
+  1763→                    { name: isAr ? 'المختبر' : 'Laboratory', active: true },
+  1764→                    { name: isAr ? 'الصيدلية' : 'Pharmacy', active: true },
+  1765→                    { name: isAr ? 'الفواتير' : 'Billing', active: true },
+  1766→                    { name: isAr ? 'الغرف' : 'Rooms', active: true },
+  1767→                    { name: isAr ? 'التمريض' : 'Nursing', active: true },
+  1768→                    { name: isAr ? 'الموارد البشرية' : 'HR', active: true },
+  1769→                    { name: isAr ? 'الطب عن بعد' : 'Telemedicine', active: true },
+  1770→                    { name: isAr ? 'المساعد الذكي' : 'AI Assistant', active: true },
+  1771→                  ].map((mod) => (
+  1772→                    <div
+  1773→                      key={mod.name}
+  1774→                      className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/20 text-xs"
+  1775→                    >
+  1776→                      <div className={`w-1.5 h-1.5 rounded-full ${mod.active ? 'bg-emerald-500' : 'bg-muted-foreground/30'}`} />
+  1777→                      <span className={mod.active ? '' : 'text-muted-foreground'}>{mod.name}</span>
+  1778→                    </div>
+  1779→                  ))}
+  1780→                </div>
+  1781→              </CardContent>
+  1782→            </Card>
+  1783→          </div>
+  1784→        </TabsContent>
+  1785→      </Tabs>
+  1786→    </div>
+  1787→  )
+  1788→}
+  1789→
+  1790→/* ─── Helper icon for date format (avoids import issues) ─── */
+  1791→function CalendarIcon(props: React.SVGProps<SVGSVGElement>) {
+  1792→  return (
+  1793→    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+  1794→      <path d="M8 2v4" />
+  1795→      <path d="M16 2v4" />
+  1796→      <rect width="18" height="18" x="3" y="4" rx="2" />
+  1797→      <path d="M3 10h18" />
+  1798→    </svg>
+  1799→  )
+  1800→}
+  1801→

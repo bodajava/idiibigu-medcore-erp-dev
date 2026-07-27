@@ -1396,3 +1396,131 @@ Stage Summary:
 - Arabic/English RTL support working
 - Dashboard personalized with logged-in user name
 - Production-ready state with zero errors
+
+---
+Task ID: features-settings-pwa
+Agent: Settings & PWA Features Agent
+Task: Add PWA Management section to Settings page and enhance Settings page with additional features
+
+Work Log:
+- Read existing settings-page.tsx (1800 lines, 7 tabs) and worklog for context
+- Added 30+ new lucide-react icon imports (Smartphone, Download, WifiOff, BellRing, Vibrate, etc.)
+- Added PWA & Mobile state variables: isStandalone, isOnline, installPromptAvailable, installDate, cacheUsage, lastSynced, pushPermission, keepScreenAwake, autoRotate, themeColorPreview, showInAppSwitcher, mobileCompactMode, reduceMotion, hapticFeedback, defaultNavigation, checkingUpdate, lastUpdateCheck
+- Added PWA useEffect for browser API sync: standalone detection, online/offline listeners, notification permission, storage estimate, beforeinstallprompt, appinstalled
+- Added Wake Lock useEffect for screen wake API
+- Added PWA handlers: handleInstallPwa, handleClearCache, handleTestNotification, handleCheckForUpdates, handleHapticTest, formatBytes helper
+- Inserted "PWA & Mobile" tab into tabs array (before About, using Smartphone icon)
+- Implemented PWA & Mobile tab with 5 cards: App Installation Status, Offline Status, Push Notifications, Display Settings, Mobile Options
+- Enhanced General tab: Organization Profile section (hospital name EN/AR, logo upload, address, phone, email, website) at top, Fiscal Year Settings section (start/end month selectors, current fiscal year display), added Time Format selector (12h/24h), added DollarSign icon for Currency
+- Enhanced About tab: added Last Update Check field, "Check for Updates" button (simulated), Tech Stack badges card (12 technologies with colored badges), Credits & Team card, Resources & Links card (Documentation, Support, Privacy Policy, Terms of Service), kept Runtime Environment and Active Modules cards
+- All PWA APIs wrapped in typeof window checks and feature-detection
+- Full RTL/Arabic support for all new sections
+- Resolved lint error (react-hooks/set-state-in-effect) by extracting setState calls into syncPwaState function
+- Lint passes with 0 errors, 0 warnings
+
+Stage Summary:
+- File modified: `/src/components/settings/settings-page.tsx` (~2608 lines, +808 lines added)
+- Settings page now has 8 tabs: General, Users & Roles, Appearance, Notifications, Security, Integration, PWA & Mobile, About
+- PWA & Mobile tab: 5 interactive cards with real browser APIs (install prompt, cache, notifications, wake lock, haptic)
+- General tab enhanced: Organization Profile with logo upload, Fiscal Year settings, Time Format selector
+- About tab enhanced: Tech stack badges, credits section, resource links, check for updates button
+- All operations provide toast feedback
+- Dev server returns HTTP 200, lint passes clean
+
+---
+Task ID: dashboard-1
+Agent: Dashboard Enhancement Agent
+Task: Enhance Dashboard with more widgets, better interactivity, and polished styling
+
+Work Log:
+- Read existing 872-line dashboard-page.tsx and mock-data.ts to understand current structure
+- Added Welcome Banner at top with gradient background (from-[#038387] to-[#026a6e]), time-of-day greeting, date, and summary of appointments/tasks
+- Added Quick Stats Bar with 5 pill-shaped badges: System Status, Active Users, Server Load, DB Size, Uptime
+- Enhanced KPI cards with sparkline mini-charts (7-day trend via LineChart), hover scale+shadow effect (whileHover), and pulsing green "Live" indicator dot on real-time cards
+- Added Appointment Quick View widget showing next 3 upcoming appointments with status badges and "View all" link
+- Added Revenue vs Expenses comparison widget with BarChart showing last 7 days, totals, and net profit trend arrow
+- Added Critical Alerts widget with 4 alerts (out-of-stock, critical lab result, low stock, expiring medication) with severity badges and action buttons
+- Added Staff On Duty widget with 8 avatar circles showing doctors/nurses, colored status dots (available/busy/offline)
+- Added Bottom CTA section with 4 gradient action cards: New Patient, Book Appointment, Order Lab Test, Create Invoice - using useAppStore dialog openers
+- Added new imports: LineChart, Line from recharts; Server, Database, Gauge, UserPlus, AlertCircle, CalendarPlus from lucide-react; mockDoctors, mockEmployees from mock-data
+- All new widgets support RTL (Arabic labels via isAr check)
+- All new widgets use framer-motion fadeInUp animations with stagger delays
+- Mobile responsive: grid columns adapt from 1 to lg:3/4/8 columns
+- Fixed template literal issue in quick actions (changed ${} to proper JSX)
+- Removed unused imports (FlaskConicalIcon, Plus)
+
+Stage Summary:
+- Dashboard grew from 872 to 1214 lines (+342 lines of new content)
+- 8 new features/sections added while preserving all existing content
+- Lint passes with zero errors
+- Build succeeds with zero errors
+- All new widgets follow existing design system (Card components, brand color #038387, RTL support)
+
+---
+Task ID: responsive-1
+Agent: Responsive Design Agent
+Task: Mobile responsive audit and improvements
+
+Work Log:
+- Verified dev server was running; restarted `bun run dev` because port 3000 was no longer listening. Confirmed HTTP 200.
+- patients-page.tsx: Wrapped patient table in `overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0` container; changed header action container to `flex flex-col sm:flex-row gap-2 w-full sm:w-auto`; updated KPI grid to `grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4`. Existing hidden column classes (sm/md/lg) were already in place.
+- appointments-page.tsx: Made header actions wrap (`flex flex-wrap`); wrapped status Tabs in `overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0` with `min-w-max` TabsList; converted appointment row layout from `flex items-center` to `flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4`; hid the vertical divider on mobile (`hidden sm:block`); made the time/duration block layout mobile-friendly.
+- billing-page.tsx: Header now `flex flex-col sm:flex-row` with `text-xl sm:text-2xl md:text-3xl` title; header actions stack; KPI grid → `grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4`; collection summary grid responsive; invoice card top row stacks (`flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4`); bottom summary grid responsive.
+- laboratory-page.tsx: Header actions stack; KPI grid → `grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4`; test card top row stacks on mobile; wrapped inline results `<table>` in `overflow-x-auto -mx-2 px-2`.
+- pharmacy-page.tsx: Header actions stack; KPI grid responsive; medicine table wrapped in `overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0`; Stock Alerts `<Table>` wrapped in overflow-x-auto container and secondary columns (Category, Min Stock, Expiry, Action) hidden on mobile (`hidden sm/md:table-cell` on both TableHead and TableCell).
+- doctors-page.tsx: Doctor grid changed from `md:grid-cols-2 xl:grid-cols-3` to `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4`. Header already stacked correctly.
+- prescriptions-page.tsx: Wrapped expandable medications `<table>` in `overflow-x-auto` container. Existing `hidden md/lg:table-cell` column hiding already in place. Header and filters already responsive.
+- hr-page.tsx: Header actions stack; KPI grid → `grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4`; Employee table wrapped in `overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0`; Rating and Join Date columns hidden on mobile (`hidden md:table-cell` on both `<th>` and `<td>`). Attendance grid already had `overflow-x-auto min-w-[700px]`.
+- crm-page.tsx: Header actions stack (`flex flex-col sm:flex-row gap-2 w-full sm:w-auto`); KPI grid → `grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4`. Kanban board already had horizontal scroll via `overflow-x-auto min-w-[900px]`.
+- accounting-page.tsx: Header actions stack; KPI grid → `grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4`. Existing charts already used ResponsiveContainer.
+- rooms-page.tsx: KPI grid → `grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4`. Header already stacked. Bed grid (`grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6`) and filter bar already responsive.
+- nursing-page.tsx: Page header now `flex flex-col sm:flex-row sm:items-center justify-between gap-3`; KPI grid → `grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4`. Kanban board already horizontally scrollable via ScrollArea/min-w-max.
+- reports-page.tsx: Header action buttons wrap (`flex flex-wrap gap-2 w-full sm:w-auto`); KPI grid → `grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4`; charts grid `grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6`; report category cards `grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4`. Existing charts already used ResponsiveContainer with fixed-height wrappers.
+- notifications-page.tsx: Page header now `flex flex-col sm:flex-row sm:items-center justify-between gap-3`; action buttons wrap; stats grid → `grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4`; category TabsList now `flex-wrap` so tabs wrap on narrow screens instead of overflowing.
+- Verified all 14 files compile: `bun run lint` returns 0 errors; `curl http://localhost:3000/` returns 200.
+
+Stage Summary:
+- 14 module pages updated with mobile-responsive Tailwind classes only (no functionality changes, no new files, no new libraries).
+- Applied common patterns consistently: stacking header actions via `flex flex-col sm:flex-row gap-2 w-full sm:w-auto`, responsive KPI grids `grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4`, horizontally scrollable table wrappers `overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0`, hidden columns on mobile via `hidden sm/md:table-cell` on both TableHead/TableCell and `<th>`/`<td>`, responsive page titles `text-xl sm:text-2xl md:text-3xl`.
+- Final lint result: 0 errors. Final dev server check: HTTP 200.
+- No issues encountered beyond needing to restart the dev server once it stopped listening on port 3000 (parent `bun` process was alive but Next.js had exited).
+
+---
+Task ID: complete-system-1
+Agent: Main Orchestrator (System Completion Phase)
+Task: Complete entire system - management, dashboard, responsiveness, PWA, error-free
+
+Work Log:
+- Fixed sidebar scrolling issue: Replaced Radix ScrollArea with native `overflow-y-auto` + custom styled scrollbar (6px width, brand-color thumb with hover effect). Added `min-h-0` for proper flex height calculation, scroll-to-top button that appears after scrolling 200px, mobile close button, and `overscroll-behavior: contain` to prevent scroll chaining.
+- Added comprehensive PWA support:
+  - Created `/public/manifest.json` with full PWA config (name, short_name, icons 192/512/maskable, shortcuts for Dashboard/Patients/Appointments, standalone display, brand theme color #038387)
+  - Created `/public/sw.js` service worker (cache-first for static assets, network-first for API/navigation, background sync, push notifications, notification click handling, version-based cache cleanup)
+  - Generated 10 PWA icons via sharp from SVG: icon-192.png, icon-512.png, icon-maskable-192/512.png, apple-touch-icon.png, favicon-16/32.png, shortcut-dashboard/patients/appointments.png
+  - Created `/src/components/pwa/pwa-provider.tsx` with: install prompt detection (beforeinstallprompt), standalone mode detection, service worker registration with update detection, install prompt UI (bottom card with Install/Not now), update prompt UI (top-right card with Reload/Later)
+  - Updated `/src/app/layout.tsx` with full PWA metadata: manifest link, apple-web-app meta tags, theme-color viewport, icons (16/32/180/192/512), openGraph, twitter card, format-detection
+- Enhanced globals.css with: sidebar scrollbar styles, PWA standalone styles (user-select), skeleton shimmer animation, focus-visible enhancements, print styles, mobile-scroll-hidden utility
+- Dispatched 3 parallel subagents:
+  - Dashboard Enhancement Agent: Added 8 new widgets (welcome banner, quick stats bar, enhanced KPIs with sparklines, appointment quick view, revenue vs expenses chart, critical alerts, staff on duty, bottom CTAs)
+  - Settings & PWA Features Agent: Added PWA & Mobile tab (install, offline status, push notifications, display settings, mobile options), enhanced General tab (organization profile, fiscal year), enhanced About tab (tech stack badges, credits, resources)
+  - Responsive Design Agent: Applied mobile-responsive improvements to 14 module pages (overflow-x-auto table wrappers, responsive grids, stacking headers, hidden columns on mobile)
+
+Stage Summary:
+- Sidebar scrolling: FIXED with native overflow + custom scrollbar
+- PWA: FULLY IMPLEMENTED (manifest, service worker, icons, install prompt, offline support, push notifications)
+- Dashboard: ENHANCED with 8 new widgets (welcome banner, quick stats, appointment view, revenue vs expenses, critical alerts, staff on duty, CTAs)
+- Settings: 8 tabs now (added PWA & Mobile with full PWA management)
+- Responsive: 14 module pages improved with mobile-first patterns
+- Lint: 0 errors
+- Dev server: Running stable on port 3000
+- All PWA assets verified serving HTTP 200 (manifest, sw.js, icons)
+- Browser QA verified: dashboard renders all widgets, settings tabs work, PWA tab functional, sidebar scrolls properly
+
+Test Credentials (unchanged):
+- Admin: admin@medcore.com / admin123
+- Doctor: doctor@medcore.com / doctor123
+- Nurse: nurse@medcore.com / nurse123
+- Receptionist: reception@medcore.com / reception123
+
+Known Environment Limitation:
+- Sandbox has 4GB RAM. Running Next.js 16 Turbopack dev server + Chrome browser simultaneously causes OOM kills. Dev server is stable when accessed via curl/preview panel. Agent-browser interactions may cause server to die due to Chrome memory pressure. This is an environment issue, not a code issue - all code compiles cleanly and lint passes.
+

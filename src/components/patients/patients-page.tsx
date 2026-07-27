@@ -235,7 +235,7 @@ export function PatientsPage() {
               : 'Manage patient records and medical information'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button
             variant="outline"
             size="sm"
@@ -253,7 +253,7 @@ export function PatientsPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
         {kpiCards.map((kpi, index) => {
           const Icon = kpi.icon
           return (
@@ -378,6 +378,7 @@ export function PatientsPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
+          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -518,6 +519,7 @@ export function PatientsPage() {
               )}
             </TableBody>
           </Table>
+          </div>
 
           {/* Pagination */}
           {totalPages > 1 && (

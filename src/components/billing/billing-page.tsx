@@ -176,12 +176,12 @@ export function BillingPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'الفواتير والمدفوعات' : 'Billing & Invoicing'}</h1>
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">{isAr ? 'الفواتير والمدفوعات' : 'Billing & Invoicing'}</h1>
           <p className="text-muted-foreground text-sm mt-1">{isAr ? 'إدارة الفواتير والتحصيلات' : 'Manage invoices, payments, and collections'}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm" onClick={handleExport}>
             <Download className="w-4 h-4 mr-2" />
             {isAr ? 'تصدير CSV' : 'Export CSV'}
@@ -199,7 +199,7 @@ export function BillingPage() {
 
       {/* KPI Summary Cards - Enhanced with change percentages */}
       <motion.div
-        className="grid grid-cols-2 md:grid-cols-4 gap-4"
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
         variants={containerVariants}
         initial="hidden"
         animate="visible"
@@ -365,7 +365,7 @@ export function BillingPage() {
                 <p className="text-xs text-muted-foreground">{isAr ? 'نظرة عامة على حالة التحصيل' : 'Overview of collection performance'}</p>
               </div>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               <div>
                 <p className="text-xs text-muted-foreground">{isAr ? 'نسبة التحصيل' : 'Collection Rate'}</p>
                 <p className="text-2xl font-bold text-[#038387] mt-1">{collectionRate}%</p>
@@ -455,7 +455,7 @@ export function BillingPage() {
                 <Card className={`medical-card cursor-pointer hover-elevate ${isOverdue ? 'border-rose-200 dark:border-rose-800/50' : ''}`}
                   onClick={() => { setSelectedPatientId(inv.patientId); setCurrentPage('patient-detail') }}>
                   <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
                       <div className="flex items-start gap-3 flex-1 min-w-0">
                         <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
                           inv.paymentMethod === 'insurance' ? 'bg-[#038387]/10' : 'bg-amber-500/10'
@@ -564,7 +564,7 @@ export function BillingPage() {
       <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
         <Card className="bg-muted/30">
           <CardContent className="p-4">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 text-center">
               <div>
                 <p className="text-xs text-muted-foreground">{isAr ? 'إجمالي الفواتير' : 'Total Amount'}</p>
                 <p className="text-lg font-bold mt-1 tabular-nums">${totalRevenue.toLocaleString()}</p>

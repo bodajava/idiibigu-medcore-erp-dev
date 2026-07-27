@@ -923,7 +923,7 @@ export function NursingPage() {
       animate="visible"
     >
       {/* Page Header */}
-      <motion.div variants={itemVariants} className="flex items-center justify-between flex-wrap gap-3">
+      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'محطة التمريض' : 'Nursing Station'}</h1>
           <p className="text-muted-foreground text-sm mt-1">
@@ -948,7 +948,7 @@ export function NursingPage() {
       </motion.div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
         {kpiCards.map((kpi, index) => {
           const Icon = kpi.icon
           return (

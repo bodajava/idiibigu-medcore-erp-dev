@@ -341,7 +341,7 @@ export function HRPage() {
             {isAr ? 'إدارة الموظفين والأقسام والرواتب' : 'Employee management, departments, and payroll'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button size="sm" variant="outline">
             <FileCheck className="w-4 h-4 me-2" />
             {isAr ? 'تقارير' : 'Reports'}
@@ -354,7 +354,7 @@ export function HRPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
         {kpiCards.map((kpi, index) => {
           const Icon = kpi.icon
           return (
@@ -959,7 +959,7 @@ export function HRPage() {
           </div>
 
           {/* Employee Table */}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
             <table className="w-full">
               <thead>
                 <tr className="border-b">
@@ -967,9 +967,9 @@ export function HRPage() {
                   <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الموظف' : 'Employee'}</th>
                   <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الدور' : 'Role'}</th>
                   <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'القسم' : 'Department'}</th>
-                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الأداء' : 'Rating'}</th>
+                  <th className="text-start text-xs font-medium text-muted-foreground pb-3 hidden md:table-cell">{isAr ? 'الأداء' : 'Rating'}</th>
                   <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الحالة' : 'Status'}</th>
-                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'تاريخ الانضمام' : 'Join Date'}</th>
+                  <th className="text-start text-xs font-medium text-muted-foreground pb-3 hidden md:table-cell">{isAr ? 'تاريخ الانضمام' : 'Join Date'}</th>
                   <th className="text-end text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الراتب' : 'Salary'}</th>
                 </tr>
               </thead>
@@ -1027,7 +1027,7 @@ export function HRPage() {
                       </td>
                       <td className="py-3 text-sm">{emp.role}</td>
                       <td className="py-3 text-sm text-muted-foreground">{emp.department}</td>
-                      <td className="py-3">
+                      <td className="py-3 hidden md:table-cell">
                         <StarRating rating={emp.performance} />
                       </td>
                       <td className="py-3">
@@ -1035,7 +1035,7 @@ export function HRPage() {
                           {statusInfo.label}
                         </Badge>
                       </td>
-                      <td className="py-3 text-sm text-muted-foreground">{emp.joinDate}</td>
+                      <td className="py-3 hidden md:table-cell text-sm text-muted-foreground">{emp.joinDate}</td>
                       <td className="py-3 text-sm font-medium text-end">${emp.salary.toLocaleString()}</td>
                     </motion.tr>
                   )

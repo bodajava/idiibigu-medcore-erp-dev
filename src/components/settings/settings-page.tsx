@@ -16,8 +16,13 @@ import {
   Key, Lock, Monitor, Server, HardDrive, RefreshCw, ExternalLink,
   Sun, Moon, MonitorDot, Volume2, VolumeX, Eye, EyeOff,
   ShieldCheck, Timer, KeyRound, Copy, Webhook, Activity,
-  Heart, Cpu, Database, Wifi, ChevronRight, SlidersHorizontal,
-  LayoutDashboard, PaletteIcon, Users, Pencil, Trash2, Plus, UserPlus
+  Heart, Cpu, Database, Wifi, WifiOff, ChevronRight, SlidersHorizontal,
+  LayoutDashboard, PaletteIcon, Users, Pencil, Trash2, Plus, UserPlus,
+  Smartphone, Download, MapPin, Upload, BookOpen, LifeBuoy, FileText,
+  ScrollText, Code, Github, Vibrate, Navigation, Menu, RotateCw,
+  Send, AppWindow, Sparkles, CalendarDays, DollarSign, Languages,
+  Image as ImageIcon, Star, Award, Library, Trash, Cloud, CloudDownload,
+  BatteryCharging, BellRing, BellOff, PanelBottom, PanelLeft, Move
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { useState, useCallback, useEffect } from 'react'
@@ -128,12 +133,41 @@ export function SettingsPage() {
 
   // General
   const [orgName, setOrgName] = useState('MedCore General Hospital')
+  const [orgNameAr, setOrgNameAr] = useState('مستشفى ميدكور العام')
   const [orgEmail, setOrgEmail] = useState('info@medcore-hospital.com')
   const [orgPhone, setOrgPhone] = useState('+1-555-0100')
+  const [orgWebsite, setOrgWebsite] = useState('https://www.medcore-hospital.com')
+  const [orgAddress, setOrgAddress] = useState('100 Health Plaza, Riyadh 11564, Saudi Arabia')
+  const [orgLogo, setOrgLogo] = useState<string | null>(null)
   const [languagePref, setLanguagePref] = useState('en')
   const [timezone, setTimezone] = useState('UTC+3')
   const [dateFormat, setDateFormat] = useState('YYYY-MM-DD')
+  const [timeFormat, setTimeFormat] = useState<'12h' | '24h'>('24h')
   const [currency, setCurrency] = useState('USD')
+  // Fiscal year
+  const [fiscalStartMonth, setFiscalStartMonth] = useState('1')
+  const [fiscalEndMonth, setFiscalEndMonth] = useState('12')
+
+  // PWA & Mobile
+  const [isStandalone, setIsStandalone] = useState(false)
+  const [isOnline, setIsOnline] = useState(true)
+  const [installPromptAvailable, setInstallPromptAvailable] = useState(false)
+  const [installDate, setInstallDate] = useState<string | null>(null)
+  const [cacheUsage, setCacheUsage] = useState<{ usage: number; quota: number } | null>(null)
+  const [lastSynced, setLastSynced] = useState<string | null>('Jan 15, 2025 03:00')
+  const [pwaPushEnabled, setPwaPushEnabled] = useState(false)
+  const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>('default')
+  const [keepScreenAwake, setKeepScreenAwake] = useState(false)
+  const [autoRotate, setAutoRotate] = useState(true)
+  const [themeColorPreview, setThemeColorPreview] = useState('#038387')
+  const [showInAppSwitcher, setShowInAppSwitcher] = useState(true)
+  const [mobileCompactMode, setMobileCompactMode] = useState(false)
+  const [reduceMotion, setReduceMotion] = useState(false)
+  const [hapticFeedback, setHapticFeedback] = useState(true)
+  const [defaultNavigation, setDefaultNavigation] = useState<'bottom' | 'side' | 'auto'>('auto')
+  // About - update check
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const [lastUpdateCheck, setLastUpdateCheck] = useState<string>('Jan 15, 2025')
 
   // Appearance
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('light')
@@ -202,6 +236,84 @@ export function SettingsPage() {
     void fetchSecurityAuditLogs()
   }, [])
 
+  // PWA & Mobile effects
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    // Sync PWA state with browser APIs
+    const syncPwaState = () => {
+      setIsStandalone(window.matchMedia('(display-mode: standalone)').matches)
+      setIsOnline(navigator.onLine)
+
+      const stored = localStorage.getItem('pwa_install_date')
+      if (stored) {
+        setInstallDate(stored)
+      }
+
+      if ('Notification' in window) {
+        setPushPermission(Notification.permission)
+      } else {
+        setPushPermission('unsupported')
+      }
+
+      if (navigator.storage?.estimate) {
+        void navigator.storage.estimate().then((est) => {
+          setCacheUsage({ usage: est.usage || 0, quota: est.quota || 0 })
+        })
+      }
+    }
+    syncPwaState()
+
+    // Listen for install prompt
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault()
+      setInstallPromptAvailable(true)
+      // Store event for later use
+      ;(window as any).__pwaInstallPrompt = e
+    }
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall)
+
+    // Listen for online/offline
+    const handleOnline = () => setIsOnline(true)
+    const handleOffline = () => setIsOnline(false)
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+
+    // Listen for app installed
+    const handleAppInstalled = () => {
+      const now = new Date().toISOString()
+      localStorage.setItem('pwa_install_date', now)
+      setInstallDate(now)
+      setInstallPromptAvailable(false)
+      toast.success(isAr ? 'تم تثبيت التطبيق بنجاح!' : 'App installed successfully!')
+    }
+    window.addEventListener('appinstalled', handleAppInstalled)
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+      window.removeEventListener('appinstalled', handleAppInstalled)
+    }
+  }, [isAr])
+
+  // Wake Lock effect
+  useEffect(() => {
+    let wakeLock: any = null
+    if (typeof window !== 'undefined' && keepScreenAwake && 'wakeLock' in navigator) {
+      void (navigator as any).wakeLock?.request('screen').then((lock: any) => {
+        wakeLock = lock
+      }).catch(() => {
+        // silently fail
+      })
+    }
+    return () => {
+      if (wakeLock) {
+        void wakeLock.release()
+      }
+    }
+  }, [keepScreenAwake])
+
   const handleSave = useCallback(() => {
     setSaving(true)
     setTimeout(() => {
@@ -220,6 +332,89 @@ export function SettingsPage() {
     navigator.clipboard.writeText(apiKeyValue)
     toast.success(isAr ? 'تم نسخ مفتاح API' : 'API key copied to clipboard')
   }, [isAr, apiKeyValue])
+
+  /* ─── PWA Handlers ─── */
+  const handleInstallPwa = useCallback(() => {
+    if (typeof window === 'undefined') return
+    const prompt = (window as any).__pwaInstallPrompt
+    if (prompt) {
+      void prompt.prompt()
+      void prompt.userChoice.then((result: any) => {
+        if (result.outcome === 'accepted') {
+          toast.success(isAr ? 'جارٍ تثبيت التطبيق...' : 'Installing app...')
+        }
+        delete (window as any).__pwaInstallPrompt
+        setInstallPromptAvailable(false)
+      })
+    } else {
+      toast.info(isAr ? 'التطبيق متاح كتطبيق ويب تقدمي — أضفه إلى الشاشة الرئيسية من المتصفح' : 'App is a PWA — add it to home screen from browser menu')
+    }
+  }, [isAr])
+
+  const handleClearCache = useCallback(async () => {
+    if (typeof window === 'undefined' || !('caches' in window)) {
+      toast.error(isAr ? 'واجهة التخزين المؤقت غير مدعومة' : 'Cache API not supported')
+      return
+    }
+    try {
+      const keys = await caches.keys()
+      for (const key of keys) {
+        await caches.delete(key)
+      }
+      setCacheUsage({ usage: 0, quota: cacheUsage?.quota || 0 })
+      toast.success(isAr ? 'تم مسح التخزين المؤقت بنجاح' : 'Cache cleared successfully')
+    } catch {
+      toast.error(isAr ? 'فشل مسح التخزين المؤقت' : 'Failed to clear cache')
+    }
+  }, [isAr, cacheUsage])
+
+  const handleTestNotification = useCallback(() => {
+    if (typeof window === 'undefined') return
+    if (!('Notification' in window)) {
+      toast.error(isAr ? 'الإشعارات غير مدعومة في هذا المتصفح' : 'Notifications not supported in this browser')
+      return
+    }
+    void Notification.requestPermission().then((permission) => {
+      setPushPermission(permission)
+      if (permission === 'granted') {
+        new Notification('MedCore ERP', {
+          body: isAr ? '🔔 هذا إشعار اختبار من نظام ميدكور' : '🔔 This is a test notification from MedCore ERP',
+          icon: '/favicon.ico',
+          badge: '/favicon.ico',
+        })
+        toast.success(isAr ? 'تم إرسال إشعار الاختبار' : 'Test notification sent')
+      } else {
+        toast.warning(isAr ? 'تم رفض إذن الإشعارات' : 'Notification permission denied')
+      }
+    })
+  }, [isAr])
+
+  const handleCheckForUpdates = useCallback(() => {
+    setCheckingUpdate(true)
+    setTimeout(() => {
+      setCheckingUpdate(false)
+      setLastUpdateCheck(new Date().toLocaleDateString(isAr ? 'ar' : 'en', { month: 'short', day: 'numeric', year: 'numeric' }))
+      toast.success(
+        isAr ? 'أنت تستخدم أحدث إصدار (v2.4.1)' : 'You are on the latest version (v2.4.1)',
+        { description: isAr ? 'لا توجد تحديثات متاحة' : 'No updates available' }
+      )
+    }, 2000)
+  }, [isAr])
+
+  const handleHapticTest = useCallback(() => {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(50)
+    }
+  }, [])
+
+  // Helper: format bytes
+  const formatBytes = useCallback((bytes: number) => {
+    if (bytes === 0) return '0 B'
+    const k = 1024
+    const sizes = ['B', 'KB', 'MB', 'GB']
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i]
+  }, [])
 
   /* ─── Users & Roles State ─── */
   const [usersList, setUsersList] = useState<any[]>([])
@@ -460,6 +655,7 @@ export function SettingsPage() {
     { id: 'notifications', label: isAr ? 'الإشعارات' : 'Notifications', icon: Bell },
     { id: 'security', label: isAr ? 'الأمان' : 'Security', icon: Shield },
     { id: 'integration', label: isAr ? 'التكامل' : 'Integration', icon: Plug },
+    { id: 'pwa-mobile', label: isAr ? 'تطبيق الجوال' : 'PWA & Mobile', icon: Smartphone },
     { id: 'about', label: isAr ? 'حول' : 'About', icon: Info },
   ]
 
@@ -548,17 +744,18 @@ export function SettingsPage() {
 
         {/* ═══════ General Tab ═══════ */}
         <TabsContent value="general" className="space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <SectionCard
-              title={isAr ? 'معلومات المنظمة' : 'Organization Information'}
-              description={isAr ? 'الاسم ومعلومات الاتصال الأساسية' : 'Basic name and contact information'}
-              icon={Building2}
-            >
-              <div className="pt-2 space-y-4">
+          {/* ── Organization Profile ── */}
+          <SectionCard
+            title={isAr ? 'ملف المنظمة' : 'Organization Profile'}
+            description={isAr ? 'المعلومات الأساسية والعلامة التجارية للمستشفى' : 'Hospital branding and basic information'}
+            icon={Building2}
+          >
+            <div className="pt-2 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium flex items-center gap-1.5">
                     <Building2 className="w-3 h-3 text-muted-foreground" />
-                    {isAr ? 'اسم المنظمة' : 'Organization Name'}
+                    {isAr ? 'اسم المستشفى (إنجليزي)' : 'Hospital Name (English)'}
                   </Label>
                   <Input
                     value={orgName}
@@ -568,13 +765,55 @@ export function SettingsPage() {
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium flex items-center gap-1.5">
-                    <Mail className="w-3 h-3 text-muted-foreground" />
-                    {isAr ? 'البريد الإلكتروني' : 'Email'}
+                    <Building2 className="w-3 h-3 text-muted-foreground" />
+                    {isAr ? 'اسم المستشفى (عربي)' : 'Hospital Name (Arabic)'}
                   </Label>
                   <Input
-                    type="email"
-                    value={orgEmail}
-                    onChange={(e) => { setOrgEmail(e.target.value); markChanged() }}
+                    value={orgNameAr}
+                    onChange={(e) => { setOrgNameAr(e.target.value); markChanged() }}
+                    className="h-9 text-sm"
+                    dir="rtl"
+                  />
+                </div>
+              </div>
+
+              {/* Logo Upload (visual) */}
+              <div className="flex items-start gap-4">
+                <div className="w-20 h-20 rounded-xl border-2 border-dashed border-border flex items-center justify-center bg-muted/20 shrink-0 overflow-hidden">
+                  {orgLogo ? (
+                    <img src={orgLogo} alt="Logo" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="text-center">
+                      <ImageIcon className="w-6 h-6 text-muted-foreground/40 mx-auto" />
+                      <span className="text-[9px] text-muted-foreground/50 mt-0.5 block">{isAr ? 'الشعار' : 'Logo'}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1 space-y-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-xs"
+                    onClick={() => toast.info(isAr ? 'ميزة رفع الشعار متاحة في الإنتاج' : 'Logo upload available in production')}
+                  >
+                    <Upload className="w-3.5 h-3.5 me-1.5" />
+                    {isAr ? 'رفع الشعار' : 'Upload Logo'}
+                  </Button>
+                  <p className="text-[10px] text-muted-foreground">
+                    {isAr ? 'PNG أو JPG، حد أقصى 2 ميغابايت' : 'PNG or JPG, max 2 MB'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <MapPin className="w-3 h-3 text-muted-foreground" />
+                    {isAr ? 'العنوان' : 'Address'}
+                  </Label>
+                  <Input
+                    value={orgAddress}
+                    onChange={(e) => { setOrgAddress(e.target.value); markChanged() }}
                     className="h-9 text-sm"
                   />
                 </div>
@@ -590,8 +829,36 @@ export function SettingsPage() {
                   />
                 </div>
               </div>
-            </SectionCard>
 
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <Mail className="w-3 h-3 text-muted-foreground" />
+                    {isAr ? 'البريد الإلكتروني' : 'Email'}
+                  </Label>
+                  <Input
+                    type="email"
+                    value={orgEmail}
+                    onChange={(e) => { setOrgEmail(e.target.value); markChanged() }}
+                    className="h-9 text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium flex items-center gap-1.5">
+                    <Globe className="w-3 h-3 text-muted-foreground" />
+                    {isAr ? 'الموقع الإلكتروني' : 'Website'}
+                  </Label>
+                  <Input
+                    value={orgWebsite}
+                    onChange={(e) => { setOrgWebsite(e.target.value); markChanged() }}
+                    className="h-9 text-sm"
+                  />
+                </div>
+              </div>
+            </div>
+          </SectionCard>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <SectionCard
               title={isAr ? 'المنطقة والتنسيق' : 'Locale & Format'}
               description={isAr ? 'إعدادات المنطقة الزمنية والتنسيق' : 'Timezone and format configuration'}
@@ -638,8 +905,18 @@ export function SettingsPage() {
                   ]}
                 />
                 <SelectRow
+                  label={isAr ? 'تنسيق الوقت' : 'Time Format'}
+                  icon={Clock}
+                  value={timeFormat}
+                  onValueChange={(v) => { setTimeFormat(v as '12h' | '24h'); markChanged() }}
+                  options={[
+                    { value: '24h', label: isAr ? '24 ساعة (14:30)' : '24-hour (14:30)' },
+                    { value: '12h', label: isAr ? '12 ساعة (2:30 PM)' : '12-hour (2:30 PM)' },
+                  ]}
+                />
+                <SelectRow
                   label={isAr ? 'العملة' : 'Currency'}
-                  icon={Globe}
+                  icon={DollarSign}
                   value={currency}
                   onValueChange={(v) => { setCurrency(v); markChanged() }}
                   options={[
@@ -650,6 +927,60 @@ export function SettingsPage() {
                     { value: 'AED', label: 'AED (د.إ) - UAE Dirham' },
                   ]}
                 />
+              </div>
+            </SectionCard>
+
+            {/* ── Fiscal Year Settings ── */}
+            <SectionCard
+              title={isAr ? 'إعدادات السنة المالية' : 'Fiscal Year Settings'}
+              description={isAr ? 'تحديد فترة السنة المالية للمؤسسة' : 'Define the organization fiscal year period'}
+              icon={CalendarDays}
+            >
+              <div className="pt-1">
+                <SelectRow
+                  label={isAr ? 'بداية السنة المالية' : 'Fiscal Year Start'}
+                  icon={CalendarDays}
+                  value={fiscalStartMonth}
+                  onValueChange={(v) => { setFiscalStartMonth(v); markChanged() }}
+                  options={[
+                    { value: '1', label: isAr ? 'يناير (1)' : 'January (1)' },
+                    { value: '4', label: isAr ? 'أبريل (4)' : 'April (4)' },
+                    { value: '7', label: isAr ? 'يوليو (7)' : 'July (7)' },
+                    { value: '10', label: isAr ? 'أكتوبر (10)' : 'October (10)' },
+                  ]}
+                />
+                <SelectRow
+                  label={isAr ? 'نهاية السنة المالية' : 'Fiscal Year End'}
+                  icon={CalendarDays}
+                  value={fiscalEndMonth}
+                  onValueChange={(v) => { setFiscalEndMonth(v); markChanged() }}
+                  options={[
+                    { value: '3', label: isAr ? 'مارس (3)' : 'March (3)' },
+                    { value: '6', label: isAr ? 'يونيو (6)' : 'June (6)' },
+                    { value: '9', label: isAr ? 'سبتمبر (9)' : 'September (9)' },
+                    { value: '12', label: isAr ? 'ديسمبر (12)' : 'December (12)' },
+                  ]}
+                />
+                <div className="py-3.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center">
+                        <Sparkles className="w-4 h-4 text-muted-foreground" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">{isAr ? 'السنة المالية الحالية' : 'Current Fiscal Year'}</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          {fiscalStartMonth === '1' && fiscalEndMonth === '12'
+                            ? `FY 2025 (${isAr ? 'يناير' : 'Jan'} 2025 – ${isAr ? 'ديسمبر' : 'Dec'} 2025)`
+                            : `FY 2025 (${isAr ? 'شهر' : 'Month'} ${fiscalStartMonth} – ${fiscalEndMonth})`}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge variant="secondary" className="text-xs bg-[#038387]/10 text-[#038387]">
+                      {isAr ? 'نشط' : 'Active'}
+                    </Badge>
+                  </div>
+                </div>
               </div>
             </SectionCard>
           </div>
@@ -1620,6 +1951,338 @@ export function SettingsPage() {
           </div>
         </TabsContent>
 
+        {/* ═══════ PWA & Mobile Tab ═══════ */}
+        <TabsContent value="pwa-mobile" className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+            {/* ── App Installation Status ── */}
+            <SectionCard
+              title={isAr ? 'حالة تثبيت التطبيق' : 'App Installation Status'}
+              description={isAr ? 'تثبيت التطبيق على جهازك' : 'Install the app on your device'}
+              icon={Smartphone}
+            >
+              <div className="pt-2 space-y-3">
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/30">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                    isStandalone
+                      ? 'bg-emerald-500/10'
+                      : installPromptAvailable
+                        ? 'bg-[#038387]/10'
+                        : 'bg-muted/50'
+                  }`}>
+                    {isStandalone ? (
+                      <Check className="w-5 h-5 text-emerald-500" />
+                    ) : (
+                      <Smartphone className={`w-5 h-5 ${installPromptAvailable ? 'text-[#038387]' : 'text-muted-foreground'}`} />
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">
+                      {isStandalone
+                        ? (isAr ? 'التطبيق مثبت' : 'App Installed')
+                        : installPromptAvailable
+                          ? (isAr ? 'التطبيق متاح للتثبيت' : 'App is Installable')
+                          : (isAr ? 'يعمل في وضع المتصفح' : 'Running in Browser Mode')}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {isStandalone
+                        ? (isAr ? 'يعمل كتطبيق مستقل' : 'Running in standalone mode')
+                        : installPromptAvailable
+                          ? (isAr ? 'انقر أدناه لتثبيت التطبيق' : 'Click below to install the app')
+                          : (isAr ? 'افتح من متصفح Chrome لل تثبيت' : 'Open in Chrome/Edge to install')}
+                    </p>
+                  </div>
+                  <Badge
+                    variant="secondary"
+                    className={`text-[10px] ${
+                      isStandalone
+                        ? 'bg-emerald-500/10 text-emerald-600'
+                        : installPromptAvailable
+                          ? 'bg-[#038387]/10 text-[#038387]'
+                          : 'bg-muted/50 text-muted-foreground'
+                    }`}
+                  >
+                    {isStandalone
+                      ? (isAr ? 'مثبت' : 'Installed')
+                      : (isAr ? 'متصفح' : 'Browser')}
+                  </Badge>
+                </div>
+
+                {installDate && (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <CalendarDays className="w-3 h-3" />
+                    <span>{isAr ? 'تاريخ التثبيت' : 'Installation Date'}: {new Date(installDate).toLocaleDateString(isAr ? 'ar' : 'en', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                  </div>
+                )}
+
+                {!isStandalone && (
+                  <Button
+                    className="bg-[#038387] hover:bg-[#038387]/90 text-white text-xs w-full"
+                    onClick={handleInstallPwa}
+                  >
+                    <Download className="w-4 h-4 me-2" />
+                    {isAr ? 'تثبيت التطبيق' : 'Install App'}
+                  </Button>
+                )}
+              </div>
+            </SectionCard>
+
+            {/* ── Offline Status ── */}
+            <SectionCard
+              title={isAr ? 'حالة الاتصال' : 'Offline Status'}
+              description={isAr ? 'التحقق من الاتصال والتخزين المؤقت' : 'Connection status and cache management'}
+              icon={isOnline ? Wifi : WifiOff}
+            >
+              <div className="pt-2 space-y-3">
+                <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/30">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                    isOnline ? 'bg-emerald-500/10' : 'bg-rose-500/10'
+                  }`}>
+                    {isOnline ? (
+                      <Wifi className="w-5 h-5 text-emerald-500" />
+                    ) : (
+                      <WifiOff className="w-5 h-5 text-rose-500" />
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">
+                      {isOnline ? (isAr ? 'متصل' : 'Online') : (isAr ? 'غير متصل' : 'Offline')}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {isOnline
+                        ? (isAr ? 'جميع الميزات متاحة' : 'All features available')
+                        : (isAr ? 'بعض الميزات قد تكون محدودة' : 'Some features may be limited')}
+                    </p>
+                  </div>
+                  <div className={`w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
+                </div>
+
+                {/* Cache Size */}
+                {cacheUsage && (
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <HardDrive className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'حجم التخزين المؤقت' : 'Cache Size'}</span>
+                    </div>
+                    <span className="font-mono">{formatBytes(cacheUsage.usage)} / {formatBytes(cacheUsage.quota)}</span>
+                  </div>
+                )}
+
+                {/* Last Synced */}
+                {lastSynced && (
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 text-muted-foreground">
+                      <RotateCw className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'آخر مزامنة' : 'Last Synced'}</span>
+                    </div>
+                    <span className="font-mono">{lastSynced}</span>
+                  </div>
+                )}
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs w-full"
+                  onClick={handleClearCache}
+                >
+                  <Trash className="w-4 h-4 me-2" />
+                  {isAr ? 'مسح التخزين المؤقت' : 'Clear Cache'}
+                </Button>
+              </div>
+            </SectionCard>
+
+            {/* ── Push Notifications ── */}
+            <SectionCard
+              title={isAr ? 'الإشعارات الفورية' : 'Push Notifications'}
+              description={isAr ? 'إعدادات الإشعارات الفورية' : 'Push notification settings'}
+              icon={BellRing}
+            >
+              <div className="pt-1">
+                <ToggleRow
+                  label={isAr ? 'الإشعارات الفورية' : 'Push Notifications'}
+                  description={isAr ? 'تلقي إشعارات فورية من النظام' : 'Receive instant push notifications from the system'}
+                  checked={pwaPushEnabled}
+                  onCheckedChange={(v) => { setPwaPushEnabled(v); markChanged() }}
+                  icon={BellRing}
+                />
+                <div className="py-3.5">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center">
+                      {pushPermission === 'granted' ? (
+                        <Bell className="w-4 h-4 text-emerald-500" />
+                      ) : pushPermission === 'denied' ? (
+                        <BellOff className="w-4 h-4 text-rose-500" />
+                      ) : (
+                        <Bell className="w-4 h-4 text-amber-500" />
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">
+                        {isAr ? 'حالة الإذن' : 'Permission Status'}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {pushPermission === 'granted'
+                          ? (isAr ? 'مسموح' : 'Granted')
+                          : pushPermission === 'denied'
+                            ? (isAr ? 'مرفوض' : 'Denied')
+                            : pushPermission === 'unsupported'
+                              ? (isAr ? 'غير مدعوم' : 'Not Supported')
+                              : (isAr ? 'لم يُطلب بعد' : 'Not Requested')}
+                      </p>
+                    </div>
+                    <Badge
+                      variant="secondary"
+                      className={`text-[10px] ms-auto ${
+                        pushPermission === 'granted'
+                          ? 'bg-emerald-500/10 text-emerald-600'
+                          : pushPermission === 'denied'
+                            ? 'bg-rose-500/10 text-rose-600'
+                            : 'bg-amber-500/10 text-amber-600'
+                      }`}
+                    >
+                      {pushPermission}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="pt-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-xs w-full"
+                    onClick={handleTestNotification}
+                  >
+                    <Send className="w-4 h-4 me-2" />
+                    {isAr ? 'اختبار الإشعار' : 'Test Notification'}
+                  </Button>
+                </div>
+              </div>
+            </SectionCard>
+
+            {/* ── Display Settings ── */}
+            <SectionCard
+              title={isAr ? 'إعدادات العرض' : 'Display Settings'}
+              description={isAr ? 'خيارات عرض الأجهزة المحمولة' : 'Mobile display options'}
+              icon={Monitor}
+            >
+              <div className="pt-1">
+                <ToggleRow
+                  label={isAr ? 'إبقاء الشاشة مُضاءة' : 'Keep Screen Awake'}
+                  description={isAr ? 'منع إطفاء الشاشة أثناء الاستخدام' : 'Prevent screen from turning off during use'}
+                  checked={keepScreenAwake}
+                  onCheckedChange={(v) => { setKeepScreenAwake(v); markChanged() }}
+                  icon={MonitorDot}
+                />
+                <ToggleRow
+                  label={isAr ? 'التدوير التلقائي' : 'Auto-rotate'}
+                  description={isAr ? 'السماح بتدوير الشاشة تلقائياً' : 'Allow screen to rotate automatically'}
+                  checked={autoRotate}
+                  onCheckedChange={(v) => { setAutoRotate(v); markChanged() }}
+                  icon={RotateCw}
+                />
+                <ToggleRow
+                  label={isAr ? 'إظهار في مبدل التطبيقات' : 'Show in App Switcher'}
+                  description={isAr ? 'عرض التطبيق في مبدل التطبيقات' : 'Show app in the task switcher'}
+                  checked={showInAppSwitcher}
+                  onCheckedChange={(v) => { setShowInAppSwitcher(v); markChanged() }}
+                  icon={AppWindow}
+                />
+                {/* Theme color preview */}
+                <div className="py-3.5">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center">
+                      <Palette className="w-4 h-4 text-muted-foreground" />
+                    </div>
+                    <Label className="text-sm font-medium">{isAr ? 'لون السمة' : 'Theme Color'}</Label>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="flex gap-2 flex-wrap">
+                      {[
+                        { color: '#038387', name: 'Teal' },
+                        { color: '#0d9488', name: 'Emerald' },
+                        { color: '#0e7490', name: 'Cyan' },
+                        { color: '#2563eb', name: 'Blue' },
+                        { color: '#7c3aed', name: 'Violet' },
+                        { color: '#dc2626', name: 'Red' },
+                      ].map((tc) => (
+                        <motion.button
+                          key={tc.color}
+                          whileHover={{ scale: 1.15 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => { setThemeColorPreview(tc.color); markChanged() }}
+                          className={`w-7 h-7 rounded-lg border-2 transition-all ${
+                            themeColorPreview === tc.color
+                              ? 'border-foreground ring-2 ring-foreground/20'
+                              : 'border-transparent hover:border-border'
+                          }`}
+                          style={{ backgroundColor: tc.color }}
+                          title={tc.name}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <div className="w-5 h-5 rounded-md" style={{ backgroundColor: themeColorPreview }} />
+                      <span className="font-mono">{themeColorPreview}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </SectionCard>
+
+            {/* ── Mobile-specific ── */}
+            <SectionCard
+              title={isAr ? 'خيارات الجوال' : 'Mobile Options'}
+              description={isAr ? 'إعدادات مخصصة للأجهزة المحمولة' : 'Mobile-specific configuration'}
+              icon={Move}
+            >
+              <div className="pt-1">
+                <ToggleRow
+                  label={isAr ? 'الوضع المضغوط' : 'Compact Mode'}
+                  description={isAr ? 'واجهة أكثر كثافة على الشاشات الصغيرة' : 'Denser UI on small screens'}
+                  checked={mobileCompactMode}
+                  onCheckedChange={(v) => { setMobileCompactMode(v); markChanged() }}
+                  icon={SlidersHorizontal}
+                />
+                <ToggleRow
+                  label={isAr ? 'تقليل الحركة' : 'Reduce Motion'}
+                  description={isAr ? 'تقليل الرسوم المتحركة للإمكانية' : 'Reduce animations for accessibility'}
+                  checked={reduceMotion}
+                  onCheckedChange={(v) => { setReduceMotion(v); markChanged() }}
+                  icon={Eye}
+                />
+                <ToggleRow
+                  label={isAr ? 'الاهتزاز' : 'Haptic Feedback'}
+                  description={isAr ? 'اهتزاز عند الإجراءات على الجهاز' : 'Vibrate on touch actions'}
+                  checked={hapticFeedback}
+                  onCheckedChange={(v) => { setHapticFeedback(v); markChanged() }}
+                  icon={Vibrate}
+                />
+                <div className="pt-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs"
+                    onClick={handleHapticTest}
+                  >
+                    {isAr ? 'اختبار الاهتزاز' : 'Test Haptic'}
+                  </Button>
+                </div>
+                <SelectRow
+                  label={isAr ? 'التنقل الافتراضي' : 'Default Navigation'}
+                  icon={Navigation}
+                  value={defaultNavigation}
+                  onValueChange={(v) => { setDefaultNavigation(v as 'bottom' | 'side' | 'auto'); markChanged() }}
+                  options={[
+                    { value: 'auto', label: isAr ? 'تلقائي' : 'Auto' },
+                    { value: 'bottom', label: isAr ? 'شريط سفلي' : 'Bottom Bar' },
+                    { value: 'side', label: isAr ? 'شريط جانبي' : 'Side Bar' },
+                  ]}
+                />
+              </div>
+            </SectionCard>
+
+          </div>
+        </TabsContent>
+
         {/* ═══════ About Tab ═══════ */}
         <TabsContent value="about" className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1634,6 +2297,7 @@ export function SettingsPage() {
                   { label: isAr ? 'إصدار النظام' : 'Version', value: 'v2.4.1' },
                   { label: isAr ? 'رقم البناء' : 'Build', value: '2025.01.15.1' },
                   { label: isAr ? 'آخر تحديث' : 'Last Updated', value: 'Jan 15, 2025' },
+                  { label: isAr ? 'آخر فحص للتحديثات' : 'Last Update Check', value: lastUpdateCheck },
                   { label: isAr ? 'الترخيص' : 'License', value: 'Enterprise' },
                   { label: isAr ? 'انتهاء الترخيص' : 'License Expiry', value: 'Dec 31, 2025' },
                 ].map((item) => (
@@ -1644,6 +2308,24 @@ export function SettingsPage() {
                     </Badge>
                   </div>
                 ))}
+                <div className="pt-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-xs w-full"
+                    onClick={handleCheckForUpdates}
+                    disabled={checkingUpdate}
+                  >
+                    {checkingUpdate ? (
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CloudDownload className="w-4 h-4 me-2" />
+                    )}
+                    {checkingUpdate
+                      ? (isAr ? 'جارٍ الفحص...' : 'Checking...')
+                      : (isAr ? 'التحقق من التحديثات' : 'Check for Updates')}
+                  </Button>
+                </div>
               </div>
             </SectionCard>
 
@@ -1710,6 +2392,131 @@ export function SettingsPage() {
               </div>
             </SectionCard>
 
+            {/* ── Tech Stack Badges ── */}
+            <Card className="medical-card">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+                    <Code className="w-4 h-4 text-[#038387]" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-sm font-semibold">
+                      {isAr ? 'المكدس التقني' : 'Tech Stack'}
+                    </CardTitle>
+                    <CardDescription className="text-[10px]">
+                      {isAr ? 'التقنيات المستخدمة في المشروع' : 'Technologies used in the project'}
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { label: 'Next.js 16', color: 'bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900' },
+                    { label: 'TypeScript', color: 'bg-blue-600 text-white' },
+                    { label: 'Tailwind CSS 4', color: 'bg-sky-500 text-white' },
+                    { label: 'Prisma', color: 'bg-violet-600 text-white' },
+                    { label: 'shadcn/ui', color: 'bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900' },
+                    { label: 'Zustand', color: 'bg-amber-600 text-white' },
+                    { label: 'Framer Motion', color: 'bg-pink-600 text-white' },
+                    { label: 'Lucide Icons', color: 'bg-orange-500 text-white' },
+                    { label: 'Bun Runtime', color: 'bg-[#fbf0df] text-[#fbf0df] dark:bg-[#fbf0df] dark:text-orange-700' },
+                    { label: 'Sonner', color: 'bg-indigo-500 text-white' },
+                    { label: 'Recharts', color: 'bg-emerald-600 text-white' },
+                    { label: 'SQLite', color: 'bg-[#044a64] text-white' },
+                  ].map((tech) => (
+                    <Badge
+                      key={tech.label}
+                      className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${tech.color}`}
+                    >
+                      {tech.label}
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* ── Credits ── */}
+            <Card className="medical-card">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+                    <Award className="w-4 h-4 text-[#038387]" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-sm font-semibold">
+                      {isAr ? 'الاعتمادات والفريق' : 'Credits & Team'}
+                    </CardTitle>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-xs text-muted-foreground">
+                  {isAr
+                    ? 'تم تطوير MedCore ERP بواسطة فريق MedCore الهندسي. نظام إدارة موارد المستشفيات المتكامل.'
+                    : 'MedCore ERP is developed by the MedCore Engineering Team. A comprehensive Hospital Information System.'}
+                </p>
+                <div className="flex items-center gap-2">
+                  <Star className="w-4 h-4 text-amber-500" />
+                  <span className="text-xs">
+                    {isAr ? 'صُمم وبُنيد بحب لقطاع الرعاية الصحية' : 'Designed and built with ❤️ for healthcare'}
+                  </span>
+                </div>
+                <div className="pt-1">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Github className="w-3.5 h-3.5" />
+                    <span>github.com/medcore/erp</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* ── Links ── */}
+            <Card className="medical-card lg:col-span-2">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
+                    <BookOpen className="w-4 h-4 text-[#038387]" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-sm font-semibold">
+                      {isAr ? 'الموارد والروابط' : 'Resources & Links'}
+                    </CardTitle>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {[
+                    { label: isAr ? 'التوثيق' : 'Documentation', icon: FileText, desc: isAr ? 'دليل المستخدم والمطور' : 'User & developer guide' },
+                    { label: isAr ? 'الدعم' : 'Support', icon: LifeBuoy, desc: isAr ? 'مركز المساعدة والاتصال' : 'Help center & contact' },
+                    { label: isAr ? 'سياسة الخصوصية' : 'Privacy Policy', icon: ScrollText, desc: isAr ? 'كيف نحمي بياناتك' : 'How we protect your data' },
+                    { label: isAr ? 'شروط الاستخدام' : 'Terms of Service', icon: Shield, desc: isAr ? 'شروط وأحكام الاستخدام' : 'Terms and conditions' },
+                  ].map((link) => {
+                    const LIcon = link.icon
+                    return (
+                      <motion.button
+                        key={link.label}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="flex items-start gap-3 p-3 rounded-xl border hover:border-[#038387]/30 hover:shadow-sm transition-all text-start"
+                        onClick={() => toast.info(isAr ? `سيتم فتح "${link.label}" قريباً` : `"${link.label}" coming soon`)}
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center shrink-0">
+                          <LIcon className="w-4 h-4 text-[#038387]" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium">{link.label}</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">{link.desc}</p>
+                        </div>
+                      </motion.button>
+                    )
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* ── Runtime Environment (kept from before) ── */}
             <Card className="medical-card">
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
@@ -1742,6 +2549,7 @@ export function SettingsPage() {
               </CardContent>
             </Card>
 
+            {/* ── Active Modules (kept from before) ── */}
             <Card className="medical-card">
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">

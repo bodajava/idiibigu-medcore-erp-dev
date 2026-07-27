@@ -1,0 +1,1009 @@
+     1→'use client'
+     2→
+     3→import { useAppStore } from '@/store/app-store'
+     4→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+     5→import { Badge } from '@/components/ui/badge'
+     6→import { Button } from '@/components/ui/button'
+     7→import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
+     8→import { Separator } from '@/components/ui/separator'
+     9→import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+    10→import {
+    11→  HeartPulse, Clock, Pill, Thermometer, Activity, AlertCircle,
+    12→  CheckCircle2, Timer, ClipboardList, UserRound, Flame, Sun, Moon,
+    13→  Phone, FileText, Syringe,
+    14→  AlertTriangle, Eye, ShieldAlert, UserCheck, BedDouble, Stethoscope as StethoscopeIcon,
+    15→  Handshake, XCircle, Circle
+    16→} from 'lucide-react'
+    17→import { motion } from 'framer-motion'
+    18→
+    19→// =============================================
+    20→// MOCK DATA
+    21→// =============================================
+    22→
+    23→const assignedPatients = [
+    24→  { id: 'P001', name: 'Sarah Johnson', initials: 'SJ', room: '201', bed: 'A', doctor: 'Dr. Emily Carter', status: 'stable', gender: 'female' as const, age: 45, condition: 'Post-op recovery', admitDate: '2024-01-15' },
+    25→  { id: 'P004', name: 'James Wilson', initials: 'JW', room: '203', bed: 'B', doctor: 'Dr. Ahmed Hassan', status: 'critical', gender: 'male' as const, age: 62, condition: 'Cardiac monitoring', admitDate: '2024-01-12' },
+    26→  { id: 'P002', name: 'Ahmed Al-Rashid', initials: 'AR', room: '205', bed: 'A', doctor: 'Dr. Sara Al-Mansouri', status: 'warning', gender: 'male' as const, age: 38, condition: 'Post-surgical wound care', admitDate: '2024-01-18' },
+    27→  { id: 'P008', name: 'Mohammed Al-Farsi', initials: 'MF', room: '207', bed: 'C', doctor: 'Dr. Emily Carter', status: 'warning', gender: 'male' as const, age: 55, condition: 'Diabetes management', admitDate: '2024-01-20' },
+    28→  { id: 'P010', name: 'Fatima Khalid', initials: 'FK', room: '210', bed: 'A', doctor: 'Dr. Ahmed Hassan', status: 'stable', gender: 'female' as const, age: 30, condition: 'Prenatal monitoring', admitDate: '2024-01-22' },
+    29→  { id: 'P012', name: 'David Chen', initials: 'DC', room: '212', bed: 'B', doctor: 'Dr. Sara Al-Mansouri', status: 'stable', gender: 'male' as const, age: 48, condition: 'Respiratory therapy', admitDate: '2024-01-19' },
+    30→  { id: 'P015', name: 'Noor Al-Sayed', initials: 'NA', room: '215', bed: 'A', doctor: 'Dr. Emily Carter', status: 'warning', gender: 'female' as const, age: 67, condition: 'Post-fracture rehab', admitDate: '2024-01-10' },
+    31→  { id: 'P018', name: 'Robert Martinez', initials: 'RM', room: '218', bed: 'C', doctor: 'Dr. Ahmed Hassan', status: 'stable', gender: 'male' as const, age: 73, condition: 'Cardiac observation', admitDate: '2024-01-21' },
+    32→]
+    33→
+    34→const kanbanColumns = [
+    35→  {
+    36→    id: 'todo' as const,
+    37→    name: 'To Do',
+    38→    nameAr: 'للتنفيذ',
+    39→    color: 'bg-slate-500',
+    40→    headerBg: 'bg-slate-50 dark:bg-slate-900/50',
+    41→    borderColor: 'border-slate-200 dark:border-slate-700',
+    42→  },
+    43→  {
+    44→    id: 'in-progress' as const,
+    45→    name: 'In Progress',
+    46→    nameAr: 'قيد التنفيذ',
+    47→    color: 'bg-[#038387]',
+    48→    headerBg: 'bg-[#038387]/5 dark:bg-[#038387]/10',
+    49→    borderColor: 'border-[#038387]/20',
+    50→  },
+    51→  {
+    52→    id: 'completed' as const,
+    53→    name: 'Completed',
+    54→    nameAr: 'مكتمل',
+    55→    color: 'bg-emerald-500',
+    56→    headerBg: 'bg-emerald-50 dark:bg-emerald-900/50',
+    57→    borderColor: 'border-emerald-200 dark:border-emerald-700',
+    58→  },
+    59→  {
+    60→    id: 'overdue' as const,
+    61→    name: 'Overdue',
+    62→    nameAr: 'متأخر',
+    63→    color: 'bg-rose-500',
+    64→    headerBg: 'bg-rose-50 dark:bg-rose-900/50',
+    65→    borderColor: 'border-rose-200 dark:border-rose-700',
+    66→  },
+    67→]
+    68→
+    69→const kanbanTasks = [
+    70→  // To Do (4)
+    71→  { id: 't1', column: 'todo' as const, patient: 'Ahmed Al-Rashid', patientId: 'P002', task: 'Change wound dressing', taskAr: 'تغيير ضمادة الجرح', priority: 'medium', assignedTo: 'Nurse Lisa Park', time: '10:30', category: 'wound-care' },
+    72→  { id: 't2', column: 'todo' as const, patient: 'Fatima Khalid', patientId: 'P010', task: 'Fetal heart rate monitoring', taskAr: 'مراقبة معدل ضربات قلب الجنين', priority: 'high', assignedTo: 'Nurse Amy Chen', time: '11:00', category: 'monitoring' },
+    73→  { id: 't3', column: 'todo' as const, patient: 'David Chen', patientId: 'P012', task: 'Respiratory assessment', taskAr: 'تقييم الجهاز التنفسي', priority: 'medium', assignedTo: 'Nurse Rachel Kim', time: '11:30', category: 'assessment' },
+    74→  { id: 't4', column: 'todo' as const, patient: 'Noor Al-Sayed', patientId: 'P015', task: 'Pain management evaluation', taskAr: 'تقييم إدارة الألم', priority: 'low', assignedTo: 'Nurse Lisa Park', time: '12:00', category: 'assessment' },
+    75→  // In Progress (3)
+    76→  { id: 't5', column: 'in-progress' as const, patient: 'James Wilson', patientId: 'P004', task: 'Monitor cardiac rhythm', taskAr: 'مراقبة إيقاع القلب', priority: 'high', assignedTo: 'Nurse Rachel Kim', time: '09:00', category: 'monitoring' },
+    77→  { id: 't6', column: 'in-progress' as const, patient: 'Mohammed Al-Farsi', patientId: 'P008', task: 'Insulin administration & glucose check', taskAr: 'إعطاء الأنسولين وقياس الجلوكوز', priority: 'high', assignedTo: 'Nurse Amy Chen', time: '09:30', category: 'medication' },
+    78→  { id: 't7', column: 'in-progress' as const, patient: 'James Wilson', patientId: 'P004', task: 'IV fluid adjustment', taskAr: 'تعديل السوائل الوريدية', priority: 'medium', assignedTo: 'Nurse Rachel Kim', time: '10:00', category: 'iv-therapy' },
+    79→  // Completed (3)
+    80→  { id: 't8', column: 'completed' as const, patient: 'Sarah Johnson', patientId: 'P001', task: 'Morning vitals check', taskAr: 'فحص العلامات الحيوية الصباحي', priority: 'medium', assignedTo: 'Nurse Amy Chen', time: '07:30', category: 'vitals' },
+    81→  { id: 't9', column: 'completed' as const, patient: 'Robert Martinez', patientId: 'P018', task: 'Blood pressure monitoring', taskAr: 'مراقبة ضغط الدم', priority: 'medium', assignedTo: 'Nurse Lisa Park', time: '08:00', category: 'vitals' },
+    82→  { id: 't10', column: 'completed' as const, patient: 'Sarah Johnson', patientId: 'P001', task: 'Post-op dressing inspection', taskAr: 'فحص ضمادة ما بعد الجراحة', priority: 'low', assignedTo: 'Nurse Amy Chen', time: '08:30', category: 'wound-care' },
+    83→  // Overdue (2)
+    84→  { id: 't11', column: 'overdue' as const, patient: 'James Wilson', patientId: 'P004', task: 'Replace IV catheter', taskAr: 'استبدال القسطرة الوريدية', priority: 'high', assignedTo: 'Nurse Rachel Kim', time: '07:00', category: 'iv-therapy' },
+    85→  { id: 't12', column: 'overdue' as const, patient: 'Noor Al-Sayed', patientId: 'P015', task: 'Mobility assistance session', taskAr: 'جلسة المساعدة على الحركة', priority: 'low', assignedTo: 'Nurse Lisa Park', time: '06:30', category: 'therapy' },
+    86→]
+    87→
+    88→const shiftData = [
+    89→  {
+    90→    name: 'Morning', nameAr: 'الصباحية', icon: Sun, time: '07:00 - 15:00',
+    91→    nurses: 6, color: 'bg-amber-500/10 text-amber-600', borderColor: 'border-amber-500/30',
+    92→    active: true,
+    93→    nurseAvatars: ['RK', 'AC', 'LP', 'SM', 'JD', 'MH'],
+    94→    handoverNote: 'Night shift reports patient P004 (James Wilson) experienced 2 episodes of chest discomfort. IV fluids increased to 100ml/hr. Next vitals due at 09:00.',
+    95→    handoverNoteAr: 'وردية الليل تبلغ أن المريض P004 (جيمس ويلسون) عانى من نوبتين من عدم الراحة في الصدر. تم زيادة السوائل الوريدية إلى 100 مل/ساعة. العلامات الحيوية التالية في الساعة 09:00.',
+    96→  },
+    97→  {
+    98→    name: 'Evening', nameAr: 'المسائية', icon: Clock, time: '15:00 - 23:00',
+    99→    nurses: 4, color: 'bg-violet-500/10 text-violet-600', borderColor: 'border-violet-500/30',
+   100→    active: false,
+   101→    nurseAvatars: ['TN', 'AB', 'RK', 'MH'],
+   102→    handoverNote: 'Day shift to provide: wound care status for P002, fetal monitoring results for P010, and insulin log for P008.',
+   103→    handoverNoteAr: 'ستقدم الوردية النهارية: حالة رعاية الجروح لـ P002، نتائج مراقبة الجنين لـ P010، وسجل الأنسولين لـ P008.',
+   104→  },
+   105→  {
+   106→    name: 'Night', nameAr: 'الليلية', icon: Moon, time: '23:00 - 07:00',
+   107→    nurses: 3, color: 'bg-indigo-500/10 text-indigo-600', borderColor: 'border-indigo-500/30',
+   108→    active: false,
+   109→    nurseAvatars: ['LP', 'SM', 'JD'],
+   110→    handoverNote: 'Overnight: Monitor P004 closely. P008 requires 02:00 glucose check. P010 fetal monitoring every 4 hours.',
+   111→    handoverNoteAr: 'ليلًا: راقبوا P004 عن كثب. P008 يتطلب فحص جلوكوز الساعة 02:00. مراقبة الجنين لـ P010 كل 4 ساعات.',
+   112→  },
+   113→]
+   114→
+   115→const medicationSchedule = [
+   116→  {
+   117→    id: 'm1', patient: 'Sarah Johnson', patientId: 'P001',
+   118→    medication: 'Metformin', dose: '500mg', route: 'Oral',
+   119→    allergy: null,
+   120→    timeSlots: [
+   121→      { time: '08:00', status: 'given' },
+   122→      { time: '09:00', status: 'scheduled' },
+   123→      { time: '10:00', status: 'scheduled' },
+   124→      { time: '12:00', status: 'scheduled' },
+   125→      { time: '14:00', status: 'scheduled' },
+   126→    ],
+   127→  },
+   128→  {
+   129→    id: 'm2', patient: 'James Wilson', patientId: 'P004',
+   130→    medication: 'Furosemide', dose: '40mg', route: 'IV',
+   131→    allergy: null,
+   132→    timeSlots: [
+   133→      { time: '08:00', status: 'given' },
+   134→      { time: '09:00', status: 'pending' },
+   135→      { time: '10:00', status: 'scheduled' },
+   136→      { time: '12:00', status: 'scheduled' },
+   137→      { time: '14:00', status: 'scheduled' },
+   138→    ],
+   139→  },
+   140→  {
+   141→    id: 'm3', patient: 'Ahmed Al-Rashid', patientId: 'P002',
+   142→    medication: 'Ibuprofen', dose: '400mg', route: 'Oral',
+   143→    allergy: 'NSAID Sensitivity',
+   144→    timeSlots: [
+   145→      { time: '08:00', status: 'missed' },
+   146→      { time: '09:00', status: 'given' },
+   147→      { time: '10:00', status: 'scheduled' },
+   148→      { time: '12:00', status: 'scheduled' },
+   149→      { time: '14:00', status: 'scheduled' },
+   150→    ],
+   151→  },
+   152→  {
+   153→    id: 'm4', patient: 'Mohammed Al-Farsi', patientId: 'P008',
+   154→    medication: 'Insulin Glargine', dose: '20U', route: 'SubQ',
+   155→    allergy: null,
+   156→    timeSlots: [
+   157→      { time: '08:00', status: 'given' },
+   158→      { time: '09:00', status: 'given' },
+   159→      { time: '10:00', status: 'pending' },
+   160→      { time: '12:00', status: 'scheduled' },
+   161→      { time: '14:00', status: 'scheduled' },
+   162→    ],
+   163→  },
+   164→  {
+   165→    id: 'm5', patient: 'Robert Martinez', patientId: 'P018',
+   166→    medication: 'Lisinopril', dose: '10mg', route: 'Oral',
+   167→    allergy: 'ACE Inhibitor Allergy',
+   168→    timeSlots: [
+   169→      { time: '08:00', status: 'given' },
+   170→      { time: '09:00', status: 'pending' },
+   171→      { time: '10:00', status: 'scheduled' },
+   172→      { time: '12:00', status: 'scheduled' },
+   173→      { time: '14:00', status: 'scheduled' },
+   174→    ],
+   175→  },
+   176→]
+   177→
+   178→const criticalAlerts = [
+   179→  {
+   180→    id: 'a1', patient: 'James Wilson', patientId: 'P004', room: '203-B',
+   181→    vitals: { bp: '145/92 mmHg', hr: '98 bpm', temp: '38.2°C', spo2: '94%', rr: '22/min' },
+   182→    lastReading: '32 min ago',
+   183→    alertType: 'critical',
+   184→    message: 'Blood pressure elevated, SpO2 dropping. Requires immediate physician review.',
+   185→    messageAr: 'ضغط الدم مرتفع، تشبع الأكسجين ينخفض. يتطلب مراجعة طبيب فورية.',
+   186→  },
+   187→]
+   188→
+   189→const vitalsData = [
+   190→  { id: 1, patient: 'James Wilson', patientId: 'P004', bp: '145/92', hr: 98, temp: 38.2, spo2: 94, rr: 22, time: '07:30', status: 'critical' },
+   191→  { id: 2, patient: 'Sarah Johnson', patientId: 'P001', bp: '128/82', hr: 76, temp: 36.8, spo2: 98, rr: 16, time: '08:00', status: 'normal' },
+   192→  { id: 3, patient: 'Ahmed Al-Rashid', patientId: 'P002', bp: '135/88', hr: 72, temp: 37.1, spo2: 97, rr: 18, time: '08:15', status: 'warning' },
+   193→  { id: 4, patient: 'Mohammed Al-Farsi', patientId: 'P008', bp: '140/90', hr: 80, temp: 36.9, spo2: 96, rr: 17, time: '09:00', status: 'warning' },
+   194→  { id: 5, patient: 'Fatima Khalid', patientId: 'P010', bp: '118/76', hr: 82, temp: 36.7, spo2: 99, rr: 15, time: '08:45', status: 'normal' },
+   195→]
+   196→
+   197→// =============================================
+   198→// HELPER FUNCTIONS
+   199→// =============================================
+   200→
+   201→function getVitalStatusColor(status: string) {
+   202→  switch (status) {
+   203→    case 'critical': return 'bg-rose-500 text-rose-50'
+   204→    case 'warning': return 'bg-amber-500 text-amber-50'
+   205→    case 'normal': return 'bg-emerald-500 text-emerald-50'
+   206→    default: return 'bg-gray-400 text-gray-50'
+   207→  }
+   208→}
+   209→
+   210→function getPriorityColor(priority: string) {
+   211→  switch (priority) {
+   212→    case 'high': return 'text-rose-600 bg-rose-500/10'
+   213→    case 'medium': return 'text-amber-600 bg-amber-500/10'
+   214→    case 'low': return 'text-blue-600 bg-blue-500/10'
+   215→    case 'urgent': return 'text-rose-600 bg-rose-500/10'
+   216→    case 'routine': return 'text-emerald-600 bg-emerald-500/10'
+   217→    default: return 'text-gray-600 bg-gray-100'
+   218→  }
+   219→}
+   220→
+   221→function getPriorityBorderColor(priority: string) {
+   222→  switch (priority) {
+   223→    case 'high': return 'border-l-rose-500'
+   224→    case 'medium': return 'border-l-amber-500'
+   225→    case 'low': return 'border-l-blue-500'
+   226→    default: return 'border-l-gray-300'
+   227→  }
+   228→}
+   229→
+   230→function getTaskStatusColor(status: string) {
+   231→  switch (status) {
+   232→    case 'completed': return 'bg-emerald-500/10 text-emerald-600'
+   233→    case 'in-progress': return 'bg-blue-500/10 text-blue-600'
+   234→    case 'pending': return 'bg-amber-500/10 text-amber-600'
+   235→    case 'scheduled': return 'bg-violet-500/10 text-violet-600'
+   236→    default: return 'bg-gray-100 text-gray-600'
+   237→  }
+   238→}
+   239→
+   240→function getMarStatusIcon(status: string) {
+   241→  switch (status) {
+   242→    case 'given': return <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+   243→    case 'pending': return <Timer className="w-4 h-4 text-amber-500" />
+   244→    case 'missed': return <XCircle className="w-4 h-4 text-rose-500" />
+   245→    case 'scheduled': return <Circle className="w-4 h-4 text-muted-foreground/40" />
+   246→    default: return <Circle className="w-4 h-4 text-muted-foreground/40" />
+   247→  }
+   248→}
+   249→
+   250→function getMarStatusLabel(status: string, isAr: boolean) {
+   251→  const labels: Record<string, string> = {
+   252→    given: isAr ? 'تم' : 'Given',
+   253→    pending: isAr ? 'معلق' : 'Pending',
+   254→    missed: isAr ? 'فوت' : 'Missed',
+   255→    scheduled: isAr ? 'مجدول' : 'Scheduled',
+   256→  }
+   257→  return labels[status] || status
+   258→}
+   259→
+   260→function getMarStatusBg(status: string) {
+   261→  switch (status) {
+   262→    case 'given': return 'bg-emerald-50 dark:bg-emerald-900/20'
+   263→    case 'pending': return 'bg-amber-50 dark:bg-amber-900/20'
+   264→    case 'missed': return 'bg-rose-50 dark:bg-rose-900/20'
+   265→    default: return ''
+   266→  }
+   267→}
+   268→
+   269→function getPatientStatusColor(status: string) {
+   270→  switch (status) {
+   271→    case 'critical': return 'bg-rose-500'
+   272→    case 'warning': return 'bg-amber-500'
+   273→    default: return 'bg-emerald-500'
+   274→  }
+   275→}
+   276→
+   277→function getCategoryIcon(category: string) {
+   278→  switch (category) {
+   279→    case 'wound-care': return <FileText className="w-3 h-3" />
+   280→    case 'monitoring': return <HeartPulse className="w-3 h-3" />
+   281→    case 'assessment': return <ClipboardList className="w-3 h-3" />
+   282→    case 'medication': return <Pill className="w-3 h-3" />
+   283→    case 'iv-therapy': return <Syringe className="w-3 h-3" />
+   284→    case 'vitals': return <Thermometer className="w-3 h-3" />
+   285→    case 'therapy': return <Activity className="w-3 h-3" />
+   286→    default: return <ClipboardList className="w-3 h-3" />
+   287→  }
+   288→}
+   289→
+   290→// =============================================
+   291→// SUB-COMPONENTS
+   292→// =============================================
+   293→
+   294→function CriticalAlertPanel({ isAr }: { isAr: boolean }) {
+   295→  if (criticalAlerts.length === 0) return null
+   296→
+   297→  return (
+   298→    <motion.div
+   299→      initial={{ opacity: 0, y: -10 }}
+   300→      animate={{ opacity: 1, y: 0 }}
+   301→      transition={{ duration: 0.4 }}
+   302→    >
+   303→      {criticalAlerts.map((alert) => (
+   304→        <div
+   305→          key={alert.id}
+   306→          className="relative rounded-xl border-2 border-rose-300 dark:border-rose-500/50 bg-gradient-to-r from-rose-50 to-orange-50 dark:from-rose-900/20 dark:to-orange-900/10 overflow-hidden"
+   307→          style={{ animation: 'pulse-ring 2s ease-in-out infinite' }}
+   308→        >
+   309→          {/* Pulsing red accent border overlay */}
+   310→          <div className="absolute inset-0 rounded-xl border-2 border-rose-400/50 dark:border-rose-500/30 pointer-events-none"
+   311→            style={{ animation: 'badge-pulse-border 2s ease-in-out infinite' }}
+   312→          />
+   313→
+   314→          <div className="relative p-4 md:p-5">
+   315→            <div className="flex items-start gap-4">
+   316→              {/* Alert icon */}
+   317→              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-rose-500/10 flex items-center justify-center">
+   318→                <ShieldAlert className="w-6 h-6 text-rose-600 dark:text-rose-400" />
+   319→              </div>
+   320→
+   321→              <div className="flex-1 min-w-0">
+   322→                <div className="flex items-center gap-2 mb-1.5">
+   323→                  <Badge className="bg-rose-500 text-white text-xs font-bold badge-critical">
+   324→                    <AlertTriangle className="w-3 h-3 me-1" />
+   325→                    {isAr ? 'حرج' : 'CRITICAL'}
+   326→                  </Badge>
+   327→                  <span className="text-xs text-muted-foreground">{alert.lastReading}</span>
+   328→                </div>
+   329→
+   330→                <p className="text-base font-bold text-rose-800 dark:text-rose-300">
+   331→                  {alert.patient} — {isAr ? 'غرفة' : 'Room'} {alert.room}
+   332→                </p>
+   333→                <p className="text-sm text-rose-700/80 dark:text-rose-300/70 mt-1">
+   334→                  {isAr ? alert.messageAr : alert.message}
+   335→                </p>
+   336→
+   337→                {/* Vitals summary row */}
+   338→                <div className="flex flex-wrap gap-3 mt-3">
+   339→                  {Object.entries(alert.vitals).map(([key, value]) => (
+   340→                    <div key={key} className="px-2.5 py-1 rounded-lg bg-white/70 dark:bg-black/20 border border-rose-200/50 dark:border-rose-500/20">
+   341→                      <span className="text-[10px] font-semibold uppercase text-muted-foreground">{key}</span>
+   342→                      <span className="text-xs font-bold text-rose-700 dark:text-rose-300 ms-1">{value}</span>
+   343→                    </div>
+   344→                  ))}
+   345→                </div>
+   346→              </div>
+   347→
+   348→              {/* Actions */}
+   349→              <div className="flex flex-col gap-2 flex-shrink-0">
+   350→                <Tooltip>
+   351→                  <TooltipTrigger asChild>
+   352→                    <Button size="sm" className="bg-rose-500 hover:bg-rose-600 text-white gap-1.5">
+   353→                      <Phone className="w-3.5 h-3.5" />
+   354→                      {isAr ? 'تصعيد' : 'Escalate'}
+   355→                    </Button>
+   356→                  </TooltipTrigger>
+   357→                  <TooltipContent>{isAr ? 'اتصل بالطبيب فورًا' : 'Contact physician immediately'}</TooltipContent>
+   358→                </Tooltip>
+   359→                <Tooltip>
+   360→                  <TooltipTrigger asChild>
+   361→                    <Button size="sm" variant="outline" className="gap-1.5 border-rose-300 text-rose-600 hover:bg-rose-50">
+   362→                      <Eye className="w-3.5 h-3.5" />
+   363→                      {isAr ? 'عرض التفاصيل' : 'View Details'}
+   364→                    </Button>
+   365→                  </TooltipTrigger>
+   366→                  <TooltipContent>{isAr ? 'عرض سجل المريض الكامل' : 'View full patient record'}</TooltipContent>
+   367→                </Tooltip>
+   368→              </div>
+   369→            </div>
+   370→          </div>
+   371→        </div>
+   372→      ))}
+   373→    </motion.div>
+   374→  )
+   375→}
+   376→
+   377→function PatientAssignmentCards({ isAr }: { isAr: boolean }) {
+   378→  return (
+   379→    <Card className="medical-card">
+   380→      <CardHeader className="pb-3">
+   381→        <div className="flex items-center justify-between">
+   382→          <div className="flex items-center gap-2">
+   383→            <BedDouble className="w-5 h-5 text-[#038387]" />
+   384→            <CardTitle className="text-base font-semibold">{isAr ? 'المرضى المسندون' : 'Assigned Patients'}</CardTitle>
+   385→          </div>
+   386→          <Badge variant="secondary" className="text-xs">
+   387→            {assignedPatients.length} {isAr ? 'مريض' : 'patients'}
+   388→          </Badge>
+   389→        </div>
+   390→      </CardHeader>
+   391→      <CardContent className="p-0">
+   392→        <ScrollArea className="w-full">
+   393→          <div className="flex gap-3 p-4 pb-3 min-w-max">
+   394→            {assignedPatients.map((patient, idx) => (
+   395→              <motion.div
+   396→                key={patient.id}
+   397→                initial={{ opacity: 0, x: -20 }}
+   398→                animate={{ opacity: 1, x: 0 }}
+   399→                transition={{ delay: idx * 0.04 }}
+   400→              >
+   401→                <div className="w-[220px] rounded-xl border bg-card hover:shadow-md transition-all duration-200 hover:border-[#038387]/20 cursor-pointer group relative">
+   402→                  {/* Patient header */}
+   403→                  <div className="p-3 pb-2">
+   404→                    <div className="flex items-start gap-2.5">
+   405→                      {/* Avatar with status dot */}
+   406→                      <div className="relative flex-shrink-0">
+   407→                        <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold text-white ${patient.status === 'critical' ? 'bg-rose-500' : patient.status === 'warning' ? 'bg-amber-500' : 'bg-[#038387]'}`}>
+   408→                          {patient.initials}
+   409→                        </div>
+   410→                        <div className={`absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-card ${getPatientStatusColor(patient.status)}`} />
+   411→                      </div>
+   412→
+   413→                      <div className="flex-1 min-w-0">
+   414→                        <p className="text-sm font-semibold truncate group-hover:text-[#038387] transition-colors">{patient.name}</p>
+   415→                        <p className="text-[11px] text-muted-foreground">{isAr ? 'غرفة' : 'Rm'} {patient.room}-{patient.bed}</p>
+   416→                        <p className="text-[10px] text-muted-foreground truncate mt-0.5">
+   417→                          <StethoscopeIcon className="w-2.5 h-2.5 inline me-0.5" />
+   418→                          {patient.doctor}
+   419→                        </p>
+   420→                      </div>
+   421→                    </div>
+   422→
+   423→                    {/* Status & Condition */}
+   424→                    <div className="flex items-center gap-1.5 mt-2">
+   425→                      <Badge
+   426→                        variant="secondary"
+   427→                        className={`text-[10px] px-1.5 py-0 font-medium ${
+   428→                          patient.status === 'critical' ? 'bg-rose-500/10 text-rose-600' :
+   429→                          patient.status === 'warning' ? 'bg-amber-500/10 text-amber-600' :
+   430→                          'bg-emerald-500/10 text-emerald-600'
+   431→                        }`}
+   432→                      >
+   433→                        {isAr ? (patient.status === 'critical' ? 'حرج' : patient.status === 'warning' ? 'تحذير' : 'مستقر') : patient.status}
+   434→                      </Badge>
+   435→                      <span className="text-[10px] text-muted-foreground truncate">{isAr ? '' : patient.condition}</span>
+   436→                    </div>
+   437→                  </div>
+   438→
+   439→                  <Separator className="opacity-50" />
+   440→
+   441→                  {/* Quick Actions */}
+   442→                  <div className="p-2.5 pt-2">
+   443→                    <div className="grid grid-cols-4 gap-1">
+   444→                      <Tooltip>
+   445→                        <TooltipTrigger asChild>
+   446→                          <Button variant="ghost" size="sm" className="h-8 w-full p-0 flex flex-col items-center gap-0.5 hover:bg-[#038387]/5">
+   447→                            <Thermometer className="w-3 h-3 text-[#038387]" />
+   448→                            <span className="text-[8px] text-muted-foreground leading-none">{isAr ? 'قياسات' : 'Vitals'}</span>
+   449→                          </Button>
+   450→                        </TooltipTrigger>
+   451→                        <TooltipContent>{isAr ? 'تسجيل العلامات الحيوية' : 'Record vitals'}</TooltipContent>
+   452→                      </Tooltip>
+   453→                      <Tooltip>
+   454→                        <TooltipTrigger asChild>
+   455→                          <Button variant="ghost" size="sm" className="h-8 w-full p-0 flex flex-col items-center gap-0.5 hover:bg-violet-500/5">
+   456→                            <Pill className="w-3 h-3 text-violet-600" />
+   457→                            <span className="text-[8px] text-muted-foreground leading-none">{isAr ? 'دواء' : 'Med'}</span>
+   458→                          </Button>
+   459→                        </TooltipTrigger>
+   460→                        <TooltipContent>{isAr ? 'إعطاء الدواء' : 'Administer medication'}</TooltipContent>
+   461→                      </Tooltip>
+   462→                      <Tooltip>
+   463→                        <TooltipTrigger asChild>
+   464→                          <Button variant="ghost" size="sm" className="h-8 w-full p-0 flex flex-col items-center gap-0.5 hover:bg-amber-500/5">
+   465→                            <FileText className="w-3 h-3 text-amber-600" />
+   466→                            <span className="text-[8px] text-muted-foreground leading-none">{isAr ? 'ملاحظة' : 'Note'}</span>
+   467→                          </Button>
+   468→                        </TooltipTrigger>
+   469→                        <TooltipContent>{isAr ? 'إضافة ملاحظة تمريضية' : 'Add nursing note'}</TooltipContent>
+   470→                      </Tooltip>
+   471→                      <Tooltip>
+   472→                        <TooltipTrigger asChild>
+   473→                          <Button variant="ghost" size="sm" className="h-8 w-full p-0 flex flex-col items-center gap-0.5 hover:bg-emerald-500/5">
+   474→                            <Phone className="w-3 h-3 text-emerald-600" />
+   475→                            <span className="text-[8px] text-muted-foreground leading-none">{isAr ? 'اتصال' : 'Call'}</span>
+   476→                          </Button>
+   477→                        </TooltipTrigger>
+   478→                        <TooltipContent>{isAr ? 'اتصل بالطبيب' : 'Call doctor'}</TooltipContent>
+   479→                      </Tooltip>
+   480→                    </div>
+   481→                  </div>
+   482→                </div>
+   483→              </motion.div>
+   484→            ))}
+   485→          </div>
+   486→          <ScrollBar orientation="horizontal" />
+   487→        </ScrollArea>
+   488→      </CardContent>
+   489→    </Card>
+   490→  )
+   491→}
+   492→
+   493→function KanbanBoard({ isAr }: { isAr: boolean }) {
+   494→  return (
+   495→    <Card className="medical-card">
+   496→      <CardHeader className="pb-3">
+   497→        <div className="flex items-center justify-between">
+   498→          <div className="flex items-center gap-2">
+   499→            <ClipboardList className="w-5 h-5 text-[#038387]" />
+   500→            <CardTitle className="text-base font-semibold">{isAr ? 'لوحة مهام الرعاية' : 'Care Task Board'}</CardTitle>
+   501→          </div>
+   502→          <Badge variant="secondary" className="text-xs">{kanbanTasks.length} {isAr ? 'مهمة' : 'tasks'}</Badge>
+   503→        </div>
+   504→      </CardHeader>
+   505→      <CardContent className="p-0 pb-4">
+   506→        <ScrollArea className="w-full">
+   507→          <div className="flex gap-4 p-4 pt-2 min-w-max">
+   508→            {kanbanColumns.map((col, colIdx) => {
+   509→              const colTasks = kanbanTasks.filter(t => t.column === col.id)
+   510→              return (
+   511→                <motion.div
+   512→                  key={col.id}
+   513→                  initial={{ opacity: 0, y: 15 }}
+   514→                  animate={{ opacity: 1, y: 0 }}
+   515→                  transition={{ delay: colIdx * 0.08 }}
+   516→                  className="w-[240px] flex-shrink-0"
+   517→                >
+   518→                  {/* Column Header */}
+   519→                  <div className={`flex items-center justify-between px-3 py-2 rounded-t-lg ${col.headerBg} border ${col.borderColor} border-b-0`}>
+   520→                    <div className="flex items-center gap-2">
+   521→                      <div className={`w-2.5 h-2.5 rounded-full ${col.color}`} />
+   522→                      <span className="text-sm font-semibold">{isAr ? col.nameAr : col.name}</span>
+   523→                    </div>
+   524→                    <span className="text-xs font-bold text-muted-foreground bg-muted rounded-full w-5 h-5 flex items-center justify-center">
+   525→                      {colTasks.length}
+   526→                    </span>
+   527→                  </div>
+   528→
+   529→                  {/* Column Body */}
+   530→                  <div className={`min-h-[280px] p-2 space-y-2 rounded-b-lg border ${col.borderColor} border-t-0 bg-muted/30`}>
+   531→                    {colTasks.map((task, taskIdx) => (
+   532→                      <motion.div
+   533→                        key={task.id}
+   534→                        initial={{ opacity: 0, scale: 0.95 }}
+   535→                        animate={{ opacity: 1, scale: 1 }}
+   536→                        transition={{ delay: colIdx * 0.08 + taskIdx * 0.04 }}
+   537→                        className={`rounded-lg border bg-card p-2.5 cursor-pointer hover:shadow-sm transition-all duration-200 border-l-[3px] ${getPriorityBorderColor(task.priority)}`}
+   538→                      >
+   539→                        {/* Category icon & priority */}
+   540→                        <div className="flex items-center justify-between mb-1.5">
+   541→                          <div className={`flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded ${getPriorityColor(task.priority)}`}>
+   542→                            {isAr ? (task.priority === 'high' ? 'عالي' : task.priority === 'medium' ? 'متوسط' : 'منخفض') : task.priority}
+   543→                          </div>
+   544→                          <div className="text-muted-foreground">{getCategoryIcon(task.category)}</div>
+   545→                        </div>
+   546→
+   547→                        {/* Task description */}
+   548→                        <p className="text-xs font-medium leading-snug mb-1.5">
+   549→                          {isAr ? task.taskAr : task.task}
+   550→                        </p>
+   551→
+   552→                        {/* Patient & nurse */}
+   553→                        <div className="space-y-1">
+   554→                          <p className="text-[10px] text-muted-foreground truncate">{task.patient}</p>
+   555→                          <div className="flex items-center justify-between">
+   556→                            <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+   557→                              <UserCheck className="w-2.5 h-2.5" />
+   558→                              {task.assignedTo.split(' ').pop()}
+   559→                            </span>
+   560→                            <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+   561→                              <Clock className="w-2.5 h-2.5" />
+   562→                              {task.time}
+   563→                            </span>
+   564→                          </div>
+   565→                        </div>
+   566→                      </motion.div>
+   567→                    ))}
+   568→                  </div>
+   569→                </motion.div>
+   570→              )
+   571→            })}
+   572→          </div>
+   573→          <ScrollBar orientation="horizontal" />
+   574→        </ScrollArea>
+   575→      </CardContent>
+   576→    </Card>
+   577→  )
+   578→}
+   579→
+   580→function ShiftTimeline({ isAr }: { isAr: boolean }) {
+   581→  const currentHour = new Date().getHours()
+   582→  const currentTimePercent = Math.min(((currentHour - 7) / 16) * 100, 100)
+   583→
+   584→  return (
+   585→    <Card className="medical-card">
+   586→      <CardHeader className="pb-3">
+   587→        <div className="flex items-center justify-between">
+   588→          <div className="flex items-center gap-2">
+   589→            <Clock className="w-5 h-5 text-[#038387]" />
+   590→            <CardTitle className="text-base font-semibold">{isAr ? 'جدول الورديات' : 'Shift Timeline'}</CardTitle>
+   591→          </div>
+   592→          <Badge variant="secondary" className="text-xs">
+   593→            <Sun className="w-3 h-3 me-1 text-amber-500" />
+   594→            {isAr ? 'وردية الصباح نشطة' : 'Morning shift active'}
+   595→          </Badge>
+   596→        </div>
+   597→      </CardHeader>
+   598→      <CardContent className="p-4 pt-2">
+   599→        {/* Timeline bar */}
+   600→        <div className="relative mb-6">
+   601→          {/* Time markers */}
+   602→          <div className="flex justify-between text-[10px] text-muted-foreground mb-1.5">
+   603→            <span>07:00</span>
+   604→            <span>11:00</span>
+   605→            <span>15:00</span>
+   606→            <span>19:00</span>
+   607→            <span>23:00</span>
+   608→          </div>
+   609→
+   610→          {/* Progress bar with shift segments */}
+   611→          <div className="relative h-3 rounded-full bg-muted overflow-hidden">
+   612→            {/* Morning shift segment */}
+   613→            <div className="absolute inset-y-0 left-0 w-[50%] bg-gradient-to-r from-amber-400 to-amber-300 rounded-l-full" style={{ opacity: 0.6 }} />
+   614→            {/* Evening shift segment */}
+   615→            <div className="absolute inset-y-0 left-[50%] w-[25%] bg-gradient-to-r from-violet-400 to-violet-300" style={{ opacity: 0.6 }} />
+   616→            {/* Night shift segment */}
+   617→            <div className="absolute inset-y-0 right-0 w-[25%] bg-gradient-to-r from-indigo-400 to-indigo-300 rounded-r-full" style={{ opacity: 0.6 }} />
+   618→
+   619→            {/* Current time indicator */}
+   620→            {currentTimePercent >= 0 && currentTimePercent <= 100 && (
+   621→              <motion.div
+   622→                initial={{ scaleY: 0 }}
+   623→                animate={{ scaleY: 1 }}
+   624→                transition={{ delay: 0.5 }}
+   625→                className="absolute top-0 bottom-0 w-0.5 bg-rose-500 z-10"
+   626→                style={{ left: `${currentTimePercent}%` }}
+   627→              >
+   628→                <div className="absolute -top-1 -translate-x-1/2 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-card" />
+   629→                <span className="absolute -top-6 -translate-x-1/2 text-[9px] font-bold text-rose-500 whitespace-nowrap bg-card px-1 rounded shadow-sm">
+   630→                  {String(currentHour).padStart(2, '0')}:00
+   631→                </span>
+   632→              </motion.div>
+   633→            )}
+   634→          </div>
+   635→
+   636→          {/* Shift labels below bar */}
+   637→          <div className="flex mt-2">
+   638→            <div className="w-[50%] text-center">
+   639→              <span className="text-[10px] text-amber-600 font-medium">{isAr ? 'الصباحية' : 'Morning'}</span>
+   640→            </div>
+   641→            <div className="w-[25%] text-center">
+   642→              <span className="text-[10px] text-violet-600 font-medium">{isAr ? 'المسائية' : 'Evening'}</span>
+   643→            </div>
+   644→            <div className="w-[25%] text-center">
+   645→              <span className="text-[10px] text-indigo-600 font-medium">{isAr ? 'الليلية' : 'Night'}</span>
+   646→            </div>
+   647→          </div>
+   648→        </div>
+   649→
+   650→        {/* Shift Cards */}
+   651→        <div className="space-y-3">
+   652→          {shiftData.map((shift, idx) => {
+   653→            const Icon = shift.icon
+   654→            return (
+   655→              <motion.div
+   656→                key={shift.name}
+   657→                initial={{ opacity: 0, x: -10 }}
+   658→                animate={{ opacity: 1, x: 0 }}
+   659→                transition={{ delay: idx * 0.06 }}
+   660→              >
+   661→                <div className={`rounded-lg border p-3 ${shift.active ? `border-[#038387]/30 bg-[#038387]/5 dark:bg-[#038387]/10` : 'bg-card'} ${shift.borderColor}`}>
+   662→                  <div className="flex items-center justify-between mb-2">
+   663→                    <div className="flex items-center gap-2">
+   664→                      <div className={`w-7 h-7 rounded-lg ${shift.color} flex items-center justify-center`}>
+   665→                        <Icon className="w-3.5 h-3.5" />
+   666→                      </div>
+   667→                      <div>
+   668→                        <p className="text-sm font-semibold">{isAr ? shift.nameAr : shift.name}</p>
+   669→                        <p className="text-[10px] text-muted-foreground">{shift.time}</p>
+   670→                      </div>
+   671→                    </div>
+   672→                    {shift.active && (
+   673→                      <Badge className="bg-[#038387] text-white text-[10px] px-2 py-0.5">
+   674→                        {isAr ? 'نشط' : 'Active'}
+   675→                      </Badge>
+   676→                    )}
+   677→                  </div>
+   678→
+   679→                  {/* Nurse avatars row */}
+   680→                  <div className="flex items-center gap-1.5">
+   681→                    <div className="flex -space-x-2">
+   682→                      {shift.nurseAvatars.slice(0, 4).map((initials, i) => (
+   683→                        <div key={i} className="w-6 h-6 rounded-full bg-[#038387]/80 text-white text-[8px] font-bold flex items-center justify-center border-2 border-card">
+   684→                          {initials}
+   685→                        </div>
+   686→                      ))}
+   687→                      {shift.nurseAvatars.length > 4 && (
+   688→                        <div className="w-6 h-6 rounded-full bg-muted text-muted-foreground text-[8px] font-bold flex items-center justify-center border-2 border-card">
+   689→                          +{shift.nurseAvatars.length - 4}
+   690→                        </div>
+   691→                      )}
+   692→                    </div>
+   693→                    <span className="text-[10px] text-muted-foreground ms-1">
+   694→                      {shift.nurses} {isAr ? 'ممرض(ة)' : 'nurse(s)'}
+   695→                    </span>
+   696→                  </div>
+   697→
+   698→                  {/* Handover note */}
+   699→                  {shift.active && (
+   700→                    <div className="mt-2.5 p-2 rounded-md bg-amber-50 dark:bg-amber-900/10 border border-amber-200/50 dark:border-amber-500/20">
+   701→                      <div className="flex items-start gap-1.5">
+   702→                        <Handshake className="w-3 h-3 text-amber-600 mt-0.5 flex-shrink-0" />
+   703→                        <p className="text-[10px] text-amber-800 dark:text-amber-300 leading-relaxed">
+   704→                          <span className="font-semibold">{isAr ? 'ملاحظات التسليم:' : 'Handover:'}</span>{' '}
+   705→                          {isAr ? shift.handoverNoteAr : shift.handoverNote}
+   706→                        </p>
+   707→                      </div>
+   708→                    </div>
+   709→                  )}
+   710→                </div>
+   711→              </motion.div>
+   712→            )
+   713→          })}
+   714→        </div>
+   715→      </CardContent>
+   716→    </Card>
+   717→  )
+   718→}
+   719→
+   720→function MedicationAdministrationRecord({ isAr }: { isAr: boolean }) {
+   721→  const timeSlots = ['08:00', '09:00', '10:00', '12:00', '14:00']
+   722→
+   723→  return (
+   724→    <Card className="medical-card">
+   725→      <CardHeader className="pb-3">
+   726→        <div className="flex items-center justify-between">
+   727→          <div className="flex items-center gap-2">
+   728→            <Pill className="w-5 h-5 text-[#038387]" />
+   729→            <CardTitle className="text-base font-semibold">{isAr ? 'سجل إعطاء الأدوية (MAR)' : 'Medication Administration Record'}</CardTitle>
+   730→          </div>
+   731→          <div className="flex items-center gap-3">
+   732→            {/* Legend */}
+   733→            <div className="hidden sm:flex items-center gap-2 text-[10px] text-muted-foreground">
+   734→              <span className="flex items-center gap-0.5"><CheckCircle2 className="w-3 h-3 text-emerald-500" /> {isAr ? 'تم' : 'Given'}</span>
+   735→              <span className="flex items-center gap-0.5"><Timer className="w-3 h-3 text-amber-500" /> {isAr ? 'معلق' : 'Pending'}</span>
+   736→              <span className="flex items-center gap-0.5"><XCircle className="w-3 h-3 text-rose-500" /> {isAr ? 'فوت' : 'Missed'}</span>
+   737→              <span className="flex items-center gap-0.5"><Circle className="w-3 h-3 text-muted-foreground/40" /> {isAr ? 'مجدول' : 'Scheduled'}</span>
+   738→            </div>
+   739→          </div>
+   740→        </div>
+   741→      </CardHeader>
+   742→      <CardContent className="p-0">
+   743→        <ScrollArea className="w-full">
+   744→          <div className="min-w-max">
+   745→            {/* Table Header */}
+   746→            <div className="flex items-center border-b bg-muted/50 px-4 py-2.5">
+   747→              <div className="w-[200px] flex-shrink-0">
+   748→                <span className="text-xs font-semibold text-muted-foreground">{isAr ? 'المريض / الدواء' : 'Patient / Medication'}</span>
+   749→              </div>
+   750→              <div className="flex-1 grid grid-cols-5 divide-x">
+   751→                {timeSlots.map((slot) => (
+   752→                  <div key={slot} className="text-center px-2">
+   753→                    <span className="text-xs font-semibold text-muted-foreground">{slot}</span>
+   754→                  </div>
+   755→                ))}
+   756→              </div>
+   757→            </div>
+   758→
+   759→            {/* Table Rows */}
+   760→            {medicationSchedule.map((med) => (
+   761→              <div
+   762→                key={med.id}
+   763→                className={`flex items-center border-b px-4 py-2.5 hover:bg-muted/20 transition-colors ${med.allergy ? 'bg-rose-50/50 dark:bg-rose-900/10' : ''}`}
+   764→              >
+   765→                {/* Patient & medication info */}
+   766→                <div className="w-[200px] flex-shrink-0">
+   767→                  <p className="text-sm font-medium truncate">{med.patient}</p>
+   768→                  <div className="flex items-center gap-1.5 mt-0.5">
+   769→                    <p className="text-[11px] text-muted-foreground truncate">{med.medication}</p>
+   770→                    <Badge variant="secondary" className="text-[9px] px-1 py-0 flex-shrink-0">
+   771→                      {med.dose} · {med.route}
+   772→                    </Badge>
+   773→                  </div>
+   774→                  {med.allergy && (
+   775→                    <div className="flex items-center gap-0.5 mt-1">
+   776→                      <AlertTriangle className="w-2.5 h-2.5 text-rose-500" />
+   777→                      <span className="text-[9px] font-semibold text-rose-600 dark:text-rose-400">{med.allergy}</span>
+   778→                    </div>
+   779→                  )}
+   780→                </div>
+   781→
+   782→                {/* Time slot statuses */}
+   783→                <div className="flex-1 grid grid-cols-5 divide-x">
+   784→                  {med.timeSlots.map((slot) => (
+   785→                    <Tooltip key={slot.time}>
+   786→                      <TooltipTrigger asChild>
+   787→                        <div className={`flex flex-col items-center justify-center py-1 cursor-pointer hover:bg-muted/30 rounded transition-colors ${getMarStatusBg(slot.status)}`}>
+   788→                          {getMarStatusIcon(slot.status)}
+   789→                          <span className={`text-[8px] mt-0.5 font-medium ${
+   790→                            slot.status === 'given' ? 'text-emerald-600' :
+   791→                            slot.status === 'pending' ? 'text-amber-600' :
+   792→                            slot.status === 'missed' ? 'text-rose-600' :
+   793→                            'text-muted-foreground/50'
+   794→                          }`}>
+   795→                            {getMarStatusLabel(slot.status, isAr)}
+   796→                          </span>
+   797→                        </div>
+   798→                      </TooltipTrigger>
+   799→                      <TooltipContent>
+   800→                        {med.patient} — {med.medication} {med.dose} {med.route}
+   801→                        <br />{slot.time}: {getMarStatusLabel(slot.status, isAr)}
+   802→                      </TooltipContent>
+   803→                    </Tooltip>
+   804→                  ))}
+   805→                </div>
+   806→              </div>
+   807→            ))}
+   808→          </div>
+   809→          <ScrollBar orientation="horizontal" />
+   810→        </ScrollArea>
+   811→      </CardContent>
+   812→    </Card>
+   813→  )
+   814→}
+   815→
+   816→function VitalsTrackingPanel({ isAr }: { isAr: boolean }) {
+   817→  return (
+   818→    <Card className="medical-card">
+   819→      <CardHeader className="pb-3">
+   820→        <div className="flex items-center justify-between">
+   821→          <div className="flex items-center gap-2">
+   822→            <Thermometer className="w-5 h-5 text-[#038387]" />
+   823→            <CardTitle className="text-base font-semibold">{isAr ? 'متابعة العلامات الحيوية' : 'Vitals Tracking'}</CardTitle>
+   824→          </div>
+   825→          <Badge variant="secondary" className="text-xs">{vitalsData.length} {isAr ? 'قراءات' : 'readings'}</Badge>
+   826→        </div>
+   827→      </CardHeader>
+   828→      <CardContent className="p-0">
+   829→        <ScrollArea className="h-[420px]">
+   830→          <div className="divide-y">
+   831→            {vitalsData.map((vital) => (
+   832→              <div key={vital.id} className="px-4 py-3 hover:bg-muted/30 transition-colors">
+   833→                <div className="flex items-center justify-between mb-2">
+   834→                  <div className="flex items-center gap-2">
+   835→                    <span className={`w-2 h-2 rounded-full ${vital.status === 'critical' ? 'bg-rose-500' : vital.status === 'warning' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+   836→                    <p className="text-sm font-medium">{vital.patient}</p>
+   837→                  </div>
+   838→                  <div className="flex items-center gap-2">
+   839→                    <span className="text-[10px] text-muted-foreground">{vital.time}</span>
+   840→                    <Badge className={`text-[10px] px-2 py-0.5 ${getVitalStatusColor(vital.status)}`}>
+   841→                      {isAr ? (vital.status === 'critical' ? 'حرج' : vital.status === 'warning' ? 'تحذير' : 'طبيعي') : vital.status}
+   842→                    </Badge>
+   843→                  </div>
+   844→                </div>
+   845→                <div className="grid grid-cols-5 gap-2">
+   846→                  <div className="text-center p-1.5 rounded-md bg-muted/50">
+   847→                    <Activity className="w-3 h-3 text-rose-500 mx-auto mb-0.5" />
+   848→                    <p className="text-xs font-semibold">{vital.bp}</p>
+   849→                    <p className="text-[9px] text-muted-foreground">{isAr ? 'ضغط الدم' : 'BP'}</p>
+   850→                  </div>
+   851→                  <div className="text-center p-1.5 rounded-md bg-muted/50">
+   852→                    <HeartPulse className="w-3 h-3 text-rose-500 mx-auto mb-0.5" />
+   853→                    <p className="text-xs font-semibold">{vital.hr}</p>
+   854→                    <p className="text-[9px] text-muted-foreground">{isAr ? 'النبض' : 'HR'}</p>
+   855→                  </div>
+   856→                  <div className="text-center p-1.5 rounded-md bg-muted/50">
+   857→                    <Thermometer className="w-3 h-3 text-amber-500 mx-auto mb-0.5" />
+   858→                    <p className="text-xs font-semibold">{vital.temp}°</p>
+   859→                    <p className="text-[9px] text-muted-foreground">{isAr ? 'الحرارة' : 'Temp'}</p>
+   860→                  </div>
+   861→                  <div className="text-center p-1.5 rounded-md bg-muted/50">
+   862→                    <Flame className="w-3 h-3 text-blue-500 mx-auto mb-0.5" />
+   863→                    <p className="text-xs font-semibold">{vital.spo2}%</p>
+   864→                    <p className="text-[9px] text-muted-foreground">SpO2</p>
+   865→                  </div>
+   866→                  <div className="text-center p-1.5 rounded-md bg-muted/50">
+   867→                    <Activity className="w-3 h-3 text-violet-500 mx-auto mb-0.5" />
+   868→                    <p className="text-xs font-semibold">{vital.rr}</p>
+   869→                    <p className="text-[9px] text-muted-foreground">{isAr ? 'التنفس' : 'RR'}</p>
+   870→                  </div>
+   871→                </div>
+   872→              </div>
+   873→            ))}
+   874→          </div>
+   875→        </ScrollArea>
+   876→      </CardContent>
+   877→    </Card>
+   878→  )
+   879→}
+   880→
+   881→// =============================================
+   882→// MAIN COMPONENT
+   883→// =============================================
+   884→
+   885→export function NursingPage() {
+   886→  const { language } = useAppStore()
+   887→  const isAr = language === 'ar'
+   888→
+   889→  // KPI calculations
+   890→  const pendingMeds = medicationSchedule.reduce((acc, m) => acc + m.timeSlots.filter(s => s.status === 'pending').length, 0)
+   891→  const completedMeds = medicationSchedule.reduce((acc, m) => acc + m.timeSlots.filter(s => s.status === 'given').length, 0)
+   892→  const overdueTasks = kanbanTasks.filter(t => t.column === 'overdue').length
+   893→  const completedTasks = kanbanTasks.filter(t => t.column === 'completed').length
+   894→  const inProgressTasks = kanbanTasks.filter(t => t.column === 'in-progress').length
+   895→  const criticalPatients = assignedPatients.filter(p => p.status === 'critical').length
+   896→  const warningPatients = assignedPatients.filter(p => p.status === 'warning').length
+   897→
+   898→  const kpiCards = [
+   899→    { label: isAr ? 'الأدوية المعلقة' : 'Pending Meds', value: pendingMeds, icon: Pill, color: 'text-amber-600', bg: 'bg-amber-500/10', sub: isAr ? `${completedMeds} تم إعطاؤها` : `${completedMeds} given today` },
+   900→    { label: isAr ? 'مهام الرعاية النشطة' : 'Active Care Tasks', value: kanbanTasks.length, icon: ClipboardList, color: 'text-[#038387]', bg: 'bg-[#038387]/10', sub: isAr ? `${completedTasks} مكتملة، ${inProgressTasks} جارية` : `${completedTasks} done, ${inProgressTasks} in progress` },
+   901→    { label: isAr ? 'مرضى حرجين' : 'Critical Patients', value: criticalPatients, icon: AlertCircle, color: 'text-rose-600', bg: 'bg-rose-500/10', sub: isAr ? `${warningPatients} تحت المراقبة` : `${warningPatients} under observation` },
+   902→    { label: isAr ? 'الممرضون النشطون' : 'Active Nurses', value: 6, icon: UserRound, color: 'text-violet-600', bg: 'bg-violet-500/10', sub: isAr ? 'الوردية الصباحية' : 'morning shift' },
+   903→  ]
+   904→
+   905→  const containerVariants = {
+   906→    hidden: { opacity: 0 },
+   907→    visible: {
+   908→      opacity: 1,
+   909→      transition: { staggerChildren: 0.06 }
+   910→    }
+   911→  }
+   912→
+   913→  const itemVariants = {
+   914→    hidden: { opacity: 0, y: 15 },
+   915→    visible: { opacity: 1, y: 0 }
+   916→  }
+   917→
+   918→  return (
+   919→    <motion.div
+   920→      className="space-y-6"
+   921→      variants={containerVariants}
+   922→      initial="hidden"
+   923→      animate="visible"
+   924→    >
+   925→      {/* Page Header */}
+   926→      <motion.div variants={itemVariants} className="flex items-center justify-between flex-wrap gap-3">
+   927→        <div>
+   928→          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'محطة التمريض' : 'Nursing Station'}</h1>
+   929→          <p className="text-muted-foreground text-sm mt-1">
+   930→            {isAr ? 'إدارة المرضى والمهام التمريضية في الوقت الفعلي' : 'Real-time patient care management and task coordination'}
+   931→          </p>
+   932→        </div>
+   933→        <div className="flex items-center gap-2">
+   934→          <Badge variant="outline" className="gap-1.5 px-3 py-1.5 text-xs">
+   935→            <HeartPulse className="w-3 h-3 text-[#038387]" />
+   936→            {isAr ? 'الوردية الصباحية نشطة' : 'Morning shift active'}
+   937→          </Badge>
+   938→          <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-xs">
+   939→            <Clock className="w-3 h-3" />
+   940→            {new Date().toLocaleTimeString(isAr ? 'ar-SA' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
+   941→          </Badge>
+   942→        </div>
+   943→      </motion.div>
+   944→
+   945→      {/* Critical Patient Alert Panel */}
+   946→      <motion.div variants={itemVariants}>
+   947→        <CriticalAlertPanel isAr={isAr} />
+   948→      </motion.div>
+   949→
+   950→      {/* KPI Cards */}
+   951→      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+   952→        {kpiCards.map((kpi, index) => {
+   953→          const Icon = kpi.icon
+   954→          return (
+   955→            <motion.div
+   956→              key={kpi.label}
+   957→              variants={itemVariants}
+   958→              transition={{ delay: index * 0.04 }}
+   959→            >
+   960→              <Card className="medical-card cursor-pointer hover:border-primary/20">
+   961→                <CardContent className="p-4">
+   962→                  <div className="flex items-start justify-between">
+   963→                    <div className="space-y-1.5">
+   964→                      <p className="text-xs text-muted-foreground font-medium">{kpi.label}</p>
+   965→                      <p className="text-3xl font-extrabold tracking-tight">{kpi.value}</p>
+   966→                      <p className="text-[10px] text-muted-foreground">{kpi.sub}</p>
+   967→                    </div>
+   968→                    <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center`}>
+   969→                      <Icon className={`w-5 h-5 ${kpi.color}`} />
+   970→                    </div>
+   971→                  </div>
+   972→                </CardContent>
+   973→              </Card>
+   974→            </motion.div>
+   975→          )
+   976→        })}
+   977→      </div>
+   978→
+   979→      {/* Patient Assignment Cards */}
+   980→      <motion.div variants={itemVariants}>
+   981→        <PatientAssignmentCards isAr={isAr} />
+   982→      </motion.div>
+   983→
+   984→      {/* Kanban Task Board */}
+   985→      <motion.div variants={itemVariants}>
+   986→        <KanbanBoard isAr={isAr} />
+   987→      </motion.div>
+   988→
+   989→      {/* Two-column: Shift Timeline + MAR */}
+   990→      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+   991→        {/* Shift Timeline */}
+   992→        <motion.div variants={itemVariants}>
+   993→          <ShiftTimeline isAr={isAr} />
+   994→        </motion.div>
+   995→
+   996→        {/* Medication Administration Record */}
+   997→        <motion.div variants={itemVariants}>
+   998→          <MedicationAdministrationRecord isAr={isAr} />
+   999→        </motion.div>
+  1000→      </div>
+  1001→
+  1002→      {/* Vitals Tracking */}
+  1003→      <motion.div variants={itemVariants}>
+  1004→        <VitalsTrackingPanel isAr={isAr} />
+  1005→      </motion.div>
+  1006→    </motion.div>
+  1007→  )
+  1008→}
+  1009→

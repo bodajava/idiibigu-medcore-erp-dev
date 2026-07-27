@@ -390,7 +390,7 @@ export function NotificationsPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="relative">
             <div className="w-12 h-12 rounded-2xl bg-[#038387]/10 flex items-center justify-center shadow-sm">
@@ -417,7 +417,7 @@ export function NotificationsPage() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <Button
             variant="outline"
             size="sm"
@@ -455,7 +455,7 @@ export function NotificationsPage() {
       </div>
 
       {/* Notification Type Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           {
             label: isAr ? 'حرج' : 'Critical',
@@ -528,7 +528,7 @@ export function NotificationsPage() {
                 setCategoryFilter(v as 'all' | 'alert' | 'message' | 'system')
               }
             >
-              <TabsList className="h-auto gap-1 bg-muted/50 p-1">
+              <TabsList className="h-auto gap-1 bg-muted/50 p-1 flex-wrap">
                 {categoryTabs.map((ct) => {
                   const Icon = ct.icon
                   return (

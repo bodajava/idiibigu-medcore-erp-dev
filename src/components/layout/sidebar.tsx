@@ -1,18 +1,17 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore, type PageKey } from '@/store/app-store'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   LayoutDashboard, Users, CalendarDays, Stethoscope, FileText,
   FlaskConical, Pill, Receipt, BedDouble, HeartPulse, UserCog,
   Megaphone, Calculator, BarChart3, Brain, Settings, Bell, Video,
-  ChevronLeft, ChevronRight, Activity, Building2
+  ChevronLeft, ChevronRight, Activity, Building2, X
 } from 'lucide-react'
 
 interface NavItem {
@@ -58,19 +57,36 @@ const groups: { key: string; label: string; labelAr: string }[] = [
 export function AppSidebar() {
   const { currentPage, setCurrentPage, sidebarOpen, toggleSidebar, setSidebarOpen, language } = useAppStore()
   const isRTL = language === 'ar'
+  const scrollRef = useRef<HTMLElement>(null)
+  const [showScrollTop, setShowScrollTop] = useState(false)
 
   // Close sidebar by default on mobile viewports
   useEffect(() => {
     if (window.innerWidth < 1024) {
       setSidebarOpen(false)
     }
-  }, [])
+  }, [setSidebarOpen])
+
+  // Track scroll position to show "back to top" button
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const handleScroll = () => {
+      setShowScrollTop(el.scrollTop > 200)
+    }
+    el.addEventListener('scroll', handleScroll, { passive: true })
+    return () => el.removeEventListener('scroll', handleScroll)
+  }, [sidebarOpen])
 
   const handleNavClick = (page: PageKey) => {
     setCurrentPage(page)
     if (window.innerWidth < 1024) {
-      toggleSidebar()
+      setSidebarOpen(false)
     }
+  }
+
+  const scrollToTop = () => {
+    scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
@@ -83,7 +99,7 @@ export function AppSidebar() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={toggleSidebar}
+            onClick={() => setSidebarOpen(false)}
             className="fixed inset-0 z-30 bg-black/50 backdrop-blur-sm lg:hidden"
           />
         )}
@@ -97,12 +113,13 @@ export function AppSidebar() {
         className={cn(
           "fixed top-0 z-40 h-screen flex flex-col border-sidebar-border",
           "bg-sidebar text-sidebar-foreground overflow-hidden",
-          isRTL ? "right-0" : "left-0"
+          isRTL ? "right-0" : "left-0",
+          "sidebar-scroll-container"
         )}
       >
         {/* Brand Header */}
         <div className="flex items-center gap-3 px-4 h-16 shrink-0 border-b border-sidebar-border">
-          <div className="w-9 h-9 rounded-lg bg-[#038387] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-[#038387] flex items-center justify-center shrink-0 shadow-md shadow-[#038387]/30">
             <Activity className="w-5 h-5 text-white" />
           </div>
           <AnimatePresence>
@@ -112,13 +129,24 @@ export function AppSidebar() {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -10 }}
                 transition={{ duration: 0.2 }}
-                className="flex flex-col min-w-0"
+                className="flex flex-col min-w-0 flex-1"
               >
                 <span className="font-bold text-sm text-sidebar-primary-foreground truncate">MedCore ERP</span>
                 <span className="text-[10px] text-sidebar-foreground/60 truncate">by idiibi</span>
               </motion.div>
             )}
           </AnimatePresence>
+          {/* Mobile close button */}
+          {sidebarOpen && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden h-8 w-8 shrink-0 text-sidebar-foreground/60 hover:text-sidebar-foreground"
+              onClick={() => setSidebarOpen(false)}
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          )}
         </div>
 
         {/* Organization Badge */}
@@ -126,17 +154,20 @@ export function AppSidebar() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="mx-3 mt-3 mb-1 px-3 py-2 rounded-lg bg-sidebar-accent/50 flex items-center gap-2"
+            className="mx-3 mt-3 mb-1 px-3 py-2 rounded-lg bg-sidebar-accent/50 flex items-center gap-2 shrink-0"
           >
             <Building2 className="w-3.5 h-3.5 text-sidebar-accent-foreground/70 shrink-0" />
             <span className="text-xs text-sidebar-accent-foreground/70 truncate">MedCore General Hospital</span>
           </motion.div>
         )}
 
-        {/* Navigation */}
-        <ScrollArea className="flex-1 py-2">
+        {/* Navigation - Native scrollable area for reliable scrolling */}
+        <nav
+          ref={scrollRef}
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-2 sidebar-scroll"
+        >
           <TooltipProvider delayDuration={0}>
-            <nav className="px-3 space-y-1">
+            <div className="px-3 space-y-1">
               {groups.map((group, gi) => {
                 const groupItems = navItems.filter(n => n.group === group.key)
                 if (groupItems.length === 0) return null
@@ -214,7 +245,7 @@ export function AppSidebar() {
                               </TooltipTrigger>
                               <TooltipContent side={isRTL ? "left" : "right"} sideOffset={8}>
                                 <p>{language === 'ar' ? (item.labelAr || item.label) : item.label}</p>
-                                {item.badge && <p className="text-xs opacity-70">{item.badge} new</p>}
+                                {item.badge ? <p className="text-xs opacity-70">{item.badge} new</p> : null}
                               </TooltipContent>
                             </Tooltip>
                           )
@@ -225,12 +256,33 @@ export function AppSidebar() {
                   </div>
                 )
               })}
-            </nav>
+            </div>
           </TooltipProvider>
-        </ScrollArea>
+        </nav>
+
+        {/* Scroll to top button (appears on scroll) */}
+        <AnimatePresence>
+          {showScrollTop && sidebarOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
+              className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10"
+            >
+              <Button
+                variant="secondary"
+                size="icon"
+                onClick={scrollToTop}
+                className="h-8 w-8 rounded-full shadow-lg border border-sidebar-border bg-sidebar-accent hover:bg-sidebar-accent/80"
+              >
+                <ChevronLeft className="w-4 h-4 rotate-90" />
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Toggle Button */}
-        <div className="border-t border-sidebar-border p-2">
+        <div className="border-t border-sidebar-border p-2 shrink-0">
           <Button
             variant="ghost"
             size="sm"

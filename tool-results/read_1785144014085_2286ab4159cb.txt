@@ -1,0 +1,573 @@
+   300→        })}
+   301→      </div>
+   302→
+   303→      {/* Quick Stats Row - Department Utilization */}
+   304→      <Card className="medical-card">
+   305→        <CardHeader className="pb-3">
+   306→          <div className="flex items-center justify-between">
+   307→            <div>
+   308→              <CardTitle className="text-sm font-semibold">{isAr ? 'استخدام الأقسام' : 'Department Utilization'}</CardTitle>
+   309→              <CardDescription className="text-xs mt-0.5">{isAr ? 'نسبة الإشغال حسب القسم اليوم' : "Today's occupancy rate by department"}</CardDescription>
+   310→            </div>
+   311→            <Activity className="w-4 h-4 text-muted-foreground" />
+   312→          </div>
+   313→        </CardHeader>
+   314→        <CardContent>
+   315→          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+   316→            {deptUtilization.map((dept) => (
+   317→              <div key={dept.name} className="space-y-1.5">
+   318→                <div className="flex items-center justify-between">
+   319→                  <span className="text-xs font-medium text-muted-foreground truncate">{isAr ? dept.nameAr : dept.name}</span>
+   320→                  <span className={`text-xs font-bold ${getUtilTextColor(dept.value)}`}>{dept.value}%</span>
+   321→                </div>
+   322→                <div className="h-2 rounded-full bg-muted overflow-hidden">
+   323→                  <motion.div
+   324→                    initial={{ width: 0 }}
+   325→                    animate={{ width: `\${dept.value}%` }}
+   326→                    transition={{ duration: 0.8, ease: 'easeOut' }}
+   327→                    className={`h-full rounded-full ${getUtilBarColor(dept.value)}`}
+   328→                  />
+   329→                </div>
+   330→              </div>
+   331→            ))}
+   332→          </div>
+   333→        </CardContent>
+   334→      </Card>
+   335→
+   336→      {/* Weekly Patient Visits Bar Chart */}
+   337→      <Card className="medical-card">
+   338→        <CardHeader className="pb-2">
+   339→          <div className="flex items-center justify-between">
+   340→            <div>
+   341→              <CardTitle className="text-sm font-semibold">{isAr ? 'زيارات المرضى الأسبوعية' : 'Weekly Patient Visits'}</CardTitle>
+   342→              <CardDescription className="text-xs mt-0.5">{isAr ? 'المواعيد اليومية مقابل الطوارئ' : 'Scheduled vs Emergency visits'}</CardDescription>
+   343→            </div>
+   344→            <div className="flex items-center gap-3">
+   345→              <div className="flex items-center gap-1.5">
+   346→                <span className="w-2.5 h-2.5 rounded-sm bg-[#038387]" />
+   347→                <span className="text-[10px] text-muted-foreground">{isAr ? 'مواعيد' : 'Scheduled'}</span>
+   348→              </div>
+   349→              <div className="flex items-center gap-1.5">
+   350→                <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" />
+   351→                <span className="text-[10px] text-muted-foreground">{isAr ? 'طوارئ' : 'Emergency'}</span>
+   352→              </div>
+   353→            </div>
+   354→          </div>
+   355→        </CardHeader>
+   356→        <CardContent className="pt-2 chart-container">
+   357→          <div className="h-[140px] chart-container rounded-xl">
+   358→            <ResponsiveContainer width="100%" height="100%">
+   359→              <BarChart data={weeklyVisitsDataEn} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+   360→                <CartesianGrid strokeDasharray="3 3" className="stroke-muted/30" vertical={false} />
+   361→                <XAxis dataKey="day" tick={{ fontSize: 10 }} className="text-muted-foreground" />
+   362→                <YAxis tick={{ fontSize: 10 }} className="text-muted-foreground" />
+   363→                <Tooltip content={<RevenueTooltip />} />
+   364→                <Bar dataKey="patients" fill="#038387" radius={[4, 4, 0, 0]} name={isAr ? 'مواعيد' : 'Scheduled'} />
+   365→                <Bar dataKey="emergency" fill="#f43f5e" radius={[4, 4, 0, 0]} name={isAr ? 'طوارئ' : 'Emergency'} />
+   366→              </BarChart>
+   367→            </ResponsiveContainer>
+   368→          </div>
+   369→        </CardContent>
+   370→      </Card>
+   371→
+   372→      {/* Charts Row */}
+   373→      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+   374→        {/* Revenue Chart - Enhanced */}
+   375→        <Card className="lg:col-span-2 medical-card" style={{
+   376→          backgroundImage: 'radial-gradient(circle, hsl(var(--muted-foreground) / 0.05) 1px, transparent 1px)',
+   377→          backgroundSize: '20px 20px',
+   378→        }}>
+   379→          <CardHeader className="pb-2">
+   380→            <div className="flex items-center justify-between">
+   381→              <div>
+   382→                <CardTitle className="text-base font-semibold">{isAr ? 'الإيرادات والمصروفات' : 'Revenue & Expenses'}</CardTitle>
+   383→                <CardDescription className="text-xs mt-0.5">{isAr ? 'نظرة عامة على الأشهر الماضية' : 'Monthly financial overview'}</CardDescription>
+   384→              </div>
+   385→              <Badge variant="secondary" className="text-xs">
+   386→                <TrendingUp className="w-3 h-3 mr-1" />
+   387→                +{dashboardKPIs.monthlyGrowth}%
+   388→              </Badge>
+   389→            </div>
+   390→            <div className="flex items-center gap-1 mt-2">
+   391→              {timeRangeOptions.map((opt) => (
+   392→                <Button
+   393→                  key={opt.key}
+   394→                  variant={timeRange === opt.key ? 'default' : 'ghost'}
+   395→                  size="sm"
+   396→                  className={`h-7 text-[10px] px-2.5 ${timeRange === opt.key ? 'bg-[#038387] hover:bg-[#038387]/90 text-white' : 'text-muted-foreground'}`}
+   397→                  onClick={() => setTimeRange(opt.key)}
+   398→                >
+   399→                  {opt.label}
+   400→                </Button>
+   401→              ))}
+   402→            </div>
+   403→          </CardHeader>
+   404→          <CardContent className="pt-2 chart-container">
+   405→            <div className="h-[280px]">
+   406→              <ResponsiveContainer width="100%" height="100%">
+   407→                <AreaChart data={revenueData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+   408→                  <defs>
+   409→                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+   410→                      <stop offset="5%" stopColor="#038387" stopOpacity={0.3} />
+   411→                      <stop offset="95%" stopColor="#038387" stopOpacity={0} />
+   412→                    </linearGradient>
+   413→                    <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
+   414→                      <stop offset="5%" stopColor="#f97316" stopOpacity={0.3} />
+   415→                      <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
+   416→                    </linearGradient>
+   417→                  </defs>
+   418→                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted/50" />
+   419→                  <XAxis dataKey="month" tick={{ fontSize: 11 }} className="text-muted-foreground" />
+   420→                  <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" />
+   421→                  <Tooltip content={<RevenueTooltip />} />
+   422→                  <Area type="monotone" dataKey="revenue" stroke="#038387" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={2} name={isAr ? 'الإيرادات' : 'Revenue'} />
+   423→                  <Area type="monotone" dataKey="expenses" stroke="#f97316" fillOpacity={1} fill="url(#colorExpenses)" strokeWidth={2} name={isAr ? 'المصروفات' : 'Expenses'} />
+   424→                </AreaChart>
+   425→              </ResponsiveContainer>
+   426→            </div>
+   427→          </CardContent>
+   428→        </Card>
+   429→
+   430→        {/* Department Distribution - Enhanced */}
+   431→        <Card className="medical-card" style={{
+   432→          backgroundImage: 'radial-gradient(circle, hsl(var(--muted-foreground) / 0.05) 1px, transparent 1px)',
+   433→          backgroundSize: '20px 20px',
+   434→        }}>
+   435→          <CardHeader className="pb-2">
+   436→            <CardTitle className="text-base font-semibold">{isAr ? 'توزيع الأقسام' : 'Department Distribution'}</CardTitle>
+   437→            <CardDescription className="text-xs mt-0.5">{isAr ? 'المرضى حسب القسم' : 'Patients by department'}</CardDescription>
+   438→          </CardHeader>
+   439→          <CardContent className="pt-2 chart-container">
+   440→            <div className="h-[280px]">
+   441→              <ResponsiveContainer width="100%" height="100%">
+   442→                <PieChart>
+   443→                  <Pie
+   444→                    data={departmentData}
+   445→                    cx="50%"
+   446→                    cy="45%"
+   447→                    innerRadius={55}
+   448→                    outerRadius={85}
+   449→                    paddingAngle={2}
+   450→                    dataKey="value"
+   451→                  >
+   452→                    {departmentData.map((entry, index) => (
+   453→                      <Cell key={`cell-\${index}`} fill={entry.color} />
+   454→                    ))}
+   455→                  </Pie>
+   456→                  <Tooltip content={<PieTooltip />} />
+   457→                  <Legend
+   458→                    iconSize={8}
+   459→                    iconType="circle"
+   460→                    wrapperStyle={{ fontSize: '11px' }}
+   461→                  />
+   462→                </PieChart>
+   463→              </ResponsiveContainer>
+   464→            </div>
+   465→          </CardContent>
+   466→        </Card>
+   467→      </div>
+   468→
+   469→      {/* Patient Flow Tracker */}
+   470→      <Card className="medical-card stat-card-gradient overflow-visible">
+   471→        <CardHeader className="pb-3">
+   472→          <div className="flex items-center justify-between">
+   473→            <div className="flex items-center gap-3">
+   474→              <div className="w-10 h-10 rounded-xl bg-[#038387]/10 flex items-center justify-center">
+   475→                <Activity className="w-5 h-5 text-[#038387]" />
+   476→              </div>
+   477→              <div>
+   478→                <CardTitle className="text-base font-semibold">{isAr ? 'مسار المرضى' : 'Patient Flow Tracker'}</CardTitle>
+   479→                <CardDescription className="text-xs">{isAr ? 'عدد المرضى في كل مرحلة من رحلة العلاج' : 'Patient count at each stage of the care journey'}</CardDescription>
+   480→              </div>
+   481→            </div>
+   482→            <Badge variant="outline" className="gap-1.5 px-3 py-1 text-xs">
+   483→              <Users className="w-3 h-3" />
+   484→              {patientFlowStages.reduce((sum, s) => sum + s.count, 0)} {isAr ? 'إجمالي' : 'Total'}
+   485→            </Badge>
+   486→          </div>
+   487→        </CardHeader>
+   488→        <CardContent>
+   489→          <div className="flex flex-wrap items-center justify-center gap-2 md:gap-0">
+   490→            {patientFlowStages.map((stage, index) => {
+   491→              const Icon = stage.icon
+   492→              const isHigh = stage.count > stage.threshold
+   493→              const isEmpty = stage.count === 0
+   494→              return (
+   495→                <div key={stage.key} className="flex items-center gap-2 md:gap-0">
+   496→                  <motion.div
+   497→                    initial={{ opacity: 0, scale: 0.8 }}
+   498→                    animate={{ opacity: 1, scale: 1 }}
+   499→                    transition={{ delay: index * 0.1, type: 'spring', stiffness: 200 }}
+   500→                    className={`flex flex-col items-center gap-1.5 p-3 rounded-xl min-w-[90px] transition-all cursor-default ${
+   501→                      isEmpty
+   502→                        ? 'bg-muted/30 opacity-50'
+   503→                        : isHigh
+   504→                          ? 'bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40'
+   505→                          : 'bg-[#038387]/5 dark:bg-[#038387]/10 border border-[#038387]/15'
+   506→                    }`}
+   507→                  >
+   508→                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+   509→                      isEmpty
+   510→                        ? 'bg-muted'
+   511→                        : isHigh
+   512→                          ? 'bg-amber-100 dark:bg-amber-900/40'
+   513→                          : 'bg-[#038387]/10'
+   514→                    }`}>
+   515→                      <Icon className={`w-4 h-4 ${isEmpty ? 'text-muted-foreground/40' : isHigh ? 'text-amber-600 dark:text-amber-400' : 'text-[#038387]'}`} />
+   516→                    </div>
+   517→                    <span className={`text-xl font-bold tabular-nums ${isEmpty ? 'text-muted-foreground/40' : isHigh ? 'text-amber-600 dark:text-amber-400' : 'text-[#038387]'}`}>{stage.count}</span>
+   518→                    <span className="text-[10px] text-muted-foreground font-medium">{isAr ? stage.labelAr : stage.label}</span>
+   519→                  </motion.div>
+   520→                  {index < patientFlowStages.length - 1 && (
+   521→                    <div className="hidden md:flex items-center mx-1">
+   522→                      <ChevronRight className={`w-4 h-4 text-muted-foreground/30 ${isAr ? 'rotate-180' : ''}`} />
+   523→                    </div>
+   524→                  )}
+   525→                </div>
+   526→              )
+   527→            })}
+   528→          </div>
+   529→        </CardContent>
+   530→      </Card>
+   531→
+   532→      {/* Patient Demographics & Department Utilization */}
+   533→      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+   534→        {/* Patient Demographics */}
+   535→        <Card className="col-span-1">
+   536→          <CardHeader className="pb-2">
+   537→            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+   538→              <PieChartIcon className="w-4 h-4 text-[#038387]" />
+   539→              {isAr ? 'التوزيع الديموغرافي' : 'Patient Demographics'}
+   540→            </CardTitle>
+   541→          </CardHeader>
+   542→          <CardContent className="p-4">
+   543→            <div className="flex items-center justify-center mb-4">
+   544→              <ResponsiveContainer width="100%" height={180}>
+   545→                <PieChart>
+   546→                  <Pie data={[
+   547→                    { name: isAr ? 'ذكور' : 'Male', value: 45, fill: 'oklch(0.495 0.09 195)' },
+   548→                    { name: isAr ? 'إناث' : 'Female', value: 55, fill: 'oklch(0.65 0.15 310)' },
+   549→                    { name: isAr ? 'أطفال' : 'Pediatric', value: 20, fill: 'oklch(0.75 0.12 85)' },
+   550→                    { name: isAr ? 'كبار' : 'Senior', value: 15, fill: 'oklch(0.65 0.15 140)' },
+   551→                  ]} innerRadius={50} outerRadius={70} paddingAngle={3} dataKey="value" cx="50%" cy="50%">
+   552→                  </Pie>
+   553→                  <Tooltip contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
+   554→                </PieChart>
+   555→              </ResponsiveContainer>
+   556→            </div>
+   557→            <div className="grid grid-cols-2 gap-2 text-xs">
+   558→              {[
+   559→                { label: isAr ? 'ذكور' : 'Male', value: '45%', color: 'oklch(0.495 0.09 195)' },
+   560→                { label: isAr ? 'إناث' : 'Female', value: '55%', color: 'oklch(0.65 0.15 310)' },
+   561→                { label: isAr ? 'أطفال' : 'Pediatric', value: '20%', color: 'oklch(0.75 0.12 85)' },
+   562→                { label: isAr ? 'كبار' : 'Senior', value: '15%', color: 'oklch(0.65 0.15 140)' },
+   563→              ].map(item => (
+   564→                <div key={item.label} className="flex items-center gap-2 p-1.5 rounded-md bg-muted/50">
+   565→                  <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+   566→                  <span className="text-muted-foreground">{item.label}</span>
+   567→                  <span className="ml-auto font-semibold">{item.value}</span>
+   568→                </div>
+   569→              ))}
+   570→            </div>
+   571→          </CardContent>
+   572→        </Card>
+   573→
+   574→        {/* Department Utilization */}
+   575→        <Card className="col-span-1">
+   576→          <CardHeader className="pb-2">
+   577→            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+   578→              <BarChart3 className="w-4 h-4 text-[#038387]" />
+   579→              {isAr ? 'استخدام الأقسام' : 'Dept. Utilization'}
+   580→            </CardTitle>
+   581→          </CardHeader>
+   582→          <CardContent className="p-4">
+   583→            <div className="space-y-3">
+   584→              {deptUtilization.map(dept => (
+   585→                <div key={dept.name} className="space-y-1">
+   586→                  <div className="flex items-center justify-between text-xs">
+   587→                    <span>{isAr ? dept.nameAr : dept.name}</span>
+   588→                    <span className="font-semibold tabular-nums">{dept.value}%</span>
+   589→                  </div>
+   590→                  <div className="h-2 rounded-full bg-muted overflow-hidden">
+   591→                    <div
+   592→                      className="h-full rounded-full transition-all duration-700 ease-out"
+   593→                      style={{
+   594→                        width: `${dept.value}%`,
+   595→                        backgroundColor: dept.value > 80 ? 'oklch(0.577 0.245 27.325)' : dept.value > 60 ? 'oklch(0.75 0.12 85)' : 'oklch(0.495 0.09 195)',
+   596→                      }}
+   597→                    />
+   598→                  </div>
+   599→                </div>
+   600→              ))}
+   601→            </div>
+   602→          </CardContent>
+   603→        </Card>
+   604→      </div>
+   605→
+   606→      {/* Bottom Row - Appointments + Live Activity + Bed Management */}
+   607→      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+   608→        {/* Today's Appointments */}
+   609→        <Card className="lg:col-span-2 medical-card">
+   610→          <CardHeader className="pb-3">
+   611→            <div className="flex items-center justify-between">
+   612→              <div>
+   613→                <CardTitle className="text-base font-semibold">{isAr ? "مواعيد اليوم" : "Today's Appointments"}</CardTitle>
+   614→                <CardDescription className="text-xs mt-0.5">{todayAppointments.length} {isAr ? 'موعيد' : 'appointments'}</CardDescription>
+   615→              </div>
+   616→              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setCurrentPage('appointments')}>
+   617→                {isAr ? 'عرض الكل' : 'View All'}
+   618→              </Button>
+   619→            </div>
+   620→          </CardHeader>
+   621→          <CardContent className="p-0">
+   622→            <div className="divide-y">
+   623→              {todayAppointments.slice(0, 6).map((apt) => (
+   624→                <div
+   625→                  key={apt.id}
+   626→                  className="flex items-center gap-4 px-4 py-3 hover:bg-muted/30 transition-colors cursor-pointer"
+   627→                  onClick={() => { setSelectedPatientId(apt.patientId); setCurrentPage('patient-detail') }}
+   628→                >
+   629→                  <div className="text-center min-w-[50px]">
+   630→                    <p className="text-sm font-bold">{apt.time}</p>
+   631→                    <p className="text-[10px] text-muted-foreground">{apt.duration} min</p>
+   632→                  </div>
+   633→                  <div className="w-px h-10 bg-border" />
+   634→                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+   635→                    <span className="text-xs font-bold text-primary">{apt.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+   636→                  </div>
+   637→                  <div className="flex-1 min-w-0">
+   638→                    <p className="text-sm font-medium truncate">{apt.patientName}</p>
+   639→                    <p className="text-xs text-muted-foreground truncate">{apt.doctorName} · {apt.doctorSpecialty}</p>
+   640→                  </div>
+   641→                  <div className="flex items-center gap-2 shrink-0">
+   642→                    <Badge variant="secondary" className="text-[10px] px-2 py-0.5 capitalize">
+   643→                      {apt.type}
+   644→                    </Badge>
+   645→                    <span className={`w-2.5 h-2.5 rounded-full ${getStatusColor(apt.status)}`} />
+   646→                  </div>
+   647→                </div>
+   648→              ))}
+   649→            </div>
+   650→          </CardContent>
+   651→        </Card>
+   652→
+   653→        {/* Live Activity Feed */}
+   654→        <Card className="medical-card">
+   655→          <CardHeader className="pb-3">
+   656→            <div className="flex items-center justify-between">
+   657→              <CardTitle className="text-base font-semibold">{isAr ? 'النشاط المباشر' : 'Live Activity'}</CardTitle>
+   658→              <div className="flex items-center gap-1.5">
+   659→                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-medical-pulse" />
+   660→                <span className="text-[10px] text-muted-foreground">{isAr ? 'مباشر' : 'Live'}</span>
+   661→              </div>
+   662→            </div>
+   663→          </CardHeader>
+   664→          <CardContent className="p-0">
+   665→            <ScrollArea className="h-[340px]">
+   666→              <div className="px-4 space-y-1">
+   667→                {liveActivities.map((activity) => {
+   668→                  const actTypeColors: Record<string, string> = {
+   669→                    appointment: 'bg-[#038387]/10 text-[#038387]',
+   670→                    lab: 'bg-cyan-500/10 text-cyan-600',
+   671→                    billing: 'bg-emerald-500/10 text-emerald-600',
+   672→                    emergency: 'bg-rose-500/10 text-rose-600',
+   673→                    prescription: 'bg-violet-500/10 text-violet-600',
+   674→                    room: 'bg-amber-500/10 text-amber-600',
+   675→                  }
+   676→                  const actIcons: Record<string, React.ComponentType<{ className?: string }>> = {
+   677→                    CalendarDays, FlaskConical, CreditCard, AlertTriangle, FileText, BedDouble, CalendarCheck, TestTubes,
+   678→                  }
+   679→                  const Icon = actIcons[activity.icon] || Activity
+   680→                  return (
+   681→                    <div key={activity.id} className="flex items-start gap-3 py-2.5 border-b border-border/50 last:border-0">
+   682→                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${actTypeColors[activity.type] || 'bg-gray-100'}`}>
+   683→                        <Icon className="w-3.5 h-3.5" />
+   684→                      </div>
+   685→                      <div className="flex-1 min-w-0">
+   686→                        <p className="text-xs leading-relaxed">{activity.message}</p>
+   687→                        <p className="text-[10px] text-muted-foreground mt-0.5">{activity.time}</p>
+   688→                      </div>
+   689→                    </div>
+   690→                  )
+   691→                })}
+   692→              </div>
+   693→            </ScrollArea>
+   694→          </CardContent>
+   695→        </Card>
+   696→
+   697→        {/* Bed Management Overview */}
+   698→        <Card className="medical-card">
+   699→          <CardHeader className="pb-3">
+   700→            <div className="flex items-center justify-between">
+   701→              <div>
+   702→                <CardTitle className="text-base font-semibold">{isAr ? 'إدارة الأسرة' : 'Bed Management'}</CardTitle>
+   703→                <CardDescription className="text-xs mt-0.5">
+   704→                  {occupiedBeds}/{totalBeds} {isAr ? 'أسرة مشغولة' : 'beds occupied'} ({occupancyPct}%)
+   705→                </CardDescription>
+   706→              </div>
+   707→              <BedDouble className="w-4 h-4 text-muted-foreground" />
+   708→            </div>
+   709→          </CardHeader>
+   710→          <CardContent>
+   711→            <div className="grid grid-cols-4 gap-1.5">
+   712→              {bedGrid.map((bed) => (
+   713→                <div
+   714→                  key={bed.id}
+   715→                  className={`rounded-md border px-1 py-1.5 text-center transition-colors ${getBedStatusStyle(bed.status)}`}
+   716→                  title={bed.patient || (isAr ? 'متاح' : 'Available')}
+   717→                >
+   718→                  <p className="text-[9px] font-semibold leading-tight">{bed.room}</p>
+   719→                  <p className={`w-1.5 h-1.5 rounded-full mx-auto mt-1 ${getBedDotColor(bed.status)}`} />
+   720→                  {bed.patient && (
+   721→                    <p className="text-[7px] mt-0.5 truncate leading-tight opacity-70">{bed.patient}</p>
+   722→                  )}
+   723→                </div>
+   724→              ))}
+   725→            </div>
+   726→            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-3 pt-2 border-t border-border/50">
+   727→              {[
+   728→                { color: 'bg-teal-500', label: isAr ? 'مشغول' : 'Occupied' },
+   729→                { color: 'bg-emerald-500', label: isAr ? 'متاح' : 'Available' },
+   730→                { color: 'bg-amber-500', label: isAr ? 'صيانة' : 'Maintenance' },
+   731→                { color: 'bg-violet-500', label: isAr ? 'محجوز' : 'Reserved' },
+   732→              ].map((item) => (
+   733→                <div key={item.label} className="flex items-center gap-1">
+   734→                  <span className={`w-2 h-2 rounded-full ${item.color}`} />
+   735→                  <span className="text-[9px] text-muted-foreground">{item.label}</span>
+   736→                </div>
+   737→              ))}
+   738→            </div>
+   739→          </CardContent>
+   740→        </Card>
+   741→      </div>
+   742→
+   743→      {/* Quick Actions Row - Enhanced to 6 actions */}
+   744→      <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-6 gap-4">
+   745→        {[
+   746→          { label: isAr ? 'تسجيل مريض جديد' : 'New Patient', icon: Users, color: 'bg-gradient-to-br from-[#038387] to-[#04a0a5]', onClick: openPatientDialog },
+   747→          { label: isAr ? 'موعد جديد' : 'New Appointment', icon: CalendarDays, color: 'bg-gradient-to-br from-emerald-500 to-emerald-600', onClick: openAppointmentDialog },
+   748→          { label: isAr ? 'وصفة طبية' : 'Prescription', icon: FileText, color: 'bg-gradient-to-br from-violet-500 to-violet-600', onClick: openPrescriptionDialog },
+   749→          { label: isAr ? 'طلب تحليل' : 'Lab Order', icon: TestTubes, color: 'bg-gradient-to-br from-cyan-500 to-cyan-600', onClick: openLabOrderDialog },
+   750→          { label: isAr ? 'فاتورة جديدة' : 'New Invoice', icon: Receipt, color: 'bg-gradient-to-br from-amber-500 to-amber-600', onClick: openInvoiceDialog },
+   751→          { label: isAr ? 'إعادة طلب صيدلية' : 'Reorder Pharmacy', icon: Package, color: 'bg-gradient-to-br from-rose-500 to-rose-600', onClick: openReorderDialog },
+   752→        ].map((action) => {
+   753→          const Icon = action.icon
+   754→          return (
+   755→            <Button
+   756→              key={action.label}
+   757→              onClick={action.onClick}
+   758→              className={`\${action.color} text-white h-auto py-4 flex flex-col items-center gap-2 rounded-xl transition-all duration-200 hover:shadow-lg hover:-translate-y-1 active:translate-y-0 shadow-md`}
+   759→            >
+   760→              <Icon className="w-5 h-5" />
+   761→              <span className="text-xs font-medium">{action.label}</span>
+   762→            </Button>
+   763→          )
+   764→        })}
+   765→      </div>
+   766→
+   767→      {/* AI Insights Card */}
+   768→      <Card className="medical-card-premium border-[#038387]/20 bg-gradient-to-br from-[#038387]/5 to-transparent breathing-glow">
+   769→        <CardHeader className="pb-3">
+   770→          <div className="flex items-center gap-3">
+   771→            <div className="w-10 h-10 rounded-xl bg-[#038387]/10 flex items-center justify-center">
+   772→              <Zap className="w-5 h-5 text-[#038387]" />
+   773→            </div>
+   774→            <div>
+   775→              <CardTitle className="text-base font-semibold">{isAr ? 'تحليلات الذكاء الاصطناعي' : 'AI Insights'}</CardTitle>
+   776→              <CardDescription className="text-xs">{isAr ? 'توصيات ذكية بناءً على البيانات' : 'Smart recommendations based on data analysis'}</CardDescription>
+   777→            </div>
+   778→          </div>
+   779→        </CardHeader>
+   780→        <CardContent>
+   781→          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+   782→            {[
+   783→              {
+   784→                title: isAr ? 'التنبيهات الحرجة' : 'Critical Alerts',
+   785→                desc: isAr ? '3 نتائج تحاليل خارج النطاق الطبيعي تحتاج مراجعة فورية' : '3 lab results outside normal range need immediate review',
+   786→                count: 3,
+   787→                color: 'text-rose-600',
+   788→              },
+   789→              {
+   790→                title: isAr ? 'المتابعة المطلوبة' : 'Follow-up Required',
+   791→                desc: isAr ? '5 مرضى بحاجة لموعد متابعة هذا الأسبوع' : '5 patients need follow-up appointments this week',
+   792→                count: 5,
+   793→                color: 'text-amber-600',
+   794→              },
+   795→              {
+   796→                title: isAr ? 'الأدوية المنخفضة' : 'Low Stock Medicines',
+   797→                desc: isAr ? '2 أدوية تحت مستوى الحد الأدنى، تحتاج إعادة طلب' : '2 medicines below minimum stock level, reorder needed',
+   798→                count: 2,
+   799→                color: 'text-orange-600',
+   800→              },
+   801→            ].map((insight) => (
+   802→              <div key={insight.title} className="flex items-start gap-3 p-3 rounded-lg bg-card/50">
+   803→                <span className={`text-2xl font-bold ${insight.color}`}>{insight.count}</span>
+   804→                <div>
+   805→                  <p className="text-sm font-medium">{insight.title}</p>
+   806→                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{insight.desc}</p>
+   807→                </div>
+   808→              </div>
+   809→            ))}
+   810→          </div>
+   811→        </CardContent>
+   812→      </Card>
+   813→
+   814→      {/* Pending Tasks Widget */}
+   815→      <Card className="medical-card stat-card-gradient">
+   816→        <CardHeader className="pb-3">
+   817→          <div className="flex items-center justify-between">
+   818→            <div className="flex items-center gap-3">
+   819→              <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center">
+   820→                <Clock className="w-5 h-5 text-amber-600" />
+   821→              </div>
+   822→              <div>
+   823→                <CardTitle className="text-base font-semibold">
+   824→                  {isAr ? 'المهام المعلقة' : 'Pending Tasks'}
+   825→                </CardTitle>
+   826→                <CardDescription className="text-xs">
+   827→                  {isAr ? 'مهام عاجلة تحتاج اهتمامك' : 'Urgent tasks requiring your attention'}
+   828→                </CardDescription>
+   829→              </div>
+   830→            </div>
+   831→            <Badge variant="secondary" className="text-xs font-semibold">
+   832→              {pendingTasks.length - completedTasks.size} {isAr ? 'متبقي' : 'remaining'}
+   833→            </Badge>
+   834→          </div>
+   835→        </CardHeader>
+   836→        <CardContent>
+   837→          <div className="space-y-2">
+   838→            {pendingTasks.map((task) => {
+   839→              const isCompleted = completedTasks.has(task.id)
+   840→              return (
+   841→                <div
+   842→                  key={task.id}
+   843→                  className={`flex items-center gap-3 p-3 rounded-lg transition-all cursor-pointer ${isCompleted ? 'bg-muted/30 opacity-60' : 'hover:bg-muted/50'}`}
+   844→                  onClick={() => toggleTask(task.id)}
+   845→                >
+   846→                  <button className="shrink-0 focus:outline-none" onClick={(e) => { e.stopPropagation(); toggleTask(task.id) }}>
+   847→                    {isCompleted ? (
+   848→                      <CheckCircle2 className="w-5 h-5 text-[#038387]" />
+   849→                    ) : (
+   850→                      <Circle className="w-5 h-5 text-muted-foreground/40 hover:text-[#038387]/60 transition-colors" />
+   851→                    )}
+   852→                  </button>
+   853→                  <span className={`w-2 h-2 rounded-full shrink-0 ${getPriorityColor(task.priority)}`} />
+   854→                  <div className="flex-1 min-w-0">
+   855→                    <p className={`text-sm ${isCompleted ? 'line-through text-muted-foreground' : 'font-medium'}`}>
+   856→                      {isAr ? task.labelAr : task.label}
+   857→                    </p>
+   858→                  </div>
+   859→                  <div className="flex items-center gap-1 shrink-0 text-muted-foreground">
+   860→                    <Clock className="w-3 h-3" />
+   861→                    <span className="text-[10px]">{isAr ? task.timeAr : task.time}</span>
+   862→                  </div>
+   863→                </div>
+   864→              )
+   865→            })}
+   866→          </div>
+   867→        </CardContent>
+   868→      </Card>
+   869→    </div>
+   870→  )
+   871→}
+   872→

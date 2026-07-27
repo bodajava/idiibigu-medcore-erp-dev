@@ -150,12 +150,12 @@ export function LaboratoryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isAr ? '\u0627\u0644\u0645\u0639\u0645\u0644' : 'Laboratory'}</h1>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{isAr ? '\u0627\u0644\u0645\u0639\u0645\u0644' : 'Laboratory'}</h1>
           <p className="text-muted-foreground text-sm mt-1">{isAr ? '\u0646\u0638\u0627\u0645 \u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0627\u0644\u0645\u062e\u062a\u0628\u0631 (LIS)' : 'Laboratory Information System (LIS)'}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm" onClick={handleExportCSV}>
             <Download className="w-4 h-4 mr-2" />
             {isAr ? '\u062a\u0635\u062f\u064a\u0631 CSV' : 'Export CSV'}
@@ -168,7 +168,7 @@ export function LaboratoryPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         {[
           { label: isAr ? '\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0637\u0644\u0628\u0627\u062a' : 'Total Orders', value: mockLabTests.length, icon: FlaskConical, color: 'text-[#038387]', bg: 'bg-[#038387]/10' },
           { label: isAr ? '\u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u062c\u0645\u0639' : 'Pending Collection', value: ordered, icon: Clock, color: 'text-blue-600', bg: 'bg-blue-500/10' },
@@ -270,7 +270,7 @@ export function LaboratoryPage() {
           >
             <Card className="medical-card">
               <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
                   <div className="flex items-start gap-3 flex-1 min-w-0 cursor-pointer" onClick={() => { setSelectedPatientId(test.patientId); setCurrentPage('patient-detail') }}>
                     <div className={`w-2 h-full min-h-[60px] rounded-full ${getStatusColor(test.status)} shrink-0`} />
                     <div className="flex-1 min-w-0">
@@ -308,6 +308,7 @@ export function LaboratoryPage() {
                 {/* Results Table */}
                 {test.results.length > 0 && (
                   <div className="mt-3 pt-3 border-t border-border/50">
+                    <div className="overflow-x-auto -mx-2 px-2">
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="text-muted-foreground">
@@ -333,6 +334,7 @@ export function LaboratoryPage() {
                         ))}
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 )}
 

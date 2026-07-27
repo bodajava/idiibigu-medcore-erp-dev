@@ -304,7 +304,7 @@ export function AccountingPage() {
             {isAr ? 'إدارة الحسابات المالية والإيرادات والمصروفات والتقارير' : 'Revenue tracking, expenses, cash flow, and financial reports'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm">
             <Download className="w-4 h-4 me-2" />
             {isAr ? 'تصدير' : 'Export'}
@@ -345,7 +345,7 @@ export function AccountingPage() {
       </motion.div>
 
       {/* ── KPI Cards ── */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         {kpiCards.map((kpi, index) => {
           const Icon = kpi.icon
           return (

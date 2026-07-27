@@ -131,7 +131,7 @@ export function ReportsPage() {
           <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'مركز التقارير' : 'Reports Center'}</h1>
           <p className="text-sm text-muted-foreground">{isAr ? 'تحليلات شاملة وتقارير بيانات متقدمة' : 'Comprehensive analytics & advanced data reporting'}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm" className="gap-1.5">
             <Download className="w-3.5 h-3.5" />
             {isAr ? 'تصدير PDF' : 'Export PDF'}
@@ -152,7 +152,7 @@ export function ReportsPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
         {kpiCards.map((kpi, i) => {
           const Icon = kpi.icon
           return (
@@ -183,7 +183,7 @@ export function ReportsPage() {
       </div>
 
       {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Patient Visits Over Time */}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
           <Card className="medical-card h-full">
@@ -337,7 +337,7 @@ export function ReportsPage() {
       {/* Report Categories */}
       <div>
         <h2 className="text-lg font-semibold mb-4">{isAr ? 'أقسام التقارير' : 'Report Categories'}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {reportCategories.map((cat, i) => {
             const Icon = cat.icon
             return (
