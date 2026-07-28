@@ -16,6 +16,7 @@ import {
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { mockInvoices } from '@/lib/mock-data'
 import { exportToCSV } from '@/lib/csv-export'
+import { generateInvoicePdf } from '@/lib/pdf-utils'
 import { toast } from 'sonner'
 
 function getStatusBadge(status: string) {
@@ -131,6 +132,15 @@ export function BillingPage() {
 
   const handleSendReminder = (invId: string, patientName: string) => {
     toast.success(isAr ? `تم إرسال تذكير إلى ${patientName}` : `Reminder sent to ${patientName}`)
+  }
+
+  const handlePrintInvoice = async (inv: typeof mockInvoices[number]) => {
+    try {
+      await generateInvoicePdf(inv)
+      toast.success(isAr ? 'تم إنشاء ملف PDF للفاتورة' : 'Invoice PDF generated')
+    } catch {
+      toast.error(isAr ? 'فشل إنشاء ملف PDF' : 'Failed to generate PDF')
+    }
   }
 
   // KPI summary cards data
@@ -534,7 +544,8 @@ export function BillingPage() {
                         <Eye className="w-3 h-3 mr-1" />
                         {isAr ? 'عرض' : 'View'}
                       </Button>
-                      <Button variant="ghost" size="sm" className="h-7 text-xs">
+                      <Button variant="ghost" size="sm" className="h-7 text-xs"
+                        onClick={(e) => { e.stopPropagation(); handlePrintInvoice(inv) }}>
                         <Printer className="w-3 h-3 mr-1" />
                         {isAr ? 'طباعة' : 'Print'}
                       </Button>

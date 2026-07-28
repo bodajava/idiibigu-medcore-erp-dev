@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server'
+import { logAudit, getClientIp } from '@/lib/audit'
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
+    const body = await request.json().catch(() => ({}))
+    await logAudit({
+      userId: body.userId,
+      action: 'logout',
+      entity: 'auth',
+      details: body.email ? `${body.email} logged out` : 'User logged out',
+      ip: getClientIp(request),
+    })
     return NextResponse.json({
       success: true,
       message: 'Logged out successfully',

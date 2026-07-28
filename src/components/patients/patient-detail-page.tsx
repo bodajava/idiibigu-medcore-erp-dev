@@ -17,6 +17,9 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts'
 import { motion } from 'framer-motion'
+import { IdCard } from 'lucide-react'
+import { generatePatientCardPdf } from '@/lib/pdf-utils'
+import { toast } from 'sonner'
 
 const vitalsData = [
   { date: 'Jan 1', systolic: 128, diastolic: 82, heartRate: 76, weight: 72, spo2: 97, temp: 36.5 },
@@ -57,6 +60,15 @@ export function PatientDetailPage() {
   const patientPrescriptions = mockPrescriptions.filter(
     (rx) => rx.patientId === patient.id
   )
+  const handlePrintCard = async () => {
+    try {
+      await generatePatientCardPdf(patient)
+      toast.success(isAr ? 'تم إنشاء بطاقة المريض' : 'Patient card generated')
+    } catch {
+      toast.error(isAr ? 'فشل إنشاء البطاقة' : 'Failed to generate card')
+    }
+  }
+
   const patientLabTests = mockLabTests.filter(
     (lab) => lab.patientId === patient.id
   )
@@ -175,6 +187,10 @@ export function PatientDetailPage() {
         </Button>
         <div className="flex-1" />
         <Badge variant="outline" className="text-xs font-mono">{patient.id}</Badge>
+        <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={handlePrintCard}>
+          <IdCard className="w-4 h-4" />
+          {isAr ? 'بطاقة المريض' : 'Patient Card'}
+        </Button>
       </div>
 
       {/* Patient Header Card */}

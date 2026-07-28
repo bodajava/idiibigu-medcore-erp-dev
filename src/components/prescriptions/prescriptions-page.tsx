@@ -13,6 +13,8 @@ import {
   Search, Printer, QrCode, FileText, Pill, Filter, Eye, ChevronDown, ChevronUp,
   Calendar, User, Stethoscope, AlertCircle, CheckCircle2, Clock,
 } from 'lucide-react'
+import { generatePrescriptionPdf } from '@/lib/pdf-utils'
+import { toast } from 'sonner'
 
 type RxStatus = 'active' | 'completed' | 'expired'
 
@@ -28,6 +30,15 @@ export function PrescriptionsPage() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [expandedId, setExpandedId] = useState<string | null>(null)
+
+  const handlePrintRx = async (rx: typeof mockPrescriptions[number]) => {
+    try {
+      await generatePrescriptionPdf(rx)
+      toast.success(isAr ? 'تم إنشاء ملف الوصفة الطبية PDF' : 'Prescription PDF generated')
+    } catch {
+      toast.error(isAr ? 'فشل إنشاء ملف PDF' : 'Failed to generate PDF')
+    }
+  }
 
   const filtered = mockPrescriptions.filter((rx) => {
     const matchSearch =
@@ -109,7 +120,7 @@ export function PrescriptionsPage() {
 
                     {/* Actions */}
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <Button variant="outline" size="sm" className="text-[#038387] border-[#038387]/30 hover:bg-[#038387]/5" onClick={(e) => { e.stopPropagation() }}>
+                      <Button variant="outline" size="sm" className="text-[#038387] border-[#038387]/30 hover:bg-[#038387]/5" onClick={(e) => { e.stopPropagation(); handlePrintRx(rx) }}>
                         <Printer className="mr-1.5 h-3.5 w-3.5" />
                         <span className="hidden sm:inline">{isAr ? '\u0637\u0628\u0627\u0639\u0629' : 'Print'}</span>
                       </Button>
@@ -175,7 +186,7 @@ export function PrescriptionsPage() {
                             <span>{isAr ? '\u0645\u062a\u0648\u0641\u0631 \u0643\u0648\u062f QR' : 'QR code available for verification'}</span>
                           </div>
                           <div className="flex gap-2">
-                            <Button size="sm" variant="outline" className="text-[#038387] border-[#038387]/30 hover:bg-[#038387]/5">
+                            <Button size="sm" variant="outline" className="text-[#038387] border-[#038387]/30 hover:bg-[#038387]/5" onClick={() => handlePrintRx(rx)}>
                               <Printer className="mr-1.5 h-3.5 w-3.5" />{isAr ? '\u0637\u0628\u0627\u0639\u0629' : 'Print Rx'}</Button>
                             <Button size="sm" variant="ghost"><Eye className="mr-1.5 h-3.5 w-3.5" />{isAr ? '\u0639\u0631\u0636' : 'View'}</Button>
                           </div>

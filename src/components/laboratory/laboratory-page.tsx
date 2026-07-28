@@ -16,6 +16,8 @@ import {
 } from 'lucide-react'
 import { mockLabTests, dashboardKPIs } from '@/lib/mock-data'
 import { exportToCSV } from '@/lib/csv-export'
+import { generateLabReportPdf } from '@/lib/pdf-utils'
+import { toast } from 'sonner'
 
 const statusTabs = [
   { key: 'all', label: 'All', labelAr: '\u0627\u0644\u0643\u0644' },
@@ -107,6 +109,19 @@ export function LaboratoryPage() {
   const [activeTab, setActiveTab] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('all')
+
+  const handleDownloadReport = async (test: typeof mockLabTests[number]) => {
+    try {
+      await generateLabReportPdf(test)
+      toast.success(isAr ? 'تم إنشاء تقرير PDF' : 'Lab report PDF generated')
+    } catch {
+      toast.error(isAr ? 'فشل إنشاء التقرير' : 'Failed to generate report')
+    }
+  }
+
+  const handlePrintReport = async (test: typeof mockLabTests[number]) => {
+    await handleDownloadReport(test)
+  }
 
   const filteredTests = mockLabTests.filter(t => {
     const matchesTab = activeTab === 'all' || t.status === activeTab
@@ -357,11 +372,13 @@ export function LaboratoryPage() {
                         {isAr ? '\u0625\u0631\u0633\u0627\u0644 \u0644\u0644\u0637\u0628\u064a\u0628' : 'Send to Doctor'}
                       </Button>
                       <div className="ms-auto flex items-center gap-1">
-                        <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-foreground">
+                        <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-foreground"
+                          onClick={() => handlePrintReport(test)}>
                           <Printer className="w-3 h-3 mr-1" />
                           {isAr ? '\u0637\u0628\u0627\u0639\u0629' : 'Print'}
                         </Button>
-                        <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-foreground">
+                        <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-foreground"
+                          onClick={() => handleDownloadReport(test)}>
                           <FileDown className="w-3 h-3 mr-1" />
                           PDF
                         </Button>

@@ -35,7 +35,7 @@ import { PharmacyReorderDialog } from '@/components/dialogs/pharmacy-reorder-dia
 import { CommandPalette } from '@/components/layout/command-palette'
 import { PageBreadcrumb } from '@/components/layout/page-breadcrumb'
 import { LoginPage } from '@/components/auth/login-page'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 
 const pageComponents: Record<string, React.ComponentType> = {
   'dashboard': DashboardPage,
@@ -115,19 +115,16 @@ export default function Home() {
           className="min-h-screen flex flex-col"
         >
           <AppHeader />
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentPage}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="flex-1 p-4 md:p-6"
-            >
-              <PageBreadcrumb />
-              <PageComponent />
-            </motion.div>
-          </AnimatePresence>
+          <motion.div
+            key={currentPage}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2 }}
+            className="flex-1 p-4 md:p-6"
+          >
+            <PageBreadcrumb />
+            <PageComponent />
+          </motion.div>
 
           {/* Footer */}
           <footer className="border-t border-border/50 bg-card/30 backdrop-blur-sm px-6 py-3">

@@ -93,7 +93,7 @@ const defaultAdmin: CurrentUser = {
   permissions: ['all'],
 }
 
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>((set, get) => ({
   currentPage: 'dashboard',
   selectedPatientId: null,
   selectedDoctorId: null,
@@ -122,7 +122,12 @@ export const useAppStore = create<AppState>((set) => ({
   login: (user) => set({ isAuthenticated: true, currentUser: user, loginPage: false }),
   logout: async () => {
     try {
-      await fetch('/api/auth/logout', { method: 'POST' })
+      const currentUser = get().currentUser
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: currentUser?.id, email: currentUser?.email }),
+      })
     } catch {
       // ignore network errors on logout
     }

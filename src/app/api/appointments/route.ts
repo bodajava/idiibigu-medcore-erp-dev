@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { mockAppointments } from '@/lib/mock-data'
+import { logAudit, getClientIp } from '@/lib/audit'
 
 export async function GET() {
   try {
@@ -33,6 +34,14 @@ export async function POST(request: Request) {
         notes: body.notes,
         room: body.room,
       },
+    })
+    await logAudit({
+      userId: body.userId,
+      action: 'create',
+      entity: 'appointment',
+      entityId: appointment.id,
+      details: `Booked appointment for ${body.patientId} with ${body.doctorId} on ${body.date}`,
+      ip: getClientIp(request),
     })
     return NextResponse.json(appointment, { status: 201 })
   } catch {
