@@ -79,6 +79,16 @@ const itemVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' as const } },
 }
 
+interface BillingCsvRow {
+  'Invoice': string
+  'Patient': string
+  'Amount': number
+  'Paid': number
+  'Status': string
+  'Payment Method': string
+  'Date': string
+}
+
 export function BillingPage() {
   const { language, setCurrentPage, setSelectedPatientId, openInvoiceDialog } = useAppStore()
   const isAr = language === 'ar'
@@ -109,7 +119,7 @@ export function BillingPage() {
   const collectionRate = totalRevenue > 0 ? ((totalPaid / totalRevenue) * 100).toFixed(1) : '0'
 
   const handleExport = () => {
-    const csvData = filteredInvoices.map(inv => ({
+    const csvData: BillingCsvRow[] = filteredInvoices.map(inv => ({
       'Invoice': inv.id,
       'Patient': inv.patientName,
       'Amount': inv.amount,
@@ -117,7 +127,7 @@ export function BillingPage() {
       'Status': inv.status,
       'Payment Method': inv.paymentMethod,
       'Date': inv.date,
-    })) as unknown as Record<string, unknown>[]
+    }))
     exportToCSV(csvData, [
       { key: 'Invoice', label: 'Invoice #' },
       { key: 'Patient', label: 'Patient Name' },

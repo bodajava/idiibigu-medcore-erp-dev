@@ -103,6 +103,16 @@ function AnimatedWorkflowIndicator({ status }: { status: string }) {
   )
 }
 
+interface LabCsvRow {
+  'Test ID': string
+  'Patient Name': string
+  'Test Name': string
+  'Category': string
+  'Status': string
+  'Result': string
+  'Date': string
+}
+
 export function LaboratoryPage() {
   const { language, setCurrentPage, setSelectedPatientId } = useAppStore()
   const isAr = language === 'ar'
@@ -143,7 +153,7 @@ export function LaboratoryPage() {
   const avgTurnaroundHours = 4.2
 
   const handleExportCSV = () => {
-    const csvData = filteredTests.map(t => ({
+    const csvData: LabCsvRow[] = filteredTests.map(t => ({
       'Test ID': t.id,
       'Patient Name': t.patientName,
       'Test Name': t.testName,
@@ -151,7 +161,7 @@ export function LaboratoryPage() {
       'Status': t.status.charAt(0).toUpperCase() + t.status.slice(1),
       'Result': t.results.length > 0 ? t.results.map(r => `${r.parameter}: ${r.value} ${r.unit}`).join('; ') : 'Pending',
       'Date': t.orderedDate,
-    })) as unknown as Record<string, unknown>[]
+    }))
     exportToCSV(csvData, [
       { key: 'Test ID', label: 'Test ID' },
       { key: 'Patient Name', label: 'Patient Name' },

@@ -4,7 +4,7 @@
  * Reusable CSV export utility for MedCore ERP data tables
  */
 
-export function exportToCSV<T extends Record<string, unknown>>(
+export function exportToCSV<T extends object>(
   data: T[],
   columns: { key: keyof T; label: string }[],
   filename: string
