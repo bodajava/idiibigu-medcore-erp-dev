@@ -6,11 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Download, X, Smartphone, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
-}
-
 const PWA_UPDATE_KEY = 'medcore-pwa-update-dismissed'
 
 export function PWAProvider({ children }: { children: React.ReactNode }) {
@@ -24,7 +19,7 @@ export function PWAProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const checkStandalone = () => {
       const standalone = window.matchMedia('(display-mode: standalone)').matches ||
-        (window.navigator as any).standalone === true
+        window.navigator.standalone === true
       setIsStandalone(standalone)
     }
     checkStandalone()
@@ -64,9 +59,9 @@ export function PWAProvider({ children }: { children: React.ReactNode }) {
 
   // Listen for beforeinstallprompt event
   useEffect(() => {
-    const handler = (e: Event) => {
+    const handler = (e: BeforeInstallPromptEvent) => {
       e.preventDefault()
-      setDeferredPrompt(e as BeforeInstallPromptEvent)
+      setDeferredPrompt(e)
       if (!isStandalone) {
         // Show install prompt after a delay if not previously dismissed
         const dismissed = localStorage.getItem('medcore-pwa-install-dismissed')

@@ -1,10 +1,16 @@
 'use client'
 
-import { useAppStore } from '@/store/app-store'
+import { useAppStore, type PageKey } from '@/store/app-store'
 import { ChevronRight, Home } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-const pageLabels: Record<string, { en: string; ar: string; parent?: string }> = {
+interface PageLabel {
+  en: string
+  ar: string
+  parent?: PageKey
+}
+
+const pageLabels = {
   'dashboard': { en: 'Dashboard', ar: 'لوحة التحكم' },
   'patients': { en: 'Patient Records', ar: 'سجلات المرضى', parent: 'dashboard' },
   'patient-detail': { en: 'Patient Details', ar: 'تفاصيل المريض', parent: 'patients' },
@@ -25,17 +31,18 @@ const pageLabels: Record<string, { en: string; ar: string; parent?: string }> = 
   'settings': { en: 'Settings', ar: 'الإعدادات', parent: 'dashboard' },
   'notifications': { en: 'Notifications', ar: 'الإشعارات', parent: 'dashboard' },
   'telemedicine': { en: 'Telemedicine', ar: 'الطب عن بعد', parent: 'dashboard' },
-}
+  'profile': { en: 'Profile', ar: 'الملف الشخصي', parent: 'dashboard' },
+} satisfies Record<PageKey, PageLabel>
 
 export function PageBreadcrumb() {
   const { currentPage, setCurrentPage, language } = useAppStore()
   const isAr = language === 'ar'
 
-  const current = pageLabels[currentPage] || { en: currentPage, ar: currentPage }
+  const current: PageLabel = pageLabels[currentPage] || { en: currentPage, ar: currentPage }
 
   if (currentPage === 'dashboard') return null
 
-  const breadcrumbs: { label: string; page?: string }[] = [
+  const breadcrumbs: { label: string; page?: PageKey }[] = [
     { label: isAr ? 'الرئيسية' : 'Home', page: 'dashboard' }
   ]
 
@@ -60,7 +67,11 @@ export function PageBreadcrumb() {
             <Button
               variant="link"
               className="h-auto p-0 text-xs font-normal text-muted-foreground hover:text-foreground"
-              onClick={() => setCurrentPage(crumb.page as any)}
+              onClick={() => {
+                if (crumb.page) {
+                  setCurrentPage(crumb.page)
+                }
+              }}
             >
               {crumb.label}
             </Button>
