@@ -333,11 +333,11 @@ export const mockLabTests: LabTest[] = [
     testName: 'Complete Blood Count (CBC)', category: 'Hematology', status: 'approved',
     orderedDate: '2025-01-15', completedDate: '2025-01-15', priority: 'routine',
     results: [
-      { parameter: 'WBC', value: '7.2', unit: '×10³/µL', reference: '4.5-11.0', flag: undefined },
-      { parameter: 'RBC', value: '4.8', unit: '×10⁶/µL', reference: '4.5-5.5', flag: undefined },
-      { parameter: 'Hemoglobin', value: '13.5', unit: 'g/dL', reference: '12.0-16.0', flag: undefined },
-      { parameter: 'Platelets', value: '245', unit: '×10³/µL', reference: '150-400', flag: undefined },
-      { parameter: 'Hematocrit', value: '40.2', unit: '%', reference: '37-48', flag: undefined },
+      { parameter: 'WBC', value: '7.2', unit: '×10³/µL', reference: '4.5-11.0' },
+      { parameter: 'RBC', value: '4.8', unit: '×10⁶/µL', reference: '4.5-5.5' },
+      { parameter: 'Hemoglobin', value: '13.5', unit: 'g/dL', reference: '12.0-16.0' },
+      { parameter: 'Platelets', value: '245', unit: '×10³/µL', reference: '150-400' },
+      { parameter: 'Hematocrit', value: '40.2', unit: '%', reference: '37-48' },
     ],
   },
   {
@@ -373,7 +373,7 @@ export const mockLabTests: LabTest[] = [
     results: [
       { parameter: 'Total IgE', value: '450', unit: 'IU/mL', reference: '<100', flag: 'high' },
       { parameter: 'Latex IgE', value: '3.2', unit: 'kUA/L', reference: '<0.35', flag: 'high' },
-      { parameter: 'Dust Mite IgE', value: '0.1', unit: 'kUA/L', reference: '<0.35', flag: undefined },
+      { parameter: 'Dust Mite IgE', value: '0.1', unit: 'kUA/L', reference: '<0.35' },
     ],
   },
 ]

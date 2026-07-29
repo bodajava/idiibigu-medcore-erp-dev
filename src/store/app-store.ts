@@ -89,7 +89,6 @@ const defaultAdmin: CurrentUser = {
   nameAr: 'د. مشرف النظام',
   phone: '+966 50 000 0000',
   role: 'admin',
-  avatar: undefined,
   permissions: ['all'],
 }
 
