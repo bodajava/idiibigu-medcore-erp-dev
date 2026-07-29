@@ -35,6 +35,11 @@ function addFooter(doc: jsPDF) {
   }
 }
 
+function getLastAutoTableFinalY(doc: jsPDF, fallbackY: number): number {
+  const finalY = doc.lastAutoTable?.finalY
+  return typeof finalY === 'number' && Number.isFinite(finalY) ? finalY : fallbackY
+}
+
 export async function generateInvoicePdf(invoice: Invoice) {
   const doc = new jsPDF()
   addHeader(doc, 'INVOICE')
@@ -64,7 +69,7 @@ export async function generateInvoicePdf(invoice: Invoice) {
     theme: 'striped',
   })
 
-  const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10
+  const finalY = getLastAutoTableFinalY(doc, 76) + 10
   doc.setFont('helvetica', 'bold')
   doc.text(`Total: $${invoice.amount.toFixed(2)}`, 196, finalY, { align: 'right' })
   doc.text(`Paid: $${invoice.paid.toFixed(2)}`, 196, finalY + 7, { align: 'right' })
@@ -111,7 +116,7 @@ export async function generatePrescriptionPdf(prescription: Prescription) {
     styles: { fontSize: 9 },
   })
 
-  const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10
+  const finalY = getLastAutoTableFinalY(doc, 70) + 10
   if (prescription.notes) {
     doc.setFont('helvetica', 'bold')
     doc.text('Notes:', 14, finalY)
@@ -157,14 +162,15 @@ export async function generateLabReportPdf(labTest: LabTest) {
     theme: 'striped',
     didParseCell: (data) => {
       if (data.section === 'body' && data.column.index === 4) {
-        const flag = data.cell.raw as string
+        const flag = data.cell.raw
+        if (typeof flag !== 'string') return
         if (flag === 'CRITICAL') data.cell.styles.textColor = [200, 0, 0]
         else if (flag === 'HIGH' || flag === 'LOW') data.cell.styles.textColor = [200, 140, 0]
       }
     },
   })
 
-  const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10
+  const finalY = getLastAutoTableFinalY(doc, 83) + 10
   const qr = await generateQrDataUrl(`LAB:${labTest.id}`)
   doc.addImage(qr, 'PNG', 14, finalY, 28, 28)
   doc.setFontSize(8)
