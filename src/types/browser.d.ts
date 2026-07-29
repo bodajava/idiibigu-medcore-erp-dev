@@ -7,8 +7,23 @@ interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>
 }
 
+interface ScreenWakeLockSentinel {
+  readonly released: boolean
+  readonly type: 'screen'
+  release(): Promise<void>
+}
+
+interface ScreenWakeLockManager {
+  request(type: 'screen'): Promise<ScreenWakeLockSentinel>
+}
+
 interface Navigator {
   readonly standalone?: boolean
+  readonly wakeLock?: ScreenWakeLockManager
+}
+
+interface Window {
+  __pwaInstallPrompt?: BeforeInstallPromptEvent | undefined
 }
 
 interface WindowEventMap {

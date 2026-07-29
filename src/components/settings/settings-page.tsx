@@ -265,11 +265,11 @@ export function SettingsPage() {
     syncPwaState()
 
     // Listen for install prompt
-    const handleBeforeInstall = (e: Event) => {
+    const handleBeforeInstall = (e: BeforeInstallPromptEvent) => {
       e.preventDefault()
       setInstallPromptAvailable(true)
       // Store event for later use
-      ;(window as any).__pwaInstallPrompt = e
+      window.__pwaInstallPrompt = e
     }
     window.addEventListener('beforeinstallprompt', handleBeforeInstall)
 
@@ -299,17 +299,27 @@ export function SettingsPage() {
 
   // Wake Lock effect
   useEffect(() => {
-    let wakeLock: any = null
-    if (typeof window !== 'undefined' && keepScreenAwake && 'wakeLock' in navigator) {
-      void (navigator as any).wakeLock?.request('screen').then((lock: any) => {
-        wakeLock = lock
-      }).catch(() => {
-        // silently fail
-      })
+    let isCancelled = false
+    let currentWakeLock: ScreenWakeLockSentinel | null = null
+
+    if (typeof window !== 'undefined' && keepScreenAwake && navigator.wakeLock) {
+      void navigator.wakeLock.request('screen')
+        .then((lock) => {
+          if (isCancelled) {
+            void lock.release()
+          } else {
+            currentWakeLock = lock
+          }
+        })
+        .catch(() => {
+          // silently fail
+        })
     }
+
     return () => {
-      if (wakeLock) {
-        void wakeLock.release()
+      isCancelled = true
+      if (currentWakeLock) {
+        void currentWakeLock.release()
       }
     }
   }, [keepScreenAwake])
@@ -336,14 +346,14 @@ export function SettingsPage() {
   /* ─── PWA Handlers ─── */
   const handleInstallPwa = useCallback(() => {
     if (typeof window === 'undefined') return
-    const prompt = (window as any).__pwaInstallPrompt
+    const prompt = window.__pwaInstallPrompt
     if (prompt) {
       void prompt.prompt()
-      void prompt.userChoice.then((result: any) => {
+      void prompt.userChoice.then((result) => {
         if (result.outcome === 'accepted') {
           toast.success(isAr ? 'جارٍ تثبيت التطبيق...' : 'Installing app...')
         }
-        delete (window as any).__pwaInstallPrompt
+        delete window.__pwaInstallPrompt
         setInstallPromptAvailable(false)
       })
     } else {
