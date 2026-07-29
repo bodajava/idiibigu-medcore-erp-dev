@@ -1,6 +1,28 @@
 'use client'
 
 import { useAppStore } from '@/store/app-store'
+import {
+  type UserListItem,
+  type RoleListItem,
+  usersListSuccessSchema,
+  rolesListSuccessSchema,
+  userMutationSuccessSchema,
+  roleMutationSuccessSchema,
+  deleteSuccessSchema,
+  authApiErrorSchema,
+  createUserRequestSchema,
+  updateUserRequestSchema,
+  createRoleRequestSchema,
+  updateRoleRequestSchema,
+  permissionActionSchema,
+  parsePermissionMap,
+  type PermissionAction,
+  type PermissionMap,
+  type CreateUserRequest,
+  type UpdateUserRequest,
+  type CreateRoleRequest,
+  type UpdateRoleRequest,
+} from '@/lib/contracts/auth'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -124,6 +146,19 @@ function SelectRow({ label, icon: Icon, value, onValueChange, options }: {
 }
 
 /* ─── Main Settings Page ─── */
+
+const parseApiError = async (res: Response, fallbackMessage: string): Promise<string> => {
+  try {
+    const json = await res.json()
+    const parsed = authApiErrorSchema.safeParse(json)
+    if (parsed.success) {
+      return parsed.data.error
+    }
+  } catch {
+    // ignore JSON parse error
+  }
+  return fallbackMessage
+}
 
 export function SettingsPage() {
   const { language } = useAppStore()
@@ -427,8 +462,8 @@ export function SettingsPage() {
   }, [])
 
   /* ─── Users & Roles State ─── */
-  const [usersList, setUsersList] = useState<any[]>([])
-  const [rolesList, setRolesList] = useState<any[]>([])
+  const [usersList, setUsersList] = useState<UserListItem[]>([])
+  const [rolesList, setRolesList] = useState<RoleListItem[]>([])
   const [usersLoading, setUsersLoading] = useState(false)
   const [rolesLoading, setRolesLoading] = useState(false)
 
@@ -451,40 +486,56 @@ export function SettingsPage() {
   const permissionActions = ['read', 'write', 'delete', 'manage']
 
   // Fetch users
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setUsersLoading(true)
     try {
       const res = await fetch('/api/auth/users')
       if (res.ok) {
         const data = await res.json()
-        setUsersList(data.users || [])
+        const parsed = usersListSuccessSchema.safeParse(data)
+        if (parsed.success) {
+          setUsersList(parsed.data.users)
+        } else {
+          toast.error(isAr ? 'فشل التنسيق لاستجابة المستخدمين' : 'Invalid users response format')
+        }
+      } else {
+        toast.error(isAr ? 'فشل جلب المستخدمين' : 'Failed to fetch users')
       }
     } catch (err) {
       console.error('Fetch users error:', err)
+      toast.error(isAr ? 'خطأ في الاتصال أثناء جلب المستخدمين' : 'Connection error while fetching users')
     }
     setUsersLoading(false)
-  }
+  }, [isAr])
 
   // Fetch roles
-  const fetchRoles = async () => {
+  const fetchRoles = useCallback(async () => {
     setRolesLoading(true)
     try {
       const res = await fetch('/api/auth/roles')
       if (res.ok) {
         const data = await res.json()
-        setRolesList(data.roles || [])
+        const parsed = rolesListSuccessSchema.safeParse(data)
+        if (parsed.success) {
+          setRolesList(parsed.data.roles)
+        } else {
+          toast.error(isAr ? 'فشل التنسيق لاستجابة الأدوار' : 'Invalid roles response format')
+        }
+      } else {
+        toast.error(isAr ? 'فشل جلب الأدوار' : 'Failed to fetch roles')
       }
     } catch (err) {
       console.error('Fetch roles error:', err)
+      toast.error(isAr ? 'خطأ في الاتصال أثناء جلب الأدوار' : 'Connection error while fetching roles')
     }
     setRolesLoading(false)
-  }
+  }, [isAr])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchUsers()
     void fetchRoles()
-  }, [])
+  }, [fetchUsers, fetchRoles])
 
   // User CRUD handlers
   const openAddUserDialog = useCallback(() => {
@@ -493,7 +544,7 @@ export function SettingsPage() {
     setUserDialogOpen(true)
   }, [])
 
-  const openEditUserDialog = useCallback((user: any) => {
+  const openEditUserDialog = useCallback((user: UserListItem) => {
     setUserEditingId(user.id)
     setUserForm({
       name: user.name || '',
@@ -512,35 +563,69 @@ export function SettingsPage() {
       return
     }
     try {
-      const payload: any = {
-        name: userForm.name,
-        nameAr: userForm.nameAr || undefined,
-        email: userForm.email,
-        phone: userForm.phone || undefined,
-        role: userForm.role,
-      }
-      if (!userEditingId && !userForm.password) {
-        toast.error(isAr ? 'كلمة المرور مطلوبة للمستخدم الجديد' : 'Password is required for new user')
-        return
-      }
-      if (userForm.password) {
-        payload.password = userForm.password
-      }
-
       let res: Response
+      let isUpdate = false
       if (userEditingId) {
-        res = await fetch('/api/auth/users', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: userEditingId, ...payload }) })
+        isUpdate = true
+        const rawPayload: Record<string, string> = {
+          id: userEditingId,
+          name: userForm.name,
+          email: userForm.email,
+          role: userForm.role,
+        }
+        if (userForm.nameAr) rawPayload.nameAr = userForm.nameAr
+        if (userForm.phone) rawPayload.phone = userForm.phone
+        if (userForm.password) rawPayload.password = userForm.password
+
+        const parsed = updateUserRequestSchema.safeParse(rawPayload)
+        if (!parsed.success) {
+          toast.error(isAr ? 'بيانات التحديث غير صالحة' : 'Invalid update data')
+          return
+        }
+        res = await fetch('/api/auth/users', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(parsed.data),
+        })
       } else {
-        res = await fetch('/api/auth/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        if (!userForm.password) {
+          toast.error(isAr ? 'كلمة المرور مطلوبة للمستخدم الجديد' : 'Password is required for new user')
+          return
+        }
+        const rawPayload: Record<string, string> = {
+          name: userForm.name,
+          email: userForm.email,
+          password: userForm.password,
+          role: userForm.role,
+        }
+        if (userForm.nameAr) rawPayload.nameAr = userForm.nameAr
+        if (userForm.phone) rawPayload.phone = userForm.phone
+
+        const parsed = createUserRequestSchema.safeParse(rawPayload)
+        if (!parsed.success) {
+          toast.error(isAr ? 'بيانات المستخدم غير صالحة' : 'Invalid user data')
+          return
+        }
+        res = await fetch('/api/auth/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(parsed.data),
+        })
       }
 
       if (res.ok) {
-        toast.success(userEditingId ? (isAr ? 'تم تحديث المستخدم' : 'User updated') : (isAr ? 'تم إنشاء المستخدم' : 'User created'))
-        setUserDialogOpen(false)
-        fetchUsers()
+        const json = await res.json()
+        const parsedSuccess = userMutationSuccessSchema.safeParse(json)
+        if (parsedSuccess.success) {
+          toast.success(isUpdate ? (isAr ? 'تم تحديث المستخدم' : 'User updated') : (isAr ? 'تم إنشاء المستخدم' : 'User created'))
+          setUserDialogOpen(false)
+          fetchUsers()
+        } else {
+          toast.error(isAr ? 'فشل التنسيق لاستجابة حفظ المستخدم' : 'Invalid response format for user save')
+        }
       } else {
-        const err = await res.json()
-        toast.error(err.error || (isAr ? 'فشل العملية' : 'Operation failed'))
+        const errorMessage = await parseApiError(res, isAr ? 'فشل العملية' : 'Operation failed')
+        toast.error(errorMessage)
       }
     } catch (err) {
       toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
@@ -551,11 +636,17 @@ export function SettingsPage() {
     try {
       const res = await fetch(`/api/auth/users?id=${userId}`, { method: 'DELETE' })
       if (res.ok) {
-        toast.success(isAr ? 'تم حذف المستخدم' : 'User deleted')
-        fetchUsers()
+        const json = await res.json()
+        const parsedSuccess = deleteSuccessSchema.safeParse(json)
+        if (parsedSuccess.success) {
+          toast.success(isAr ? 'تم حذف المستخدم' : 'User deleted')
+          fetchUsers()
+        } else {
+          toast.error(isAr ? 'فشل التنسيق لاستجابة حذف المستخدم' : 'Invalid response format for user delete')
+        }
       } else {
-        const err = await res.json()
-        toast.error(err.error || (isAr ? 'فشل الحذف' : 'Delete failed'))
+        const errorMessage = await parseApiError(res, isAr ? 'فشل الحذف' : 'Delete failed')
+        toast.error(errorMessage)
       }
     } catch (err) {
       toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
@@ -569,7 +660,7 @@ export function SettingsPage() {
     setRoleDialogOpen(true)
   }, [])
 
-  const openEditRoleDialog = useCallback((role: any) => {
+  const openEditRoleDialog = useCallback((role: RoleListItem) => {
     setRoleEditingId(role.id)
     setRoleForm({
       name: role.name || '',
@@ -581,17 +672,29 @@ export function SettingsPage() {
   }, [])
 
   const handleTogglePermission = useCallback((module: string, action: string) => {
+    const actionParsed = permissionActionSchema.safeParse(action)
+    if (!actionParsed.success) return
+
+    const validAction: PermissionAction = actionParsed.data
+
     setRoleForm(prev => {
-      const perms = JSON.parse(prev.permissions || '{}')
-      if (!perms[module]) perms[module] = []
-      const idx = perms[module].indexOf(action)
-      if (idx === -1) {
-        perms[module].push(action)
+      const perms: PermissionMap = parsePermissionMap(prev.permissions || '{}')
+      const currentList = perms[module] || []
+      let updatedList: PermissionAction[]
+      if (currentList.includes(validAction)) {
+        updatedList = currentList.filter(a => a !== validAction)
       } else {
-        perms[module] = perms[module].filter((a: string) => a !== action)
-        if (perms[module].length === 0) delete perms[module]
+        updatedList = [...currentList, validAction]
       }
-      return { ...prev, permissions: JSON.stringify(perms) }
+
+      const newPerms: PermissionMap = { ...perms }
+      if (updatedList.length > 0) {
+        newPerms[module] = updatedList
+      } else {
+        delete newPerms[module]
+      }
+
+      return { ...prev, permissions: JSON.stringify(newPerms) }
     })
   }, [])
 
@@ -601,27 +704,61 @@ export function SettingsPage() {
       return
     }
     try {
-      const payload = {
-        name: roleForm.name,
-        nameAr: roleForm.nameAr || undefined,
-        description: roleForm.description || undefined,
-        permissions: roleForm.permissions,
-      }
-
       let res: Response
+      let isUpdate = false
       if (roleEditingId) {
-        res = await fetch('/api/auth/roles', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: roleEditingId, ...payload }) })
+        isUpdate = true
+        const rawPayload: Record<string, string> = {
+          id: roleEditingId,
+          name: roleForm.name,
+          permissions: roleForm.permissions,
+        }
+        if (roleForm.nameAr) rawPayload.nameAr = roleForm.nameAr
+        if (roleForm.description) rawPayload.description = roleForm.description
+
+        const parsed = updateRoleRequestSchema.safeParse(rawPayload)
+        if (!parsed.success) {
+          toast.error(isAr ? 'بيانات الدور غير صالحة' : 'Invalid role data')
+          return
+        }
+        res = await fetch('/api/auth/roles', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(parsed.data),
+        })
       } else {
-        res = await fetch('/api/auth/roles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        const rawPayload: Record<string, string> = {
+          name: roleForm.name,
+          permissions: roleForm.permissions,
+        }
+        if (roleForm.nameAr) rawPayload.nameAr = roleForm.nameAr
+        if (roleForm.description) rawPayload.description = roleForm.description
+
+        const parsed = createRoleRequestSchema.safeParse(rawPayload)
+        if (!parsed.success) {
+          toast.error(isAr ? 'بيانات الدور غير صالحة' : 'Invalid role data')
+          return
+        }
+        res = await fetch('/api/auth/roles', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(parsed.data),
+        })
       }
 
       if (res.ok) {
-        toast.success(roleEditingId ? (isAr ? 'تم تحديث الدور' : 'Role updated') : (isAr ? 'تم إنشاء الدور' : 'Role created'))
-        setRoleDialogOpen(false)
-        fetchRoles()
+        const json = await res.json()
+        const parsedSuccess = roleMutationSuccessSchema.safeParse(json)
+        if (parsedSuccess.success) {
+          toast.success(isUpdate ? (isAr ? 'تم تحديث الدور' : 'Role updated') : (isAr ? 'تم إنشاء الدور' : 'Role created'))
+          setRoleDialogOpen(false)
+          fetchRoles()
+        } else {
+          toast.error(isAr ? 'فشل التنسيق لاستجابة حفظ الدور' : 'Invalid response format for role save')
+        }
       } else {
-        const err = await res.json()
-        toast.error(err.error || (isAr ? 'فشل العملية' : 'Operation failed'))
+        const errorMessage = await parseApiError(res, isAr ? 'فشل العملية' : 'Operation failed')
+        toast.error(errorMessage)
       }
     } catch (err) {
       toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
@@ -632,12 +769,18 @@ export function SettingsPage() {
     try {
       const res = await fetch(`/api/auth/roles?id=${roleId}`, { method: 'DELETE' })
       if (res.ok) {
-        toast.success(isAr ? 'تم حذف الدور' : 'Role deleted')
-        fetchRoles()
-        fetchUsers()
+        const json = await res.json()
+        const parsedSuccess = deleteSuccessSchema.safeParse(json)
+        if (parsedSuccess.success) {
+          toast.success(isAr ? 'تم حذف الدور' : 'Role deleted')
+          fetchRoles()
+          fetchUsers()
+        } else {
+          toast.error(isAr ? 'فشل التنسيق لاستجابة حذف الدور' : 'Invalid response format for role delete')
+        }
       } else {
-        const err = await res.json()
-        toast.error(err.error || (isAr ? 'فشل الحذف' : 'Delete failed'))
+        const errorMessage = await parseApiError(res, isAr ? 'فشل الحذف' : 'Delete failed')
+        toast.error(errorMessage)
       }
     } catch (err) {
       toast.error(isAr ? 'حدث خطأ' : 'An error occurred')
@@ -646,16 +789,14 @@ export function SettingsPage() {
 
   // Count total permissions for a role
   const countPermissions = useCallback((permissionsStr: string) => {
-    try {
-      const perms = JSON.parse(permissionsStr || '{}')
-      let count = 0
-      for (const mod of Object.values(perms) as string[][]) {
-        count += mod.length
+    const perms: PermissionMap = parsePermissionMap(permissionsStr || '{}')
+    let count = 0
+    for (const modActions of Object.values(perms)) {
+      if (Array.isArray(modActions)) {
+        count += modActions.length
       }
-      return count
-    } catch {
-      return 0
     }
+    return count
   }, [])
 
   const tabs = [
@@ -1385,7 +1526,7 @@ export function SettingsPage() {
                   <ScrollArea className="h-[260px] rounded-lg border p-3">
                     <div className="space-y-3">
                       {permissionModules.map((mod) => {
-                        const perms: Record<string, string[]> = JSON.parse(roleForm.permissions || '{}')
+                        const perms: PermissionMap = parsePermissionMap(roleForm.permissions || '{}')
                         const modPerms = perms[mod] || []
                         return (
                           <div key={mod} className="space-y-1.5">
@@ -1394,21 +1535,25 @@ export function SettingsPage() {
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{mod}</span>
                             </div>
                             <div className="flex items-center gap-4 ps-3.5">
-                              {permissionActions.map((action) => (
-                                <label
-                                  key={`${mod}-${action}`}
-                                  className="flex items-center gap-1.5 cursor-pointer group/perm"
-                                >
-                                  <Checkbox
-                                    checked={modPerms.includes(action)}
-                                    onCheckedChange={() => handleTogglePermission(mod, action)}
-                                    className="w-3.5 h-3.5 data-[state=checked]:bg-[#038387] data-[state=checked]:border-[#038387]"
-                                  />
-                                  <span className="text-[10px] text-muted-foreground group-hover/perm:text-foreground transition-colors">
-                                    {action}
-                                  </span>
-                                </label>
-                              ))}
+                              {permissionActions.map((action) => {
+                                const actionParsed = permissionActionSchema.safeParse(action)
+                                const isChecked = actionParsed.success ? modPerms.includes(actionParsed.data) : false
+                                return (
+                                  <label
+                                    key={`${mod}-${action}`}
+                                    className="flex items-center gap-1.5 cursor-pointer group/perm"
+                                  >
+                                    <Checkbox
+                                      checked={isChecked}
+                                      onCheckedChange={() => handleTogglePermission(mod, action)}
+                                      className="w-3.5 h-3.5 data-[state=checked]:bg-[#038387] data-[state=checked]:border-[#038387]"
+                                    />
+                                    <span className="text-[10px] text-muted-foreground group-hover/perm:text-foreground transition-colors">
+                                      {action}
+                                    </span>
+                                  </label>
+                                )
+                              })}
                             </div>
                           </div>
                         )
