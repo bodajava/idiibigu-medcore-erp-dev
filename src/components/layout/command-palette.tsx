@@ -136,6 +136,10 @@ function addRecentItem(item: Omit<RecentItem, 'timestamp'>) {
 
 // ── Component ──────────────────────────────────────────────────────────────
 
+const emptySubscribe = () => () => {}
+const getMountedSnapshot = () => true
+const getMountedServerSnapshot = () => false
+
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const {
     language,
@@ -151,12 +155,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const isAr = language === 'ar'
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
-  const [mounted, setMounted] = React.useState(false)
+  const mounted = React.useSyncExternalStore(emptySubscribe, getMountedSnapshot, getMountedServerSnapshot)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-
-  // Wait for mount (avoid hydration mismatch)
-  React.useEffect(() => setMounted(true), [])
 
   // ── Reset on open ───────────────────────────────────────────────────────
   const prevOpenRef = useRef(open)

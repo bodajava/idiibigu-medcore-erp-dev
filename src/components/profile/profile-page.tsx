@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
+import { auditResponseSchema, apiErrorSchema, AuditLogItem } from '@/lib/contracts/audit'
 
 const t = (en: string, ar: string) => {
   const lang = useAppStore.getState().language
@@ -26,7 +27,7 @@ const t = (en: string, ar: string) => {
 }
 
 export function ProfilePage() {
-  const { language, currentUser, setLanguage } = useAppStore()
+  const { currentUser, language, setLanguage } = useAppStore()
   const isAr = language === 'ar'
 
   const [editMode, setEditMode] = useState(false)
@@ -54,15 +55,8 @@ export function ProfilePage() {
   const [notifPush, setNotifPush] = useState(true)
   const [notifSms, setNotifSms] = useState(false)
 
-  // Activity data
-  const [auditLogs, setAuditLogs] = useState<Array<{
-    id: string
-    action: string
-    entity: string
-    details: string | null
-    createdAt: string
-    user: { name: string; nameAr: string | null } | null
-  }>>([])
+  // Activity data using inferred DTO type
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([])
   const [actionsToday, setActionsToday] = useState(0)
 
   // Get user initials
@@ -73,6 +67,20 @@ export function ProfilePage() {
       return (parts[0][0] + parts[1][0]).toUpperCase()
     }
     return displayName[0]?.toUpperCase() || 'U'
+  }
+
+  // Get role display name
+  const getRoleLabel = (role: string) => {
+    switch (role) {
+      case 'admin': return isAr ? 'مدير النظام' : 'Administrator'
+      case 'doctor': return isAr ? 'طبيب' : 'Doctor'
+      case 'nurse': return isAr ? 'ممرض' : 'Nurse'
+      case 'receptionist': return isAr ? 'موظف استقبال' : 'Receptionist'
+      case 'pharmacist': return isAr ? 'صيدلي' : 'Pharmacist'
+      case 'lab_tech': return isAr ? 'فني مختبر' : 'Lab Technician'
+      case 'accountant': return isAr ? 'محاسب' : 'Accountant'
+      default: return isAr ? 'موظف' : 'Staff Member'
+    }
   }
 
   // Role badge color
@@ -87,18 +95,6 @@ export function ProfilePage() {
     }
   }
 
-  const getRoleLabel = (role: string) => {
-    const labels: Record<string, { en: string; ar: string }> = {
-      admin: { en: 'Administrator', ar: 'مدير النظام' },
-      doctor: { en: 'Doctor', ar: 'طبيب' },
-      nurse: { en: 'Nurse', ar: 'ممرض/ة' },
-      pharmacist: { en: 'Pharmacist', ar: 'صيدلي' },
-      receptionist: { en: 'Receptionist', ar: 'موظف استقبال' },
-      staff: { en: 'Staff', ar: 'موظف' },
-    }
-    return labels[role]?.[isAr ? 'ar' : 'en'] || role
-  }
-
   // Format date
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr)
@@ -107,6 +103,7 @@ export function ProfilePage() {
       : date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
   }
 
+  // Format date-time
   const formatDateTime = (dateStr: string) => {
     const date = new Date(dateStr)
     return isAr
@@ -114,37 +111,92 @@ export function ProfilePage() {
       : date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
   }
 
-  // Fetch audit logs
-  const fetchAuditLogs = useCallback(async () => {
+  // Single apply implementation for React state updates and calculation logic
+  const applyAuditLogs = useCallback((logs: AuditLogItem[]) => {
+    setAuditLogs(logs)
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const todayLogs = logs.filter((log) => new Date(log.createdAt) >= today)
+    setActionsToday(todayLogs.length)
+  }, [])
+
+  // Single request implementation for fetching and Zod parsing
+  const requestAuditLogs = useCallback(async (signal?: AbortSignal): Promise<AuditLogItem[] | null> => {
     try {
-      const res = await fetch('/api/audit?limit=20')
-      if (res.ok) {
-        const data = await res.json()
-        setAuditLogs(data.logs || [])
-        // Count actions today
-        const today = new Date()
-        today.setHours(0, 0, 0, 0)
-        const todayLogs = (data.logs || []).filter((log: { createdAt: string }) => new Date(log.createdAt) >= today)
-        setActionsToday(todayLogs.length)
+      const res = await fetch('/api/audit?limit=20', { signal })
+      if (!res.ok) {
+        console.error('Audit API returned non-OK status:', res.status)
+        return null
       }
-    } catch {
-      // ignore errors silently
+      const json = await res.json()
+      const parseResult = auditResponseSchema.safeParse(json)
+      if (parseResult.success) {
+        return parseResult.data.logs
+      }
+      console.error('Audit response Zod parsing error:', parseResult.error.issues)
+      return null
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw err
+      }
+      console.error('Audit API request failed:', err)
+      return null
     }
   }, [])
 
+  // Combined refresh helper for user actions
+  const refreshAuditLogs = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const logs = await requestAuditLogs(signal)
+      if (logs) {
+        applyAuditLogs(logs)
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return
+      }
+      console.error('Audit log refresh failed:', err)
+    }
+  }, [requestAuditLogs, applyAuditLogs])
+
   useEffect(() => {
-    fetchAuditLogs()
-  }, [fetchAuditLogs])
+    const controller = new AbortController()
+
+    async function initialLoad() {
+      try {
+        const logs = await requestAuditLogs(controller.signal)
+        if (logs) {
+          applyAuditLogs(logs)
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return
+        }
+        console.error('Initial audit log load failed:', err)
+      }
+    }
+
+    void initialLoad()
+
+    return () => {
+      controller.abort()
+    }
+  }, [requestAuditLogs, applyAuditLogs])
+
+  const resetFormState = useCallback(() => {
+    setName(currentUser?.name || '')
+    setNameAr(currentUser?.nameAr || '')
+    setEmail(currentUser?.email || '')
+    setPhone(currentUser?.phone || '')
+  }, [currentUser])
 
   // Reset form when edit mode toggles off
-  useEffect(() => {
-    if (!editMode) {
-      setName(currentUser?.name || '')
-      setNameAr(currentUser?.nameAr || '')
-      setEmail(currentUser?.email || '')
-      setPhone(currentUser?.phone || '')
+  const handleToggleEditMode = useCallback((mode: boolean) => {
+    setEditMode(mode)
+    if (!mode) {
+      resetFormState()
     }
-  }, [editMode, currentUser])
+  }, [resetFormState])
 
   // Save profile
   const handleSaveProfile = async () => {
@@ -164,13 +216,18 @@ export function ProfilePage() {
       })
       if (res.ok) {
         toast.success(isAr ? 'تم تحديث الملف الشخصي بنجاح' : 'Profile updated successfully')
-        setEditMode(false)
-        fetchAuditLogs()
+        handleToggleEditMode(false)
+        void refreshAuditLogs()
       } else {
-        const data = await res.json()
-        toast.error(data.error || (isAr ? 'فشل تحديث الملف الشخصي' : 'Failed to update profile'))
+        const json = await res.json()
+        const parseResult = apiErrorSchema.safeParse(json)
+        const errorMessage = parseResult.success
+          ? parseResult.data.error || parseResult.data.message
+          : null
+        toast.error(errorMessage || (isAr ? 'فشل تحديث الملف الشخصي' : 'Failed to update profile'))
       }
-    } catch {
+    } catch (err) {
+      console.error('Save profile error:', err)
       toast.error(isAr ? 'حدث خطأ أثناء الحفظ' : 'An error occurred while saving')
     } finally {
       setSaving(false)
@@ -258,7 +315,7 @@ export function ProfilePage() {
           </div>
           <Button
             variant="secondary"
-            onClick={() => setEditMode(!editMode)}
+            onClick={() => handleToggleEditMode(!editMode)}
             className="bg-white/20 text-white border-white/30 hover:bg-white/30 backdrop-blur-sm"
           >
             {editMode ? (

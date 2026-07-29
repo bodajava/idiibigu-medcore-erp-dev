@@ -1,5 +1,6 @@
 'use client'
 
+import * as React from 'react'
 import { useState, useEffect, useCallback } from 'react'
 import { useAppStore } from '@/store/app-store'
 import { useTheme } from 'next-themes'
@@ -17,30 +18,41 @@ import {
 import { Bell, Search, Sun, Moon, Languages, User, LogOut, Settings, HelpCircle, Activity, Command, Menu } from 'lucide-react'
 import { useNotifications } from '@/hooks/use-notifications'
 
+function subscribeClock(callback: () => void) {
+  const timer = setInterval(callback, 1000)
+  return () => clearInterval(timer)
+}
+
+function getClockSnapshot() {
+  return Math.floor(Date.now() / 1000)
+}
+
+function getServerClockSnapshot() {
+  return 0
+}
+
 function LiveClock({ language }: { language: string }) {
-  const [time, setTime] = useState<Date>(new Date())
-  const [colonVisible, setColonVisible] = useState(true)
+  const tick = React.useSyncExternalStore(subscribeClock, getClockSnapshot, getServerClockSnapshot)
+  const isHydrated = tick !== 0
+  const time = isHydrated ? new Date(tick * 1000) : new Date(0)
+  const colonVisible = tick % 2 === 0
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTime(new Date())
-      setColonVisible(prev => !prev)
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [])
+  const timeStr = isHydrated
+    ? time.toLocaleTimeString(language === 'ar' ? 'ar-SA' : 'en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+      })
+    : '--:--:--'
 
-  const timeStr = time.toLocaleTimeString(language === 'ar' ? 'ar-SA' : 'en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
-
-  const dateStr = time.toLocaleDateString(language === 'ar' ? 'ar-SA' : 'en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  })
+  const dateStr = isHydrated
+    ? time.toLocaleDateString(language === 'ar' ? 'ar-SA' : 'en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      })
+    : ''
 
   const parts = timeStr.match(/^(\d{2})(:)(\d{2})(:)(\d{2})$/)
 
