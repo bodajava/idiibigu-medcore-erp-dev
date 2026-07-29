@@ -93,12 +93,25 @@ const statusBadge = (status: string, isAr: boolean) => {
   }
 }
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+interface ChartTooltipPayloadItem {
+  name?: string
+  value?: number | string
+  color?: string
+  fill?: string
+}
+
+interface ChartTooltipProps {
+  active?: boolean
+  payload?: ChartTooltipPayloadItem[]
+  label?: string | number
+}
+
+const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
   if (!active || !payload?.length) return null
   return (
     <div className="bg-popover border border-border rounded-lg px-3 py-2 shadow-lg">
       <p className="text-xs font-medium mb-1">{label}</p>
-      {payload.map((entry: any, i: number) => (
+      {payload.map((entry: ChartTooltipPayloadItem, i: number) => (
         <div key={i} className="flex items-center gap-2 text-xs">
           <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
           <span className="text-muted-foreground">{entry.name}:</span>

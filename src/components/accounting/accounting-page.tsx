@@ -158,18 +158,35 @@ const waterfallData = [
 // ───────────────────────────────────────
 // Helper: Custom Tooltip
 // ───────────────────────────────────────
-function CustomTooltip({ active, payload, label }: any) {
+interface ChartTooltipPayloadItem {
+  name?: string
+  value?: number | string
+  color?: string
+  fill?: string
+}
+
+interface ChartTooltipProps {
+  active?: boolean
+  payload?: ChartTooltipPayloadItem[]
+  label?: string | number
+}
+
+function CustomTooltip({ active, payload, label }: ChartTooltipProps) {
   if (!active || !payload?.length) return null
   return (
     <div className="bg-background border border-border rounded-lg shadow-lg p-3 text-xs">
       <p className="font-semibold text-foreground mb-1">{label}</p>
-      {payload.map((entry: any, idx: number) => (
-        <p key={idx} className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color || entry.fill }} />
-          <span className="text-muted-foreground">{entry.name}:</span>
-          <span className="font-semibold tabular-nums">${(typeof entry.value === 'number' ? Math.abs(entry.value) : entry.value).toLocaleString()}</span>
-        </p>
-      ))}
+      {payload.map((entry: ChartTooltipPayloadItem, idx: number) => {
+        const val = entry.value
+        const displayVal = typeof val === 'number' ? Math.abs(val).toLocaleString() : (val ?? '').toLocaleString()
+        return (
+          <p key={idx} className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color || entry.fill }} />
+            <span className="text-muted-foreground">{entry.name}:</span>
+            <span className="font-semibold tabular-nums">${displayVal}</span>
+          </p>
+        )
+      })}
     </div>
   )
 }
