@@ -11,23 +11,35 @@ import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Star, Search, Calendar, Users, Clock, Phone, Mail, Filter, Download, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
-import { useSort, SortDirection } from '@/lib/use-sort'
+import { useSort } from '@/lib/use-sort'
 import { exportToCSV } from '@/lib/csv-export'
 import { toast } from 'sonner'
-import type { Doctor } from '@/lib/mock-data'
+import { type DoctorReadDto, type DoctorStatus, type DoctorScheduleEntry } from '@/lib/contracts/doctors'
 
-const statusColors: Record<Doctor['status'], string> = {
+const statusColors: Record<DoctorStatus, string> = {
   available: 'bg-green-500',
   busy: 'bg-amber-500',
   'off-duty': 'bg-gray-400',
   'on-leave': 'bg-blue-500',
 }
 
-const statusLabels: Record<Doctor['status'], { en: string; ar: string }> = {
+const statusLabels: Record<DoctorStatus, { en: string; ar: string }> = {
   available: { en: 'Available', ar: 'متاح' },
   busy: { en: 'Busy', ar: 'مشغول' },
   'off-duty': { en: 'Off Duty', ar: 'غير متاح' },
   'on-leave': { en: 'On Leave', ar: 'في إجازة' },
+}
+
+interface DoctorCsvRow {
+  [key: string]: string
+  Name: string
+  Specialty: string
+  Department: string
+  Status: string
+  Rating: string
+  'Patients Today': string
+  Experience: string
+  Phone: string
 }
 
 export function DoctorsPage() {
@@ -38,35 +50,34 @@ export function DoctorsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [specialtyFilter, setSpecialtyFilter] = useState<string>('all')
 
-  const filtered = doctors.filter((d: Record<string, unknown>) => {
+  const filtered: DoctorReadDto[] = doctors.filter((d: DoctorReadDto) => {
     const matchSearch =
-      (d.name as string).toLowerCase().includes(search.toLowerCase()) ||
-      ((d.nameAr as string) || '').includes(search) ||
-      (d.specialty as string).toLowerCase().includes(search.toLowerCase())
+      d.name.toLowerCase().includes(search.toLowerCase()) ||
+      (d.nameAr || '').includes(search) ||
+      d.specialty.toLowerCase().includes(search.toLowerCase())
     const matchStatus = statusFilter === 'all' || d.status === statusFilter
     const matchSpecialty = specialtyFilter === 'all' || d.specialty === specialtyFilter
     return matchSearch && matchStatus && matchSpecialty
   })
 
-  const specialties = [...new Set<string>(doctors.map((d: Record<string, unknown>) => d.specialty as string))]
+  const specialties = [...new Set<string>(doctors.map((d: DoctorReadDto) => d.specialty))]
 
-
-  const { sortedData, sortKey, sortDir, toggleSort } = useSort(
-    filtered as unknown as Record<string, unknown>[],
-    { key: 'name' as const, direction: null as SortDirection }
+  const { sortedData, sortKey, sortDir, toggleSort } = useSort<DoctorReadDto>(
+    filtered,
+    { key: 'name', direction: null }
   )
 
   const handleExport = () => {
-    const csvData = sortedData.map(d => ({
-      'Name': String((d as Record<string, unknown>).name),
-      'Specialty': String((d as Record<string, unknown>).specialty),
-      'Department': String((d as Record<string, unknown>).department),
-      'Status': String((d as Record<string, unknown>).status),
-      'Rating': String((d as Record<string, unknown>).rating),
-      'Patients Today': String((d as Record<string, unknown>).patientsToday),
-      'Experience': String((d as Record<string, unknown>).experience),
-      'Phone': String((d as Record<string, unknown>).phone),
-    })) as unknown as Record<string, unknown>[]
+    const csvData: DoctorCsvRow[] = sortedData.map(d => ({
+      'Name': String(d.name),
+      'Specialty': String(d.specialty),
+      'Department': String(d.department),
+      'Status': String(d.status),
+      'Rating': String(d.rating),
+      'Patients Today': String(d.patientsToday),
+      'Experience': String(d.experience),
+      'Phone': String(d.phone),
+    }))
     exportToCSV(csvData, [
       { key: 'Name', label: 'Name' },
       { key: 'Specialty', label: 'Specialty' },
@@ -80,7 +91,7 @@ export function DoctorsPage() {
     toast.success(isAr ? 'تم تصدير قائمة الأطباء بنجاح' : 'Doctors list exported successfully')
   }
 
-  const handleDoctorClick = (doctor: Doctor) => {
+  const handleDoctorClick = (doctor: DoctorReadDto) => {
     setSelectedDoctorId(doctor.id)
     setCurrentPage('doctor-detail')
   }
@@ -151,7 +162,7 @@ export function DoctorsPage() {
 
       {/* Doctor Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {(sortedData as unknown as Doctor[]).map((doctor, index) => (
+        {sortedData.map((doctor, index) => (
           <motion.div
             key={doctor.id}
             initial={{ opacity: 0, y: 20 }}
@@ -225,13 +236,13 @@ export function DoctorsPage() {
 
                 {/* Schedule Preview */}
                 <div className="mt-4 flex flex-wrap gap-1.5">
-                  {doctor.schedule.slice(0, 5).map((s) => (
+                  {doctor.schedule.slice(0, 5).map((item: DoctorScheduleEntry) => (
                     <span
-                      key={s.day}
+                      key={item.day}
                       className="inline-flex items-center gap-1 rounded-md bg-gray-50 px-2 py-0.5 text-[10px] text-gray-600"
                     >
                       <Calendar className="h-2.5 w-2.5" />
-                      {s.day} {s.start}-{s.end}
+                      {item.day} {item.start}-{item.end}
                     </span>
                   ))}
                 </div>

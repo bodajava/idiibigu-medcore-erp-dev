@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { rawDoctorsListResponseSchema, mapRawDoctorToDto, type DoctorReadDto } from '@/lib/contracts/doctors'
 
 // Patients
 export function usePatients() {
@@ -73,12 +74,17 @@ export function useCreateAppointment() {
 
 // Doctors
 export function useDoctors() {
-  return useQuery({
+  return useQuery<DoctorReadDto[]>({
     queryKey: ['doctors'],
     queryFn: async () => {
       const res = await fetch('/api/doctors')
       if (!res.ok) throw new Error('Failed to fetch doctors')
-      return res.json()
+      const json = await res.json()
+      const parsed = rawDoctorsListResponseSchema.safeParse(json)
+      if (!parsed.success) {
+        throw new Error('Invalid doctors API response contract')
+      }
+      return parsed.data.map(mapRawDoctorToDto)
     },
     staleTime: 30 * 1000,
   })

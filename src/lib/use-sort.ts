@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react'
 
 export type SortDirection = 'asc' | 'desc' | null
 
-export function useSort<T extends Record<string, unknown>>(
+export function useSort<T>(
   data: T[],
   defaultSort?: { key: keyof T; direction: SortDirection }
 ) {
@@ -33,7 +33,10 @@ export function useSort<T extends Record<string, unknown>>(
       if (typeof aVal === 'string' && typeof bVal === 'string') {
         return sortDir === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal)
       }
-      return sortDir === 'asc' ? (aVal as number) - (bVal as number) : (bVal as number) - (aVal as number)
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return sortDir === 'asc' ? aVal - bVal : bVal - aVal
+      }
+      return 0
     })
   }, [data, sortKey, sortDir])
 
