@@ -32,8 +32,20 @@ import { useSort, SortDirection } from '@/lib/use-sort'
 import { exportToCSV } from '@/lib/csv-export'
 import { PatientQuickView } from '@/components/patients/patient-quick-view'
 import { toast } from 'sonner'
+import { type PatientReadDto } from '@/lib/contracts/patients'
 
 type SortableKey = 'name' | 'nationalId' | 'gender' | 'bloodType' | 'insurance' | 'lastVisit' | 'status' | 'balance'
+
+interface PatientCsvRow {
+  Name: string
+  'National ID': string
+  Gender: string
+  'Blood Type': string
+  Insurance: string
+  'Last Visit': string
+  Status: string
+  Balance: number
+}
 
 function SortHeader({
   sortKeyVal,
@@ -84,12 +96,12 @@ export function PatientsPage() {
   const pageSize = 8
 
   const filteredPatients = useMemo(() => {
-    return patients.filter((p: Record<string, unknown>) => {
+    return patients.filter((p: PatientReadDto) => {
       const matchesSearch =
         searchQuery === '' ||
-        (p.name as string).toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (p.nationalId as string).toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (p.phone as string).includes(searchQuery)
+        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.nationalId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.phone.includes(searchQuery)
 
       const matchesStatus = statusFilter === 'all' || p.status === statusFilter
       const matchesGender = genderFilter === 'all' || p.gender === genderFilter
@@ -98,8 +110,8 @@ export function PatientsPage() {
     })
   }, [searchQuery, statusFilter, genderFilter, patients])
 
-  const { sortedData, sortKey, sortDir, toggleSort } = useSort(
-    filteredPatients as unknown as Record<string, unknown>[],
+  const { sortedData, sortKey, sortDir, toggleSort } = useSort<PatientReadDto>(
+    filteredPatients,
   )
 
   const totalPages = Math.ceil(sortedData.length / pageSize)
@@ -108,23 +120,23 @@ export function PatientsPage() {
     currentPage * pageSize,
   )
 
-  const activeCount = patients.filter((p: Record<string, unknown>) => p.status === 'active').length
-  const criticalCount = patients.filter((p: Record<string, unknown>) => p.status === 'critical').length
-  const inactiveCount = patients.filter((p: Record<string, unknown>) => p.status === 'inactive').length
+  const activeCount = patients.filter((p: PatientReadDto) => p.status === 'active').length
+  const criticalCount = patients.filter((p: PatientReadDto) => p.status === 'critical').length
+  const inactiveCount = patients.filter((p: PatientReadDto) => p.status === 'inactive').length
 
   const handleExport = useCallback(() => {
-    const exportData = sortedData.map((p) => ({
-      Name: p.name as string,
-      'National ID': p.nationalId as string,
-      Gender: p.gender as string,
-      'Blood Type': p.bloodType as string,
-      Insurance: p.insurance as string,
-      'Last Visit': p.lastVisit as string,
-      Status: p.status as string,
-      Balance: p.balance as number,
+    const exportData: PatientCsvRow[] = sortedData.map((p) => ({
+      Name: p.name,
+      'National ID': p.nationalId,
+      Gender: p.gender,
+      'Blood Type': p.bloodType,
+      Insurance: p.insurance,
+      'Last Visit': p.lastVisit,
+      Status: p.status,
+      Balance: p.balance,
     }))
     exportToCSV(
-      exportData as unknown as Record<string, unknown>[],
+      exportData,
       [
         { key: 'Name', label: 'Name' },
         { key: 'National ID', label: 'National ID' },
@@ -206,7 +218,9 @@ export function PatientsPage() {
   }
 
   function formatDate(dateStr: string) {
+    if (!dateStr || dateStr.trim() === '') return '—'
     const date = new Date(dateStr)
+    if (isNaN(date.getTime())) return '—'
     return date.toLocaleDateString(isAr ? 'ar-SA' : 'en-US', {
       year: 'numeric',
       month: 'short',
@@ -216,7 +230,7 @@ export function PatientsPage() {
 
   const handleToggleSort = useCallback(
     (key: SortableKey) => {
-      toggleSort(key as keyof Record<string, unknown>)
+      toggleSort(key)
     },
     [toggleSort],
   )
@@ -440,8 +454,8 @@ export function PatientsPage() {
               ) : (
                 paginatedPatients.map((patient, index) => (
                   <PatientQuickView
-                    key={(patient as Record<string, unknown>).id as string}
-                    patientId={(patient as Record<string, unknown>).id as string}
+                    key={patient.id}
+                    patientId={patient.id}
                   >
                     <motion.tr
                       initial={{ opacity: 0 }}
@@ -449,7 +463,7 @@ export function PatientsPage() {
                       transition={{ delay: index * 0.03 }}
                       className="border-b transition-colors hover:bg-muted/50 cursor-pointer"
                       onClick={() => {
-                        setSelectedPatientId((patient as Record<string, unknown>).id as string)
+                        setSelectedPatientId(patient.id)
                         setCurrentPage('patient-detail')
                       }}
                     >
@@ -457,7 +471,7 @@ export function PatientsPage() {
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-full bg-[#038387]/10 flex items-center justify-center shrink-0">
                             <span className="text-xs font-bold text-[#038387]">
-                              {((patient as Record<string, unknown>).name as string)
+                              {patient.name
                                 .split(' ')
                                 .map((n) => n[0])
                                 .join('')
@@ -466,50 +480,50 @@ export function PatientsPage() {
                           </div>
                           <div className="min-w-0">
                             <p className="text-sm font-medium truncate max-w-[140px]">
-                              {(patient as Record<string, unknown>).name as string}
+                              {patient.name}
                             </p>
                             <div className="flex items-center gap-1 text-muted-foreground">
                               <Phone className="w-3 h-3" />
                               <p className="text-[11px] truncate max-w-[120px]">
-                                {(patient as Record<string, unknown>).phone as string}
+                                {patient.phone}
                               </p>
                             </div>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell className="hidden sm:table-cell">
-                        <span className="text-xs font-mono">{(patient as Record<string, unknown>).nationalId as string}</span>
+                        <span className="text-xs font-mono">{patient.nationalId}</span>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
-                        <span className="text-xs">{getGenderDisplay((patient as Record<string, unknown>).gender as string)}</span>
+                        <span className="text-xs">{getGenderDisplay(patient.gender)}</span>
                       </TableCell>
                       <TableCell className="hidden lg:table-cell">
                         <Badge variant="outline" className="text-[10px] px-2 py-0 h-6 font-semibold">
-                          {(patient as Record<string, unknown>).bloodType as string}
+                          {patient.bloodType}
                         </Badge>
                       </TableCell>
                       <TableCell className="hidden lg:table-cell">
                         <span className="text-xs truncate max-w-[110px] block">
-                          {(patient as Record<string, unknown>).insurance as string}
+                          {patient.insurance}
                         </span>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                           <Calendar className="w-3 h-3" />
-                          {formatDate((patient as Record<string, unknown>).lastVisit as string)}
+                          {formatDate(patient.lastVisit)}
                         </div>
                       </TableCell>
-                      <TableCell>{getStatusBadge((patient as Record<string, unknown>).status as string)}</TableCell>
+                      <TableCell>{getStatusBadge(patient.status)}</TableCell>
                       <TableCell className="text-end">
                         <span
                           className={`text-xs font-semibold ${
-                            ((patient as Record<string, unknown>).balance as number) > 0
+                            patient.balance > 0
                               ? 'text-amber-600'
                               : 'text-muted-foreground'
                           }`}
                         >
-                          {((patient as Record<string, unknown>).balance as number) > 0
-                            ? `$${((patient as Record<string, unknown>).balance as number).toLocaleString()}`
+                          {patient.balance > 0
+                            ? `$${patient.balance.toLocaleString()}`
                             : '—'}
                         </span>
                       </TableCell>
