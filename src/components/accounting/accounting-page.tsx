@@ -194,16 +194,28 @@ function CustomTooltip({ active, payload, label }: ChartTooltipProps) {
 // ───────────────────────────────────────
 // Status Badge Helper
 // ───────────────────────────────────────
+interface JournalStatusConfig {
+  label: string
+  labelAr: string
+  className: string
+}
+
+const defaultJournalStatusConfig: JournalStatusConfig = {
+  label: 'Draft',
+  labelAr: 'مسودة',
+  className: 'bg-slate-500/10 text-slate-600 border-slate-200',
+}
+
 function JournalStatusBadge({ status, isAr }: { status: string; isAr: boolean }) {
-  const config: Record<string, { label: string; labelAr: string; className: string }> = {
+  const config: Record<string, JournalStatusConfig> = {
     'Posted': { label: 'Posted', labelAr: 'مرحّل', className: 'bg-emerald-500/10 text-emerald-600 border-emerald-200' },
-    'Draft': { label: 'Draft', labelAr: 'مسودة', className: 'bg-slate-500/10 text-slate-600 border-slate-200' },
+    'Draft': defaultJournalStatusConfig,
     'Pending Review': { label: 'Pending Review', labelAr: 'بانتظار المراجعة', className: 'bg-amber-500/10 text-amber-600 border-amber-200' },
   }
-  const c = config[status] || config['Draft']
+  const selectedConfig = config[status] ?? defaultJournalStatusConfig
   return (
-    <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${c.className}`}>
-      {isAr ? c.labelAr : c.label}
+    <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${selectedConfig.className}`}>
+      {isAr ? selectedConfig.labelAr : selectedConfig.label}
     </Badge>
   )
 }
@@ -486,7 +498,12 @@ export function AccountingPage() {
                           paddingAngle={3}
                           dataKey="value"
                           nameKey="name"
-                          onMouseEnter={(_, index) => setActiveRevenueSegment(revenueBreakdown[index].name)}
+                          onMouseEnter={(_, index) => {
+                            const segment = revenueBreakdown[index]
+                            if (segment) {
+                              setActiveRevenueSegment(segment.name)
+                            }
+                          }}
                           onMouseLeave={() => setActiveRevenueSegment(null)}
                           cursor="pointer"
                           strokeWidth={2}
