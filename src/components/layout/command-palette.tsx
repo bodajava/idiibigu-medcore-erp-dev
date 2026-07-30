@@ -390,13 +390,15 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             onOpenChange(false)
           } else if (!isSearching) {
             const actionIdx = selectedIndex
-            if (actionIdx < quickActions.length) {
-              quickActions[actionIdx].action()
+            const selectedAction = quickActions[actionIdx]
+            if (selectedAction) {
+              selectedAction.action()
               onOpenChange(false)
             } else {
               const recentIdx = actionIdx - quickActions.length
-              if (recentIdx >= 0 && recentItems[recentIdx]) {
-                recentItems[recentIdx].action()
+              const selectedRecent = recentItems[recentIdx]
+              if (selectedRecent) {
+                selectedRecent.action()
                 onOpenChange(false)
               }
             }
@@ -662,8 +664,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                   const CatIcon = categoryIcons[group.key] || Search
                   let flatIdx = 0
                   // Calculate the starting index offset
-                  for (let i = 0; i < gi; i++) {
-                    flatIdx += groupedResults[i].items.length
+                  for (const previousGroup of groupedResults.slice(0, gi)) {
+                    flatIdx += previousGroup.items.length
                   }
                   return (
                     <div key={group.key}>
