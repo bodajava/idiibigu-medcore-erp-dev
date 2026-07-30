@@ -26,8 +26,6 @@ function Slider({
   return (
     <SliderPrimitive.Root
       data-slot="slider"
-      defaultValue={defaultValue}
-      value={value}
       min={min}
       max={max}
       className={cn(
@@ -35,6 +33,8 @@ function Slider({
         className
       )}
       {...props}
+      {...(defaultValue !== undefined ? { defaultValue } : {})}
+      {...(value !== undefined ? { value } : {})}
     >
       <SliderPrimitive.Track
         data-slot="slider-track"
