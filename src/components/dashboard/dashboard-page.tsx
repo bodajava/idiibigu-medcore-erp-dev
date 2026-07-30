@@ -42,11 +42,23 @@ const kpiCards = [
   { label: 'Avg Wait Time', labelAr: 'متوسط الانتظار', value: `${dashboardKPIs.avgWaitTime} min`, icon: Clock, color: 'text-orange-600', bg: 'bg-orange-500/10', change: '-5%', up: false, live: true },
 ]
 
-const criticalAlerts = [
-  { id: 'ca1', severity: 'critical' as const, message: 'Paracetamol 500mg - OUT OF STOCK', messageAr: 'باراسيتامول 500 مجم - نفذ من المخزون', time: '5 min ago', timeAr: 'منذ ٥ دقائق', action: isAr => isAr ? 'إعادة طلب' : 'Reorder' },
-  { id: 'ca2', severity: 'critical' as const, message: 'James Wilson - Critical BNP result pending', messageAr: 'جيمس ويلسون - نتيجة BNP حرجة معلقة', time: '12 min ago', timeAr: 'منذ ١٢ دقيقة', action: isAr => isAr ? 'عرض' : 'Review' },
-  { id: 'ca3', severity: 'warning' as const, message: 'Ciprofloxacin 500mg - Below minimum stock (15 units)', messageAr: 'سيبروفلوكساسين 500 مجم - أقل من الحد الأدنى (١٥ وحدة)', time: '1 hour ago', timeAr: 'منذ ساعة', action: isAr => isAr ? 'إعادة طلب' : 'Reorder' },
-  { id: 'ca4', severity: 'warning' as const, message: 'Amoxicillin 250mg expires in 6 months (Aug 2025)', messageAr: 'أموكسيسيلين 250 مجم ينتهي خلال ٦ أشهر (أغسطس ٢٠٢٥)', time: '2 hours ago', timeAr: 'منذ ساعتين', action: isAr => isAr ? 'تفاصيل' : 'Details' },
+type CriticalAlertSeverity = 'critical' | 'warning'
+
+interface CriticalAlert {
+  id: string
+  severity: CriticalAlertSeverity
+  message: string
+  messageAr: string
+  time: string
+  timeAr: string
+  action: (isAr: boolean) => string
+}
+
+const criticalAlerts: CriticalAlert[] = [
+  { id: 'ca1', severity: 'critical', message: 'Paracetamol 500mg - OUT OF STOCK', messageAr: 'باراسيتامول 500 مجم - نفذ من المخزون', time: '5 min ago', timeAr: 'منذ ٥ دقائق', action: isAr => isAr ? 'إعادة طلب' : 'Reorder' },
+  { id: 'ca2', severity: 'critical', message: 'James Wilson - Critical BNP result pending', messageAr: 'جيمس ويلسون - نتيجة BNP حرجة معلقة', time: '12 min ago', timeAr: 'منذ ١٢ دقيقة', action: isAr => isAr ? 'عرض' : 'Review' },
+  { id: 'ca3', severity: 'warning', message: 'Ciprofloxacin 500mg - Below minimum stock (15 units)', messageAr: 'سيبروفلوكساسين 500 مجم - أقل من الحد الأدنى (١٥ وحدة)', time: '1 hour ago', timeAr: 'منذ ساعة', action: isAr => isAr ? 'إعادة طلب' : 'Reorder' },
+  { id: 'ca4', severity: 'warning', message: 'Amoxicillin 250mg expires in 6 months (Aug 2025)', messageAr: 'أموكسيسيلين 250 مجم ينتهي خلال ٦ أشهر (أغسطس ٢٠٢٥)', time: '2 hours ago', timeAr: 'منذ ساعتين', action: isAr => isAr ? 'تفاصيل' : 'Details' },
 ]
 
 const staffOnDuty = [
@@ -223,17 +235,16 @@ function RevenueTooltip({ active, payload, label }: AreaTooltipProps) {
 type PieTooltipProps = { active?: boolean; payload?: Array<{ name: string; value: number; payload: { color: string } }> }
 
 function PieTooltip({ active, payload }: PieTooltipProps) {
-  if (active && payload && payload.length) {
-    const item = payload[0]
-    return (
-      <div className="rounded-lg border border-[#038387]/20 bg-background p-3 shadow-lg">
-        <p className="text-xs font-semibold text-[#038387] mb-1">{item.name}</p>
-        <p className="text-lg font-bold" style={{ color: item.payload.color }}>{item.value}</p>
-        <p className="text-[10px] text-muted-foreground">patients</p>
-      </div>
-    )
-  }
-  return null
+  const item = payload?.[0]
+  if (!active || !item) return null
+
+  return (
+    <div className="rounded-lg border border-[#038387]/20 bg-background p-3 shadow-lg">
+      <p className="text-xs font-semibold text-[#038387] mb-1">{item.name}</p>
+      <p className="text-lg font-bold" style={{ color: item.payload.color }}>{item.value}</p>
+      <p className="text-[10px] text-muted-foreground">patients</p>
+    </div>
+  )
 }
 
 const fadeInUp = {
