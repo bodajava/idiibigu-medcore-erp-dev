@@ -10,32 +10,49 @@ export const doctorScheduleEntrySchema = z.object({
 })
 export type DoctorScheduleEntry = z.infer<typeof doctorScheduleEntrySchema>
 
-// Raw Schema matching Prisma Doctor model and mockDoctors fallback
+// Raw Schema matching Laravel API response
 export const rawDoctorReadSchema = z.object({
-  id: z.string(),
+  uuid: z.string(),
+  employee_number: z.string().nullable().optional(),
   name: z.string(),
-  nameAr: z.string().nullable().optional(),
+  name_ar: z.string().nullable().optional(),
   email: z.string().nullable().optional(),
   phone: z.string(),
   specialty: z.string(),
-  department: z.string(),
-  licenseNo: z.string().nullable().optional(),
+  department: z.string().nullable().optional(),
+  license_number: z.string().nullable().optional(),
+  license_expiry_date: z.string().nullable().optional(),
   education: z.string().nullable().optional(),
-  fee: z.number().optional(),
+  experience_years: z.number().nullable().optional(),
+  consultation_fee: z.number().nullable().optional(),
   status: doctorStatusSchema.optional(),
-  rating: z.number().optional(),
-  experience: z.number().optional(),
+  rating: z.number().nullable().optional(),
   avatar: z.string().nullable().optional(),
-  patientsToday: z.number().optional(),
-  totalPatients: z.number().nullable().optional(),
   schedule: z.union([z.string(), z.array(doctorScheduleEntrySchema)]).nullable().optional(),
+  branches: z.array(z.object({
+    uuid: z.string(),
+    name: z.string().optional(),
+    is_primary: z.boolean().optional(),
+  })).nullable().optional(),
+  created_at: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
 })
 
 export type RawDoctorReadDto = z.infer<typeof rawDoctorReadSchema>
 
-export const rawDoctorsListResponseSchema = z.array(rawDoctorReadSchema)
+export const rawDoctorsListResponseSchema = z.object({
+  success: z.boolean().optional(),
+  data: z.array(rawDoctorReadSchema),
+  meta: z.object({
+    pagination: z.object({
+      total: z.number(),
+      per_page: z.number(),
+      current_page: z.number(),
+      last_page: z.number(),
+    }).optional(),
+  }).optional(),
+})
 
-// Normalized UI DTO for application consumption
 export interface DoctorReadDto {
   id: string
   name: string
@@ -56,10 +73,6 @@ export interface DoctorReadDto {
   schedule: DoctorScheduleEntry[]
 }
 
-/**
- * Explicit Mapper function converting Raw API DTO to Normalized UI DTO.
- * Adheres strictly to exactOptionalPropertyTypes by conditionally assigning optional properties.
- */
 export function mapRawDoctorToDto(raw: RawDoctorReadDto): DoctorReadDto {
   let parsedSchedule: DoctorScheduleEntry[] = []
   if (Array.isArray(raw.schedule)) {
@@ -80,34 +93,31 @@ export function mapRawDoctorToDto(raw: RawDoctorReadDto): DoctorReadDto {
   }
 
   const dto: DoctorReadDto = {
-    id: raw.id,
+    id: raw.uuid,
     name: raw.name,
     email: raw.email ?? '',
     phone: raw.phone,
     specialty: raw.specialty,
-    department: raw.department,
-    fee: raw.fee ?? 0,
+    department: raw.department ?? '',
+    fee: raw.consultation_fee ?? 0,
     status: raw.status ?? 'available',
     rating: raw.rating ?? 0,
-    experience: raw.experience ?? 0,
-    patientsToday: raw.patientsToday ?? 0,
+    experience: raw.experience_years ?? 0,
+    patientsToday: 0,
     schedule: parsedSchedule,
   }
 
-  if (raw.nameAr !== null && raw.nameAr !== undefined) {
-    dto.nameAr = raw.nameAr
+  if (raw.name_ar !== null && raw.name_ar !== undefined) {
+    dto.nameAr = raw.name_ar
   }
-  if (raw.licenseNo !== null && raw.licenseNo !== undefined) {
-    dto.licenseNo = raw.licenseNo
+  if (raw.license_number !== null && raw.license_number !== undefined) {
+    dto.licenseNo = raw.license_number
   }
   if (raw.education !== null && raw.education !== undefined) {
     dto.education = raw.education
   }
   if (raw.avatar !== null && raw.avatar !== undefined) {
     dto.avatar = raw.avatar
-  }
-  if (raw.totalPatients !== null && raw.totalPatients !== undefined) {
-    dto.totalPatients = raw.totalPatients
   }
 
   return dto

@@ -39,7 +39,7 @@ export function AppointmentsPage() {
   const [doctorFilter, setDoctorFilter] = useState<string>('all')
 
   const filteredAppointments = useMemo(() => {
-    return appointments.filter((apt: Record<string, unknown>) => {
+    return appointments.filter((apt: any) => {
       const matchesSearch =
         searchQuery === '' ||
         (apt.patientName as string).toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -54,11 +54,11 @@ export function AppointmentsPage() {
     })
   }, [searchQuery, statusTab, dateFilter, doctorFilter, appointments])
 
-  const uniqueDates: string[] = Array.from(new Set<string>(appointments.map((a) => (a as Record<string, unknown>).date as string))).sort().reverse()
+  const uniqueDates: string[] = Array.from(new Set<string>(appointments.map((a) => (a as any).date as string))).sort().reverse()
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: appointments.length }
-    appointments.forEach((a: Record<string, unknown>) => {
+    appointments.forEach((a: any) => {
       counts[a.status as string] = (counts[a.status as string] || 0) + 1
     })
     return counts
@@ -74,28 +74,28 @@ export function AppointmentsPage() {
     },
     {
       label: isAr ? 'اليوم' : "Today's",
-      value: appointments.filter((a: Record<string, unknown>) => a.date === '2025-01-15').length,
+      value: appointments.filter((a: any) => a.date === '2025-01-15').length,
       icon: Calendar,
       color: 'text-blue-600',
       bg: 'bg-blue-500/10',
     },
     {
       label: isAr ? 'قيد التنفيذ' : 'In Progress',
-      value: appointments.filter((a: Record<string, unknown>) => a.status === 'in-progress').length,
+      value: appointments.filter((a: any) => a.status === 'in-progress').length,
       icon: CircleDot,
       color: 'text-amber-600',
       bg: 'bg-amber-500/10',
     },
     {
       label: isAr ? 'مكتمل' : 'Completed',
-      value: appointments.filter((a: Record<string, unknown>) => a.status === 'completed').length,
+      value: appointments.filter((a: any) => a.status === 'completed').length,
       icon: CheckCircle2,
       color: 'text-emerald-600',
       bg: 'bg-emerald-500/10',
     },
     {
       label: isAr ? 'في الانتظار' : 'Waiting',
-      value: appointments.filter((a: Record<string, unknown>) => a.status === 'waiting').length,
+      value: appointments.filter((a: any) => a.status === 'waiting').length,
       icon: Timer,
       color: 'text-cyan-600',
       bg: 'bg-cyan-500/10',
@@ -103,7 +103,7 @@ export function AppointmentsPage() {
     {
       label: isAr ? 'ملغي/غائب' : 'Cancelled/No-show',
       value:
-        appointments.filter((a: Record<string, unknown>) => a.status === 'cancelled' || a.status === 'no-show')
+        appointments.filter((a) => a.status === 'cancelled' || a.status === 'no-show')
           .length,
       icon: AlertCircle,
       color: 'text-rose-600',

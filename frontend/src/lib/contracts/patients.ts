@@ -3,35 +3,49 @@ import { z } from 'zod'
 export const patientGenderSchema = z.enum(['male', 'female'])
 export type PatientGender = z.infer<typeof patientGenderSchema>
 
-export const patientStatusSchema = z.enum(['active', 'inactive', 'critical'])
+export const patientStatusSchema = z.enum(['active', 'inactive', 'critical', 'deceased'])
 export type PatientStatus = z.infer<typeof patientStatusSchema>
 
+// Raw Schema matching Laravel API response
 export const rawPatientReadSchema = z.object({
-  id: z.string(),
+  uuid: z.string(),
+  medical_record_number: z.string().nullable().optional(),
   name: z.string(),
-  nameAr: z.string().nullable().optional(),
-  nationalId: z.string().nullable().optional(),
+  name_ar: z.string().nullable().optional(),
+  national_id: z.string().nullable().optional(),
+  date_of_birth: z.string().nullable().optional(),
+  gender: patientGenderSchema.optional(),
   phone: z.string(),
   email: z.string().nullable().optional(),
-  gender: patientGenderSchema.optional(),
-  dob: z.string().nullable().optional(),
-  bloodType: z.string().nullable().optional(),
-  insurance: z.string().nullable().optional(),
-  insuranceProvider: z.string().nullable().optional(),
+  blood_type: z.string().nullable().optional(),
+  marital_status: z.string().nullable().optional(),
+  nationality: z.string().nullable().optional(),
+  address: z.union([z.string(), z.record(z.string(), z.unknown()), z.null()]).optional(),
+  emergency_contact: z.union([z.string(), z.record(z.string(), z.unknown()), z.null()]).optional(),
+  insurance_provider: z.string().nullable().optional(),
+  insurance_policy_number: z.string().nullable().optional(),
+  insurance_expiry_date: z.string().nullable().optional(),
+  allergies: z.union([z.string(), z.array(z.string()), z.null()]).optional(),
+  chronic_diseases: z.union([z.string(), z.array(z.string()), z.null()]).optional(),
   status: patientStatusSchema.optional(),
-  lastVisit: z.string().optional(),
-  nextAppointment: z.string().nullable().optional(),
-  avatar: z.string().nullable().optional(),
-  allergies: z.union([z.string(), z.array(z.string())]).nullable().optional(),
-  chronicDiseases: z.union([z.string(), z.array(z.string())]).nullable().optional(),
-  emergencyContact: z.string().nullable().optional(),
-  address: z.string().nullable().optional(),
-  balance: z.number().optional(),
+  created_at: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
 })
 
 export type RawPatientReadDto = z.infer<typeof rawPatientReadSchema>
 
-export const rawPatientsListResponseSchema = z.array(rawPatientReadSchema)
+export const rawPatientsListResponseSchema = z.object({
+  success: z.boolean().optional(),
+  data: z.array(rawPatientReadSchema),
+  meta: z.object({
+    pagination: z.object({
+      total: z.number(),
+      per_page: z.number(),
+      current_page: z.number(),
+      last_page: z.number(),
+    }).optional(),
+  }).optional(),
+})
 
 export interface PatientReadDto {
   id: string
@@ -73,37 +87,42 @@ function parseStringArray(input: RawStringArrayValue): string[] {
   return []
 }
 
-/**
- * Explicit Mapper function converting Raw API Patient DTO to Normalized UI DTO.
- * Adheres strictly to exactOptionalPropertyTypes by conditionally assigning optional properties.
- * Documented API gap: If lastVisit is not provided by DB/API, an empty string is set for UI stability.
- */
+function extractString(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (value && typeof value === 'object' && 'address' in value) return String((value as Record<string, unknown>).address)
+  if (value && typeof value === 'object') return JSON.stringify(value)
+  return ''
+}
+
+function extractField(raw: RawPatientReadDto, field: string): string {
+  const val = (raw as Record<string, unknown>)[field]
+  if (val === null || val === undefined) return ''
+  return extractString(val)
+}
+
 export function mapRawPatientToDto(raw: RawPatientReadDto): PatientReadDto {
   const dto: PatientReadDto = {
-    id: raw.id,
+    id: raw.uuid,
     name: raw.name,
-    nationalId: raw.nationalId ?? '',
+    nationalId: raw.national_id ?? '',
     phone: raw.phone,
     email: raw.email ?? '',
     gender: raw.gender ?? 'male',
-    dob: raw.dob ?? '',
-    bloodType: raw.bloodType ?? '',
-    insurance: raw.insurance ?? raw.insuranceProvider ?? '',
+    dob: raw.date_of_birth ?? '',
+    bloodType: raw.blood_type ?? '',
+    insurance: raw.insurance_provider ?? raw.insurance_policy_number ?? '',
     status: raw.status ?? 'active',
-    lastVisit: raw.lastVisit ?? '',
-    nextAppointment: raw.nextAppointment ?? null,
+    lastVisit: raw.created_at ?? '',
+    nextAppointment: null,
     allergies: parseStringArray(raw.allergies),
-    chronicDiseases: parseStringArray(raw.chronicDiseases),
-    emergencyContact: raw.emergencyContact ?? '',
-    address: raw.address ?? '',
-    balance: raw.balance ?? 0,
+    chronicDiseases: parseStringArray(raw.chronic_diseases),
+    emergencyContact: extractField(raw, 'emergency_contact'),
+    address: extractField(raw, 'address'),
+    balance: 0,
   }
 
-  if (raw.nameAr !== null && raw.nameAr !== undefined) {
-    dto.nameAr = raw.nameAr
-  }
-  if (raw.avatar !== null && raw.avatar !== undefined) {
-    dto.avatar = raw.avatar
+  if (raw.name_ar !== null && raw.name_ar !== undefined) {
+    dto.nameAr = raw.name_ar
   }
 
   return dto

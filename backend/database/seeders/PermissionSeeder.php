@@ -31,7 +31,10 @@ class PermissionSeeder extends Seeder
             ['code' => 'appointments.view', 'name' => 'View Appointments', 'module' => 'appointments', 'description' => 'View appointments and schedules'],
             ['code' => 'appointments.create', 'name' => 'Create Appointments', 'module' => 'appointments', 'description' => 'Create new appointments'],
             ['code' => 'appointments.update', 'name' => 'Update Appointments', 'module' => 'appointments', 'description' => 'Reschedule or modify appointments'],
-            ['code' => 'appointments.delete', 'name' => 'Delete Appointments', 'module' => 'appointments', 'description' => 'Cancel or delete appointments'],
+            ['code' => 'appointments.delete', 'name' => 'Delete Appointments', 'module' => 'appointments', 'description' => 'Delete appointments'],
+            ['code' => 'appointments.cancel', 'name' => 'Cancel Appointments', 'module' => 'appointments', 'description' => 'Cancel appointments'],
+            ['code' => 'appointments.check_in', 'name' => 'Check In Appointments', 'module' => 'appointments', 'description' => 'Check in patients for appointments'],
+            ['code' => 'appointments.complete', 'name' => 'Complete Appointments', 'module' => 'appointments', 'description' => 'Mark appointments as completed'],
 
             ['code' => 'doctors.view', 'name' => 'View Doctors', 'module' => 'doctors', 'description' => 'View list and details of doctors'],
             ['code' => 'doctors.create', 'name' => 'Create Doctors', 'module' => 'doctors', 'description' => 'Add new doctors'],

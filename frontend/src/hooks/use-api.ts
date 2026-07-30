@@ -1,8 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { rawDoctorsListResponseSchema, mapRawDoctorToDto, type DoctorReadDto } from '@/lib/contracts/doctors'
-
 import { rawPatientsListResponseSchema, mapRawPatientToDto, type PatientReadDto } from '@/lib/contracts/patients'
+import { rawAppointmentsListResponseSchema, mapRawAppointmentToDto, type AppointmentReadDto } from '@/lib/contracts/appointments'
 
 // Patients
 export function usePatients() {
@@ -12,11 +12,13 @@ export function usePatients() {
       const res = await fetch('/api/patients')
       if (!res.ok) throw new Error('Failed to fetch patients')
       const json = await res.json()
-      const parsed = rawPatientsListResponseSchema.safeParse(json)
+      // Handle both Laravel wrapped {success, data} and direct array responses
+      const data = json.data ?? json
+      const parsed = rawPatientsListResponseSchema.safeParse({ data })
       if (!parsed.success) {
         throw new Error('Invalid patients API response contract')
       }
-      return parsed.data.map(mapRawPatientToDto)
+      return parsed.data.data.map(mapRawPatientToDto)
     },
     staleTime: 30 * 1000,
   })
@@ -46,12 +48,18 @@ export function useCreatePatient() {
 
 // Appointments
 export function useAppointments() {
-  return useQuery({
+  return useQuery<AppointmentReadDto[]>({
     queryKey: ['appointments'],
     queryFn: async () => {
       const res = await fetch('/api/appointments')
       if (!res.ok) throw new Error('Failed to fetch appointments')
-      return res.json()
+      const json = await res.json()
+      const data = json.data ?? json
+      const parsed = rawAppointmentsListResponseSchema.safeParse({ data })
+      if (!parsed.success) {
+        throw new Error('Invalid appointments API response contract')
+      }
+      return parsed.data.data.map(mapRawAppointmentToDto)
     },
     staleTime: 30 * 1000,
   })
@@ -87,11 +95,12 @@ export function useDoctors() {
       const res = await fetch('/api/doctors')
       if (!res.ok) throw new Error('Failed to fetch doctors')
       const json = await res.json()
-      const parsed = rawDoctorsListResponseSchema.safeParse(json)
+      const data = json.data ?? json
+      const parsed = rawDoctorsListResponseSchema.safeParse({ data })
       if (!parsed.success) {
         throw new Error('Invalid doctors API response contract')
       }
-      return parsed.data.map(mapRawDoctorToDto)
+      return parsed.data.data.map(mapRawDoctorToDto)
     },
     staleTime: 30 * 1000,
   })
