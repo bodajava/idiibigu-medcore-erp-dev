@@ -16,18 +16,46 @@ import {
   Calendar, FileText, Activity, Award, Stethoscope, UserCircle, ClipboardList,
 } from 'lucide-react'
 
-const statusColors: Record<string, string> = {
+import { type DoctorStatus } from '@/lib/contracts/doctors'
+
+const statusColors: Record<DoctorStatus, string> = {
   available: 'bg-green-500',
   busy: 'bg-amber-500',
   'off-duty': 'bg-gray-400',
   'on-leave': 'bg-blue-500',
 }
 
-const statusLabels: Record<string, { en: string; ar: string }> = {
+const statusLabels: Record<DoctorStatus, { en: string; ar: string }> = {
   available: { en: 'Available', ar: '\u0645\u062a\u0627\u062d' },
   busy: { en: 'Busy', ar: '\u0645\u0634\u063a\u0648\u0644' },
   'off-duty': { en: 'Off Duty', ar: '\u063a\u064a\u0631 \u0645\u062a\u0627\u062d' },
   'on-leave': { en: 'On Leave', ar: '\u0641\u064a \u0625\u062c\u0627\u0632\u0629' },
+}
+
+function formatScheduleDuration(start: string, end: string): string {
+  const startParts = start.split(':')
+  const endParts = end.split(':')
+
+  const sh = Number(startParts[0])
+  const sm = Number(startParts[1])
+  const eh = Number(endParts[0])
+  const em = Number(endParts[1])
+
+  if (
+    !Number.isFinite(sh) ||
+    !Number.isFinite(sm) ||
+    !Number.isFinite(eh) ||
+    !Number.isFinite(em)
+  ) {
+    return '—'
+  }
+
+  const durationHours = (eh * 60 + em - (sh * 60 + sm)) / 60
+  if (!Number.isFinite(durationHours) || durationHours <= 0) {
+    return '—'
+  }
+
+  return `${durationHours}h`
 }
 
 export function DoctorDetailPage() {
@@ -151,7 +179,7 @@ export function DoctorDetailPage() {
                         <div><p className="font-medium">{isAr ? 'ساعات العمل' : 'Working Hours'}</p><p className="text-sm text-gray-500">{s.start} \u2014 {s.end}</p></div>
                       </div>
                       <Badge variant="outline" className="text-[#038387] border-[#038387]/30">
-                        {(() => { const [sh,sm]=s.start.split(':').map(Number);const[eh,em]=s.end.split(':').map(Number);return `${((eh*60+em-sh*60-sm)/60)}h` })()}
+                        {formatScheduleDuration(s.start, s.end)}
                       </Badge>
                     </div>
                   ))}
