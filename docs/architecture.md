@@ -72,3 +72,33 @@ Nginx Same-Origin Gateway (:8080)
 - `redis_data` - Redis persistence
 - `minio_data` - MinIO storage
 - `frontend_node_modules` - Frontend dependencies
+
+## Authentication & Authorization
+
+### Authentication (Laravel Sanctum SPA)
+- Stateful, cookie-based authentication
+- Redis session storage
+- CSRF protection via Sanctum
+- Rate limited login (5 attempts/IP/minute)
+
+### Authorization (Native RBAC)
+- Tenant-scoped roles (per company)
+- System-defined permission catalog
+- Permission middleware: `permission:<code>`
+- Gates/Policies for resource-level authorization
+- `AssignRoleAction` and `SyncRolePermissionsAction` for role management
+
+### Multi-Tenancy
+- Session-backed active company/branch context
+- Membership-verified context switching
+- No global scopes (explicit query scoping)
+- Cross-tenant isolation enforced at application layer
+
+## Session Configuration
+
+| Setting | Value |
+|---------|-------|
+| Driver | Redis |
+| Cookie name | medcore_session |
+| HttpOnly | true |
+| SameSite | lax |

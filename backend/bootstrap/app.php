@@ -1,6 +1,12 @@
 <?php
 
+use App\Exceptions\Tenant\BranchAccessDeniedException;
+use App\Exceptions\Tenant\CrossTenantRoleAssignmentException;
+use App\Exceptions\Tenant\TenantAccessDeniedException;
+use App\Exceptions\Tenant\TenantContextRequiredException;
 use App\Http\Middleware\AddRequestId;
+use App\Http\Middleware\PermissionMiddleware;
+use App\Http\Middleware\ResolveTenantContext;
 use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -11,6 +17,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -24,7 +31,15 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [
             AddRequestId::class,
+            EnsureFrontendRequestsAreStateful::class,
         ]);
+
+        $middleware->alias([
+            'tenant.context' => ResolveTenantContext::class,
+            'permission' => PermissionMiddleware::class,
+        ]);
+
+        $middleware->statefulApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (Throwable $e, Request $request) {
@@ -42,12 +57,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 default => 500,
             };
 
-            $code = match ($status) {
-                404 => 'NOT_FOUND',
-                401 => 'UNAUTHENTICATED',
-                403 => 'FORBIDDEN',
-                422 => 'VALIDATION_ERROR',
-                429 => 'TOO_MANY_REQUESTS',
+            $code = match (true) {
+                $e instanceof TenantAccessDeniedException => 'TENANT_ACCESS_DENIED',
+                $e instanceof BranchAccessDeniedException => 'BRANCH_ACCESS_DENIED',
+                $e instanceof TenantContextRequiredException => 'TENANT_CONTEXT_REQUIRED',
+                $e instanceof CrossTenantRoleAssignmentException => 'CROSS_TENANT_ROLE_ASSIGNMENT',
+                $status === 401 => 'UNAUTHENTICATED',
+                $status === 403 => 'FORBIDDEN',
+                $status === 404 => 'NOT_FOUND',
+                $status === 409 => 'TENANT_CONTEXT_REQUIRED',
+                $status === 422 => 'VALIDATION_ERROR',
+                $status === 429 => 'TOO_MANY_REQUESTS',
                 default => 'INTERNAL_ERROR',
             };
 
@@ -57,8 +77,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e instanceof AuthenticationException => 'Unauthenticated.',
                 $e instanceof AuthorizationException => 'Forbidden.',
                 $e instanceof ValidationException => 'The given data was invalid.',
+                $e instanceof TenantContextRequiredException => 'Tenant context is required. Use PUT /api/v1/auth/context to set active company.',
+                $e instanceof HttpException && $e->getMessage() && $status !== 500 => $e->getMessage(),
                 $status === 500 => 'An internal error occurred.',
-                default => $e->getMessage() ?: 'An error occurred.',
+                default => 'An error occurred.',
             };
 
             $details = match (true) {
@@ -73,4 +95,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return $response;
         });
-    })->create();
+    })
+    ->withEvents(false)
+    ->create();
