@@ -41,17 +41,29 @@ function getStatusLabel(status: string, isAr: boolean) {
   return isAr ? labels[status]?.ar : labels[status]?.en || status
 }
 
+interface PaymentMethodConfig {
+  label: string
+  labelAr: string
+  color: string
+}
+
+const defaultPaymentMethodConfig: PaymentMethodConfig = {
+  label: 'Cash',
+  labelAr: 'نقدي',
+  color: 'bg-emerald-500/10 text-emerald-600 border-emerald-200',
+}
+
 function getPaymentMethodBadge(method: string, isAr: boolean) {
-  const config: Record<string, { label: string; labelAr: string; color: string }> = {
-    cash: { label: 'Cash', labelAr: 'نقدي', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-200' },
+  const config: Record<string, PaymentMethodConfig> = {
+    cash: defaultPaymentMethodConfig,
     card: { label: 'Card', labelAr: 'بطاقة', color: 'bg-violet-500/10 text-violet-600 border-violet-200' },
     insurance: { label: 'Insurance', labelAr: 'تأمين', color: 'bg-[#038387]/10 text-[#038387] border-[#038387]/30' },
     installment: { label: 'Installment', labelAr: 'تقسيط', color: 'bg-amber-500/10 text-amber-600 border-amber-200' },
   }
-  const c = config[method] || config.cash
+  const selectedConfig = config[method] ?? defaultPaymentMethodConfig
   return (
-    <Badge variant="outline" className={`text-[10px] ${c.color}`}>
-      {isAr ? c.labelAr : c.label}
+    <Badge variant="outline" className={`text-[10px] ${selectedConfig.color}`}>
+      {isAr ? selectedConfig.labelAr : selectedConfig.label}
     </Badge>
   )
 }
