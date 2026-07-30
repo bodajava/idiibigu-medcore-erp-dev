@@ -63,8 +63,11 @@ export function ProfilePage() {
   const getInitials = () => {
     const displayName = isAr && currentUser?.nameAr ? currentUser.nameAr : (currentUser?.name || 'U')
     const parts = displayName.split(' ')
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase()
+    const firstInitial = parts[0]?.[0]
+    const secondInitial = parts[1]?.[0]
+
+    if (firstInitial && secondInitial) {
+      return `${firstInitial}${secondInitial}`.toUpperCase()
     }
     return displayName[0]?.toUpperCase() || 'U'
   }
@@ -123,7 +126,8 @@ export function ProfilePage() {
   // Single request implementation for fetching and Zod parsing
   const requestAuditLogs = useCallback(async (signal?: AbortSignal): Promise<AuditLogItem[] | null> => {
     try {
-      const res = await fetch('/api/audit?limit=20', { signal })
+      const reqInit: RequestInit = signal ? { signal } : {}
+      const res = await fetch('/api/audit?limit=20', reqInit)
       if (!res.ok) {
         console.error('Audit API returned non-OK status:', res.status)
         return null
