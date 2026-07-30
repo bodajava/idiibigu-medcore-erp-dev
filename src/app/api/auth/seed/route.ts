@@ -229,7 +229,7 @@ export async function POST() {
             nameAr: userData.nameAr,
             phone: userData.phone,
             role: userData.roleName,
-            roleId: role?.id,
+            ...(role ? { roleId: role.id } : {}),
             status: userData.status,
             preferences: JSON.stringify({ language: 'en', theme: 'light' }),
           },
