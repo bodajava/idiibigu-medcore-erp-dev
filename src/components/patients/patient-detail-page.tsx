@@ -102,19 +102,29 @@ export function PatientDetailPage() {
     }
   }
 
+interface AppointmentStatusConfig {
+  color: string
+  icon: React.ComponentType<{ className?: string }>
+}
+
+const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
+  color: 'bg-[#038387]/10 text-[#038387] border-[#038387]/20',
+  icon: Clock,
+}
+
   function getAptStatusBadge(status: string) {
-    const config: Record<string, { color: string; icon: React.ComponentType<{ className?: string }> }> = {
-      scheduled: { color: 'bg-[#038387]/10 text-[#038387] border-[#038387]/20', icon: Clock },
+    const config: Record<string, AppointmentStatusConfig> = {
+      scheduled: defaultAppointmentStatusConfig,
       waiting: { color: 'bg-cyan-500/10 text-cyan-600 border-cyan-500/20', icon: Timer },
       'in-progress': { color: 'bg-amber-500/10 text-amber-600 border-amber-500/20', icon: CircleDot },
       completed: { color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', icon: CheckCircle2 },
       cancelled: { color: 'bg-rose-500/10 text-rose-600 border-rose-500/20', icon: AlertCircle },
       'no-show': { color: 'bg-gray-500/10 text-gray-600 border-gray-500/20', icon: AlertCircle },
     }
-    const c = config[status] || config.scheduled
-    const Icon = c.icon
+    const selectedConfig = config[status] ?? defaultAppointmentStatusConfig
+    const Icon = selectedConfig.icon
     return (
-      <Badge variant="outline" className={`text-[10px] px-2 py-0 gap-1 ${c.color}`}>
+      <Badge variant="outline" className={`text-[10px] px-2 py-0 gap-1 ${selectedConfig.color}`}>
         <Icon className="w-3 h-3" />
         {status}
       </Badge>
