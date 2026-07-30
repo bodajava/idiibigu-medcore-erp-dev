@@ -171,12 +171,12 @@ const mockAdmittedPatients: AdmittedPatient[] = [
 ]
 
 const mockMaintenanceLog: MaintenanceEntry[] = [
-  { id: 'M001', roomName: 'OR-1', description: 'Surgical light replacement and sterilization deep clean', status: 'in-progress', requestedBy: 'Dr. Sameera', date: '2025-01-14', completedDate: undefined },
-  { id: 'M002', roomName: 'ICU-3', description: 'Ventilator system calibration and bed rail repair', status: 'in-progress', requestedBy: 'Dr. Rashid', date: '2025-01-13', completedDate: undefined },
-  { id: 'M003', roomName: 'Recovery-2', description: 'Monitor mounting bracket replacement', status: 'in-progress', requestedBy: 'Nurse Fatima', date: '2025-01-14', completedDate: undefined },
+  { id: 'M001', roomName: 'OR-1', description: 'Surgical light replacement and sterilization deep clean', status: 'in-progress', requestedBy: 'Dr. Sameera', date: '2025-01-14' },
+  { id: 'M002', roomName: 'ICU-3', description: 'Ventilator system calibration and bed rail repair', status: 'in-progress', requestedBy: 'Dr. Rashid', date: '2025-01-13' },
+  { id: 'M003', roomName: 'Recovery-2', description: 'Monitor mounting bracket replacement', status: 'in-progress', requestedBy: 'Nurse Fatima', date: '2025-01-14' },
   { id: 'M004', roomName: 'Ward A-201', description: 'HVAC filter replacement and air quality check', status: 'completed', requestedBy: 'Facilities', date: '2025-01-10', completedDate: '2025-01-11' },
   { id: 'M005', roomName: 'OR-2', description: 'Annual surgical table hydraulic service', status: 'completed', requestedBy: 'Dr. Khalil', date: '2025-01-08', completedDate: '2025-01-09' },
-  { id: 'M006', roomName: 'ER-2', description: 'Emergency lighting system inspection', status: 'scheduled', requestedBy: 'Safety Dept', date: '2025-01-20', completedDate: undefined },
+  { id: 'M006', roomName: 'ER-2', description: 'Emergency lighting system inspection', status: 'scheduled', requestedBy: 'Safety Dept', date: '2025-01-20' },
 ]
 
 // ─── Helper Functions ────────────────────────────────────────────────────────
