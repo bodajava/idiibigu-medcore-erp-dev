@@ -61,3 +61,22 @@ prompt
 server.log
 # Skills directory
 /skills/
+
+# backend
+backend/.env
+backend/vendor/
+backend/storage/logs/*
+backend/bootstrap/cache/*.php
+
+# root env
+.env
+!.env.example
+
+# docker compose local overrides
+compose.override.yaml
+
+# Docker runtime artifacts
+.docker/
+
+# opencode config (contains local absolute paths)
+opencode.json

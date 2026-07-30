@@ -1,0 +1,74 @@
+# Architecture Overview
+
+## System Topology
+
+```
+Browser
+  ↓
+Nginx Same-Origin Gateway (:8080)
+  ├── /api/v1/* → Laravel 12 / PHP 8.4 FPM
+  ├── /ws/*     → Laravel Reverb
+  ├── /api/*    → Next.js Legacy APIs
+  └── /*         → Next.js Frontend
+```
+
+## Backend Services
+
+### Laravel 12 (PHP 8.4)
+- REST API with Service Layer pattern
+- No Auth/RBAC package installed yet
+
+### MariaDB
+- Primary database
+- Named volume: `mariadb_data`
+
+### Redis
+- Cache and Queue
+- Named volume: `redis_data`
+
+### MinIO
+- S3-compatible storage
+- Bucket: `medcore`
+- Named volume: `minio_data`
+
+### Laravel Reverb
+- WebSocket server
+- Port: 8080 (internal)
+
+### Mailpit
+- SMTP and email preview
+
+### Queue Worker
+- Processes Redis queue jobs
+
+### Scheduler
+- Runs scheduled tasks via `php artisan schedule:work`
+
+## Frontend
+
+### Next.js (Node 22)
+- Port 3000 (internal)
+- Accessed primarily through Nginx gateway
+
+## Network
+
+- Single Docker network: `medcore_network`
+- Internal DNS resolution by service name
+
+## Ports
+
+| Service | External | Internal |
+|---------|----------|----------|
+| Nginx | 8080 | 80 |
+| Frontend | 3000 | 3000 |
+| MinIO API | 9000 | 9000 |
+| MinIO Console | 9001 | 9001 |
+| Mailpit SMTP | 1025 | 1025 |
+| Mailpit UI | 8025 | 8025 |
+
+## Volumes
+
+- `mariadb_data` - MariaDB data
+- `redis_data` - Redis persistence
+- `minio_data` - MinIO storage
+- `frontend_node_modules` - Frontend dependencies
