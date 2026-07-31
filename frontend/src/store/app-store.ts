@@ -34,6 +34,49 @@ export interface CurrentUser {
   permissions: string[]
 }
 
+export type SessionState = 'loading' | 'authenticated' | 'unauthenticated'
+
+export interface AuthEnvelope {
+  user: {
+    uuid: string
+    name: string
+    name_ar: string | null
+    email: string
+    phone: string | null
+    status: string | null
+    locale: string | null
+    timezone: string | null
+    last_login_at: string | null
+  }
+  roles: string[]
+  companies: Array<{ uuid: string; code: string; name: string; name_ar: string | null; status: string | null }>
+  active_company: { uuid: string; code: string; name: string; name_ar: string | null; status: string | null } | null
+  branches: Array<{ uuid: string; code: string; name: string; name_ar: string | null; is_main: boolean; status: string | null }>
+  active_branch: { uuid: string; code: string; name: string; is_main: boolean } | null
+  permissions: string[]
+}
+
+export function mapAuthUser(data: AuthEnvelope): CurrentUser {
+  const roles = Array.isArray(data.roles) ? data.roles : []
+  const permissions = Array.isArray(data.permissions) ? data.permissions : []
+
+  const user: CurrentUser = {
+    id: data.user.uuid,
+    email: data.user.email,
+    name: data.user.name,
+    role: roles[0] ?? 'staff',
+    permissions,
+  }
+  if (data.user.name_ar !== null && data.user.name_ar !== undefined) {
+    user.nameAr = data.user.name_ar
+  }
+  if (data.user.phone !== null && data.user.phone !== undefined) {
+    user.phone = data.user.phone
+  }
+
+  return user
+}
+
 export interface AppState {
   currentPage: PageKey
   selectedPatientId: string | null
@@ -42,7 +85,7 @@ export interface AppState {
   language: 'en' | 'ar'
   dir: 'ltr' | 'rtl'
   // Auth
-  isAuthenticated: boolean
+  sessionState: SessionState
   currentUser: CurrentUser | null
   loginPage: boolean
   // Dialogs
@@ -62,8 +105,9 @@ export interface AppState {
   toggleSidebar: () => void
   setLanguage: (lang: 'en' | 'ar') => void
   // Auth actions
+  resolveSession: () => Promise<void>
   login: (user: CurrentUser) => void
-  logout: () => void
+  logout: () => Promise<void>
   setLoginPage: (v: boolean) => void
   // Dialog actions
   openPatientDialog: () => void
@@ -82,16 +126,6 @@ export interface AppState {
   closeCommandPalette: () => void
 }
 
-const defaultAdmin: CurrentUser = {
-  id: 'admin-001',
-  email: 'admin@medcore.com',
-  name: 'Dr. Admin User',
-  nameAr: 'د. مشرف النظام',
-  phone: '+966 50 000 0000',
-  role: 'admin',
-  permissions: ['all'],
-}
-
 export const useAppStore = create<AppState>((set, get) => ({
   currentPage: 'dashboard',
   selectedPatientId: null,
@@ -99,9 +133,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   sidebarOpen: true,
   language: 'en',
   dir: 'ltr',
-  // Auth defaults - app loads directly for demo
-  isAuthenticated: true,
-  currentUser: defaultAdmin,
+  // Auth - resolved from the real Laravel Sanctum session on startup
+  sessionState: 'loading',
+  currentUser: null,
   loginPage: false,
   // Dialogs
   patientDialogOpen: false,
@@ -118,19 +152,61 @@ export const useAppStore = create<AppState>((set, get) => ({
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
   setLanguage: (lang) => set({ language: lang, dir: lang === 'ar' ? 'rtl' : 'ltr' }),
   // Auth actions
-  login: (user) => set({ isAuthenticated: true, currentUser: user, loginPage: false }),
+  resolveSession: async () => {
+    try {
+      const res = await fetch('/api/auth/me', { credentials: 'include' })
+      if (!res.ok) {
+        set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
+
+        return
+      }
+      const json = (await res.json()) as { success?: boolean; data?: AuthEnvelope }
+      if (!json?.success || json.data === undefined) {
+        set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
+
+        return
+      }
+
+      let envelope = json.data
+      if (envelope.active_company === null && envelope.companies.length > 0) {
+        await fetch('/api/auth/context', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ company_uuid: envelope.companies[0]?.uuid }),
+          credentials: 'include',
+        })
+        const refreshed = await fetch('/api/auth/me', { credentials: 'include' })
+        const refreshedJson = (await refreshed.json().catch(() => null)) as {
+          success?: boolean
+          data?: AuthEnvelope
+        } | null
+        if (refreshed.ok && refreshedJson?.success && refreshedJson.data !== undefined) {
+          envelope = refreshedJson.data
+        }
+      }
+
+      set({
+        sessionState: 'authenticated',
+        currentUser: mapAuthUser(envelope),
+        loginPage: false,
+      })
+    } catch {
+      set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
+    }
+  },
+  login: (user) => set({ sessionState: 'authenticated', currentUser: user, loginPage: false }),
   logout: async () => {
     try {
-      const currentUser = get().currentUser
       await fetch('/api/auth/logout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: currentUser?.id, email: currentUser?.email }),
+        credentials: 'include',
       })
     } catch {
-      // ignore network errors on logout
+      // local state is cleared regardless of network errors
+    } finally {
+      set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
     }
-    set({ isAuthenticated: false, currentUser: null, loginPage: true })
   },
   setLoginPage: (v) => set({ loginPage: v }),
   // Dialog actions

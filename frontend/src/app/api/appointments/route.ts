@@ -1,18 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { proxyToLaravel } from '@/lib/laravel-proxy'
+import {
+  attachLaravelCookies,
+  forwardLaravelAuth,
+  proxyToLaravel,
+} from '@/lib/laravel-proxy'
 
-export async function GET() {
-  const result = await proxyToLaravel('/appointments')
-  return NextResponse.json(result.data, { status: result.status })
+export async function GET(request: NextRequest) {
+  const result = await proxyToLaravel('/appointments', forwardLaravelAuth(request))
+  return attachLaravelCookies(NextResponse.json(result.data, { status: result.status }), result.setCookies)
 }
 
 export async function POST(request: NextRequest) {
   const body = await request.json()
-  const cookies = request.headers.get('cookie') ?? ''
   const result = await proxyToLaravel('/appointments', {
     method: 'POST',
     body,
-    cookies,
+    ...forwardLaravelAuth(request),
   })
-  return NextResponse.json(result.data, { status: result.status })
+  return attachLaravelCookies(NextResponse.json(result.data, { status: result.status }), result.setCookies)
 }

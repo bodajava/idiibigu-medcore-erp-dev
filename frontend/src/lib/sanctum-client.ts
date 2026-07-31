@@ -48,19 +48,26 @@ class SanctumClient {
   ): Promise<ApiResponse<T>> {
     const url = `${this.baseUrl}/api/v1${path}`
 
+    const init: RequestInit = {
+      method,
+      credentials: 'include',
+      ...options,
+    }
+
     const headers: Record<string, string> = {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
-      ...(options?.headers as Record<string, string>),
+    }
+    if (options?.headers !== undefined) {
+      Object.assign(headers, options.headers)
+    }
+    init.headers = headers
+
+    if (body !== undefined) {
+      init.body = JSON.stringify(body)
     }
 
-    const res = await fetch(url, {
-      method,
-      headers,
-      credentials: 'include',
-      body: body ? JSON.stringify(body) : undefined,
-      ...options,
-    })
+    const res = await fetch(url, init)
 
     const json = await res.json()
     return json as ApiResponse<T>

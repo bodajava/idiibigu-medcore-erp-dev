@@ -6,6 +6,22 @@ export type PatientGender = z.infer<typeof patientGenderSchema>
 export const patientStatusSchema = z.enum(['active', 'inactive', 'critical', 'deceased'])
 export type PatientStatus = z.infer<typeof patientStatusSchema>
 
+export const patientAddressSchema = z.object({
+  street: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  postal_code: z.string().optional(),
+  country: z.string().optional(),
+})
+export type PatientAddress = z.infer<typeof patientAddressSchema>
+
+export const patientContactSchema = z.object({
+  name: z.string().optional(),
+  relationship: z.string().optional(),
+  phone: z.string().optional(),
+})
+export type PatientContact = z.infer<typeof patientContactSchema>
+
 // Raw Schema matching Laravel API response
 export const rawPatientReadSchema = z.object({
   uuid: z.string(),
@@ -20,8 +36,8 @@ export const rawPatientReadSchema = z.object({
   blood_type: z.string().nullable().optional(),
   marital_status: z.string().nullable().optional(),
   nationality: z.string().nullable().optional(),
-  address: z.union([z.string(), z.record(z.string(), z.unknown()), z.null()]).optional(),
-  emergency_contact: z.union([z.string(), z.record(z.string(), z.unknown()), z.null()]).optional(),
+  address: z.union([z.string(), patientAddressSchema, z.null()]).optional(),
+  emergency_contact: z.union([z.string(), patientContactSchema, z.null()]).optional(),
   insurance_provider: z.string().nullable().optional(),
   insurance_policy_number: z.string().nullable().optional(),
   insurance_expiry_date: z.string().nullable().optional(),

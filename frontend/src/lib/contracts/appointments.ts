@@ -113,8 +113,12 @@ export function mapRawAppointmentToDto(raw: RawAppointmentReadDto): AppointmentR
 
 function calculateDuration(startAt?: string | null, endAt?: string | null): number {
   if (!startAt || !endAt) return 30
-  const [startHour, startMin] = startAt.split(':').map(Number)
-  const [endHour, endMin] = endAt.split(':').map(Number)
-  if (isNaN(startHour) || isNaN(startMin) || isNaN(endHour) || isNaN(endMin)) return 30
+  const startParts = startAt.split(':')
+  const endParts = endAt.split(':')
+  const startHour = startParts[0] !== undefined ? Number(startParts[0]) : NaN
+  const startMin = startParts[1] !== undefined ? Number(startParts[1]) : NaN
+  const endHour = endParts[0] !== undefined ? Number(endParts[0]) : NaN
+  const endMin = endParts[1] !== undefined ? Number(endParts[1]) : NaN
+  if (Number.isNaN(startHour) || Number.isNaN(startMin) || Number.isNaN(endHour) || Number.isNaN(endMin)) return 30
   return (endHour * 60 + endMin) - (startHour * 60 + startMin)
 }

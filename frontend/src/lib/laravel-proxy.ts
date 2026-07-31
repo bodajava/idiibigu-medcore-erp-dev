@@ -5,19 +5,28 @@
 
 const LARAVEL_API = process.env.LARAVEL_API_URL ?? 'http://localhost:8000/api/v1'
 const LARAVEL_BASE = process.env.LARAVEL_API_URL?.replace('/api/v1', '') ?? 'http://localhost:8000'
+const LARAVEL_FRONTEND_ORIGIN = process.env.LARAVEL_FRONTEND_ORIGIN ?? 'http://localhost:3000'
 
 interface ProxyOptions {
   method?: string
   body?: Record<string, unknown>
   headers?: Record<string, string>
   cookies?: string
+  frontendOrigin?: string
 }
 
-export async function proxyToLaravel(path: string, options: ProxyOptions = {}) {
+export interface LaravelProxyResult {
+  status: number
+  data: unknown
+  setCookies: string[]
+}
+
+export async function proxyToLaravel(path: string, options: ProxyOptions = {}): Promise<LaravelProxyResult> {
   const url = `${LARAVEL_API}${path}`
   const headers: Record<string, string> = {
     'Accept': 'application/json',
     'Content-Type': 'application/json',
+    'Origin': options.frontendOrigin ?? LARAVEL_FRONTEND_ORIGIN,
     ...options.headers,
   }
 
@@ -25,25 +34,93 @@ export async function proxyToLaravel(path: string, options: ProxyOptions = {}) {
     headers['Cookie'] = options.cookies
   }
 
-  const response = await fetch(url, {
+  const init: RequestInit = {
     method: options.method ?? 'GET',
     headers,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  })
+  }
+  if (options.body !== undefined) {
+    init.body = JSON.stringify(options.body)
+  }
+
+  const response = await fetch(url, init)
 
   const data = await response.json().catch(() => null)
 
   return {
     status: response.status,
     data,
-    cookies: response.headers.get('set-cookie') ?? '',
+    setCookies: response.headers.getSetCookie(),
   }
 }
 
-export async function sanctumCsrfCookie(): Promise<string> {
-  const response = await fetch(`${LARAVEL_BASE}/sanctum/csrf-cookie`, {
+export interface LaravelForward {
+  cookies: string
+  headers?: Record<string, string>
+}
+
+export function extractXsrfToken(cookieHeader: string): string {
+  const match = /(?:^|;\s*)XSRF-TOKEN=([^;]+)/.exec(cookieHeader)
+  if (match === null) {
+    return ''
+  }
+
+  return decodeURIComponent(match[1] ?? '')
+}
+
+export function forwardLaravelAuth(request: Request): LaravelForward {
+  const cookies = request.headers.get('cookie') ?? ''
+  const xsrf = request.headers.get('x-xsrf-token') ?? extractXsrfToken(cookies)
+  const headers: Record<string, string> = { Origin: frontendOrigin(request) }
+  if (xsrf !== '') {
+    headers['X-XSRF-TOKEN'] = xsrf
+  }
+
+  return { cookies, headers }
+}
+
+export function frontendOrigin(request: Request): string {
+  const forwarded = request.headers.get('origin') ?? request.headers.get('referer')
+  if (forwarded !== null) {
+    const host = forwarded.replace(/^https?:\/\//, '').split('/')[0]
+    return `http://${host}`
+  }
+
+  return new URL(request.url).origin
+}
+
+export function attachLaravelCookies(response: Response, setCookies: string[]): Response {
+  for (const setCookie of setCookies) {
+    response.headers.append('Set-Cookie', setCookie)
+  }
+
+  return response
+}
+
+export interface LaravelLoginResult {
+  status: number
+  data: unknown
+  setCookies: string[]
+}
+
+export async function laravelLogin(email: string, password: string): Promise<LaravelLoginResult> {
+  const csrfResponse = await fetch(`${LARAVEL_BASE}/sanctum/csrf-cookie`, {
     method: 'GET',
-    credentials: 'include',
+    headers: { 'Accept': 'application/json' },
+    cache: 'no-store',
   })
-  return response.headers.get('set-cookie') ?? ''
+  const csrfCookies = csrfResponse.headers.getSetCookie()
+  const cookieHeader = csrfCookies.map((c) => c.split(';')[0]).join('; ')
+
+  const result = await proxyToLaravel('/auth/login', {
+    method: 'POST',
+    body: { email, password },
+    headers: { 'X-XSRF-TOKEN': extractXsrfToken(cookieHeader) },
+    cookies: cookieHeader,
+  })
+
+  return {
+    status: result.status,
+    data: result.data,
+    setCookies: [...csrfCookies, ...result.setCookies],
+  }
 }

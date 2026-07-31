@@ -112,13 +112,17 @@ export function AppointmentsPage() {
     },
   ]
 
-  function getStatusConfig(status: string) {
-    const configs: Record<string, { color: string; icon: React.ComponentType<{ className?: string }>; bgColor: string }> = {
-      scheduled: {
-        color: 'text-[#038387]',
-        icon: Clock,
-        bgColor: 'bg-[#038387]/10',
-      },
+  type StatusConfig = { color: string; icon: React.ComponentType<{ className?: string }>; bgColor: string }
+
+  const DEFAULT_STATUS_CONFIG: StatusConfig = {
+    color: 'text-[#038387]',
+    icon: Clock,
+    bgColor: 'bg-[#038387]/10',
+  }
+
+  function getStatusConfig(status: string): StatusConfig {
+    const configs: Record<string, StatusConfig> = {
+      scheduled: DEFAULT_STATUS_CONFIG,
       waiting: {
         color: 'text-cyan-600',
         icon: Timer,
@@ -145,7 +149,7 @@ export function AppointmentsPage() {
         bgColor: 'bg-gray-500/10',
       },
     }
-    return configs[status] || configs.scheduled
+    return configs[status] ?? DEFAULT_STATUS_CONFIG
   }
 
   function getStatusBadge(status: string) {

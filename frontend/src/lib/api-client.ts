@@ -36,15 +36,19 @@ class ApiClient {
   private async request<T>(method: string, path: string, body?: Record<string, unknown>): Promise<T> {
     const url = `${this.basePath}${path}`
 
-    const res = await fetch(url, {
+    const init: RequestInit = {
       method,
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
       },
       credentials: 'include',
-      body: body ? JSON.stringify(body) : undefined,
-    })
+    }
+    if (body !== undefined) {
+      init.body = JSON.stringify(body)
+    }
+
+    const res = await fetch(url, init)
 
     if (!res.ok) {
       const errorBody = await res.json().catch(() => ({}))

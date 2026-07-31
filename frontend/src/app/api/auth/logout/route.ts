@@ -1,25 +1,14 @@
-import { NextResponse } from 'next/server'
-import { logAudit, getClientIp } from '@/lib/audit'
+import { NextRequest, NextResponse } from 'next/server'
+import {
+  attachLaravelCookies,
+  forwardLaravelAuth,
+  proxyToLaravel,
+} from '@/lib/laravel-proxy'
 
-export async function POST(request: Request) {
-  try {
-    const body = await request.json().catch(() => ({}))
-    await logAudit({
-      userId: body.userId,
-      action: 'logout',
-      entity: 'auth',
-      details: body.email ? `${body.email} logged out` : 'User logged out',
-      ip: getClientIp(request),
-    })
-    return NextResponse.json({
-      success: true,
-      message: 'Logged out successfully',
-    })
-  } catch (error) {
-    console.error('Logout error:', error)
-    return NextResponse.json(
-      { error: 'Logout failed', details: String(error) },
-      { status: 500 }
-    )
-  }
+export async function POST(request: NextRequest) {
+  const result = await proxyToLaravel('/auth/logout', {
+    method: 'POST',
+    ...forwardLaravelAuth(request),
+  })
+  return attachLaravelCookies(NextResponse.json(result.data, { status: result.status }), result.setCookies)
 }

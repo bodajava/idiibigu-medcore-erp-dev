@@ -71,12 +71,17 @@ const queryClient = new QueryClient({
 })
 
 export default function Home() {
-  const { currentPage, sidebarOpen, language, dir, isAuthenticated, loginPage, patientDialogOpen, appointmentDialogOpen, labOrderDialogOpen, prescriptionDialogOpen, invoiceDialogOpen, reorderDialogOpen, commandPaletteOpen, closePatientDialog, closeAppointmentDialog, closeLabOrderDialog, closePrescriptionDialog, closeInvoiceDialog, closeReorderDialog, openCommandPalette, closeCommandPalette } = useAppStore()
+  const { currentPage, sidebarOpen, language, dir, sessionState, loginPage, patientDialogOpen, appointmentDialogOpen, labOrderDialogOpen, prescriptionDialogOpen, invoiceDialogOpen, reorderDialogOpen, commandPaletteOpen, closePatientDialog, closeAppointmentDialog, closeLabOrderDialog, closePrescriptionDialog, closeInvoiceDialog, closeReorderDialog, openCommandPalette, closeCommandPalette } = useAppStore()
 
   useEffect(() => {
     document.documentElement.dir = dir
     document.documentElement.lang = language
   }, [dir, language])
+
+  // Resolve the real Laravel Sanctum session once on startup
+  useEffect(() => {
+    void useAppStore.getState().resolveSession()
+  }, [])
 
   // Keyboard shortcut: Ctrl+K / Cmd+K opens command palette
   useEffect(() => {
@@ -92,8 +97,23 @@ export default function Home() {
 
   const PageComponent = pageComponents[currentPage] || DashboardPage
 
-  // Show login page if not authenticated
-  if (loginPage || !isAuthenticated) {
+  if (sessionState === 'loading') {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <div className="min-h-screen flex items-center justify-center bg-background">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 rounded-xl gradient-brand flex items-center justify-center shadow-sm">
+              <span className="text-white font-bold">M</span>
+            </div>
+            <p className="text-sm text-muted-foreground">{language === 'ar' ? 'جارٍ التحقق من الجلسة...' : 'Checking session...'}</p>
+          </div>
+        </div>
+      </QueryClientProvider>
+    )
+  }
+
+  // Show login page if the real session is not authenticated
+  if (loginPage || sessionState === 'unauthenticated') {
     return (
       <QueryClientProvider client={queryClient}>
         <LoginPage />

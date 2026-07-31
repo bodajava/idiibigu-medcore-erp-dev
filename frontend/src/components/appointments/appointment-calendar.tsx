@@ -50,6 +50,19 @@ const STATUS_COLORS: Record<string, { bg: string; border: string; text: string; 
   'no-show': { bg: 'bg-gray-400', border: 'border-l-gray-400', text: 'text-gray-500', light: 'bg-gray-400/10' },
 }
 
+type StatusColors = { bg: string; border: string; text: string; light: string }
+
+const DEFAULT_STATUS_COLORS: StatusColors = {
+  bg: 'bg-[#038387]',
+  border: 'border-l-[#038387]',
+  text: 'text-[#038387]',
+  light: 'bg-[#038387]/10',
+}
+
+function statusColors(status: string): StatusColors {
+  return STATUS_COLORS[status] ?? DEFAULT_STATUS_COLORS
+}
+
 const TYPE_LABELS_EN: Record<string, string> = {
   consultation: 'Consultation',
   'follow-up': 'Follow-up',
@@ -106,8 +119,11 @@ function formatDateKey(d: Date): string {
 }
 
 function timeToMinutes(time: string): number {
-  const parts = time.split(':').map(Number)
-  return parts[0] * 60 + parts[1]
+  const parts = time.split(':')
+  const hour = parts[0] !== undefined ? Number(parts[0]) : NaN
+  const min = parts[1] !== undefined ? Number(parts[1]) : NaN
+  if (Number.isNaN(hour) || Number.isNaN(min)) return 0
+  return hour * 60 + min
 }
 
 function formatHour(hour: number, isAr: boolean): string {
@@ -189,8 +205,12 @@ export function AppointmentCalendar() {
     const map: Record<string, AppointmentReadDto[]> = {}
     const filtered = doctorFilter === 'all' ? allAppointments : allAppointments.filter((a) => a.doctorId === doctorFilter)
     filtered.forEach((apt) => {
-      if (!map[apt.date]) map[apt.date] = []
-      map[apt.date].push(apt)
+      const existing = map[apt.date]
+      if (existing !== undefined) {
+        existing.push(apt)
+      } else {
+        map[apt.date] = [apt]
+      }
     })
     Object.values(map).forEach((apts) => apts.sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time)))
     return map
@@ -257,7 +277,7 @@ export function AppointmentCalendar() {
     const startMin = timeToMinutes(apt.time)
     const top = ((startMin - START_HOUR * 60) / 30) * SLOT_HEIGHT
     const height = (apt.duration / 30) * SLOT_HEIGHT
-    const colors = STATUS_COLORS[apt.status] || STATUS_COLORS.scheduled
+    const colors = statusColors(apt.status)
     const typeLabels = isAr ? TYPE_LABELS_AR : TYPE_LABELS_EN
     const statusLabels = isAr ? STATUS_LABELS_AR : STATUS_LABELS_EN
     const endTime = computeEndTime(apt.time, apt.duration)
@@ -423,7 +443,7 @@ export function AppointmentCalendar() {
                     const startMin = timeToMinutes(apt.time)
                     const top = ((startMin - START_HOUR * 60) / 30) * SLOT_HEIGHT
                     const height = (apt.duration / 30) * SLOT_HEIGHT
-                    const colors = STATUS_COLORS[apt.status] || STATUS_COLORS.scheduled
+                    const colors = statusColors(apt.status)
                     const typeLabels = isAr ? TYPE_LABELS_AR : TYPE_LABELS_EN
                     const statusLabels = isAr ? STATUS_LABELS_AR : STATUS_LABELS_EN
                     const endTime = computeEndTime(apt.time, apt.duration)
@@ -585,7 +605,7 @@ export function AppointmentCalendar() {
       <div className="flex items-center gap-4 flex-wrap px-1">
         <span className="text-[11px] text-muted-foreground font-medium">{isAr ? '\u062d\u0627\u0644\u0629 \u0627\u0644\u0645\u0648\u0639\u062f:' : 'Status:'}</span>
         {(Object.keys(STATUS_COLORS) as Array<keyof typeof STATUS_COLORS>).map((status) => {
-          const colors = STATUS_COLORS[status]
+          const colors = statusColors(status as string)
           const statusLabels = isAr ? STATUS_LABELS_AR : STATUS_LABELS_EN
           return (
             <div key={status} className="flex items-center gap-1.5">

@@ -26,6 +26,14 @@ class AuthResource extends JsonResource
     {
         return [
             'user' => new UserResource($this->resource),
+            'roles' => collect($this->resource->memberships)
+                ->flatMap(fn ($membership) => $membership->roles)
+                ->map(fn ($assignment) => $assignment->role)
+                ->filter()
+                ->pluck('slug')
+                ->unique()
+                ->values()
+                ->all(),
             'companies' => collect($this->companies)->map(fn (Company $c) => [
                 'uuid' => $c->uuid,
                 'code' => $c->code,

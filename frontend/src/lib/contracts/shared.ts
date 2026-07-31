@@ -11,11 +11,22 @@ export class ApiContractError extends Error {
   }
 }
 
+export const ErrorDetailsSchema: z.ZodType<Record<string, string[]>> = z.record(
+  z.string(),
+  z.array(z.string()),
+)
+
+export const LaravelErrorSchema = z.object({
+  code: z.string(),
+  message: z.string(),
+  details: ErrorDetailsSchema.nullable(),
+})
+
 export const LaravelEnvelopeSchema = <T extends z.ZodTypeAny>(dataSchema: T) =>
   z.object({
     success: z.literal(true),
     data: dataSchema,
-    error: z.nullable(z.any()),
+    error: z.null(),
     meta: z.object({
       timestamp: z.string(),
       requestId: z.string(),

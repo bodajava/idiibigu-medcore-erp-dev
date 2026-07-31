@@ -9,27 +9,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   Mail,
   Lock,
   Eye,
   EyeOff,
   User,
-  Phone,
   Building2,
   Shield,
   Activity,
@@ -63,33 +47,14 @@ const features = [
   { en: 'AI-Powered Insights', ar: 'رؤى مدعومة بالذكاء الاصطناعي', icon: Activity },
 ]
 
-// Role Options
-const roles = [
-  { value: 'doctor', en: 'Doctor', ar: 'طبيب' },
-  { value: 'nurse', en: 'Nurse', ar: 'ممرض/ة' },
-  { value: 'receptionist', en: 'Receptionist', ar: 'موظف استقبال' },
-  { value: 'pharmacist', en: 'Pharmacist', ar: 'صيدلي' },
-  { value: 'lab_tech', en: 'Lab Technician', ar: 'فني مختبر' },
-]
-
 // Validation
 function validateEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
 
-// Registration Errors
-interface RegErrors {
-  fullName?: string
-  email?: string
-  phone?: string
-  password?: string
-  confirmPassword?: string
-  role?: string
-}
-
 // Main Component
 export function LoginPage() {
-  const { language, dir, login, setLoginPage } = useAppStore()
+  const { language, dir, resolveSession, setLoginPage } = useAppStore()
   const isAr = language === 'ar'
 
   // Login state
@@ -100,20 +65,6 @@ export function LoginPage() {
   const [loginLoading, setLoginLoading] = useState(false)
   const [emailError, setEmailError] = useState('')
   const [passwordError, setPasswordError] = useState('')
-
-  // Registration dialog state
-  const [regOpen, setRegOpen] = useState(false)
-  const [regLoading, setRegLoading] = useState(false)
-  const [regForm, setRegForm] = useState({
-    fullName: '',
-    nameAr: '',
-    email: '',
-    phone: '',
-    password: '',
-    confirmPassword: '',
-    role: '',
-  })
-  const [regErrors, setRegErrors] = useState<RegErrors>({})
 
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight
 
@@ -147,97 +98,35 @@ export function LoginPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
+        credentials: 'include',
       })
       const data = await res.json()
-      if (res.ok && data.user) {
-        login(data.user)
+      if (res.ok && data?.success && data.data?.user) {
+        await resolveSession()
         setLoginPage(false)
         toast.success(isAr ? 'تم تسجيل الدخول بنجاح' : 'Login successful!')
       } else {
-        toast.error(data.error || (isAr ? 'فشل تسجيل الدخول' : 'Login failed'))
+        const message =
+          data?.error?.message ||
+          data?.error ||
+          (isAr ? 'فشل تسجيل الدخول' : 'Login failed')
+        toast.error(message)
       }
     } catch {
       toast.error(isAr ? 'خطأ في الاتصال بالخادم' : 'Server connection error')
     } finally {
       setLoginLoading(false)
     }
-  }, [email, password, isAr, login, setLoginPage])
-
-  // Registration Validate
-  const validateRegForm = useCallback((): boolean => {
-    const errs: RegErrors = {}
-    const f = regForm
-
-    if (!f.fullName.trim()) errs.fullName = isAr ? 'الاسم الكامل مطلوب' : 'Full name is required'
-    if (!f.email.trim()) {
-      errs.email = isAr ? 'البريد الإلكتروني مطلوب' : 'Email is required'
-    } else if (!validateEmail(f.email)) {
-      errs.email = isAr ? 'صيغة البريد الإلكتروني غير صحيحة' : 'Invalid email format'
-    }
-    if (!f.phone.trim()) errs.phone = isAr ? 'رقم الهاتف مطلوب' : 'Phone is required'
-    if (!f.role) errs.role = isAr ? 'يرجى اختيار الدور' : 'Please select a role'
-    if (!f.password) {
-      errs.password = isAr ? 'كلمة المرور مطلوبة' : 'Password is required'
-    } else if (f.password.length < 6) {
-      errs.password = isAr ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' : 'Password must be at least 6 characters'
-    }
-    if (!f.confirmPassword) {
-      errs.confirmPassword = isAr ? 'تأكيد كلمة المرور مطلوب' : 'Please confirm password'
-    } else if (f.password !== f.confirmPassword) {
-      errs.confirmPassword = isAr ? 'كلمتا المرور غير متطابقتين' : 'Passwords do not match'
-    }
-
-    setRegErrors(errs)
-    return Object.keys(errs).length === 0
-  }, [regForm, isAr])
-
-  // Registration Submit
-  const handleRegister = useCallback(async () => {
-    if (!validateRegForm()) return
-
-    setRegLoading(true)
-    try {
-      const res = await fetch('/api/auth/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(regForm),
-      })
-      const data = await res.json()
-      if (res.ok) {
-        toast.success(isAr ? 'تم إنشاء الحساب بنجاح! يمكنك الآن تسجيل الدخول.' : 'Account created successfully! You can now log in.')
-        setRegOpen(false)
-        setRegForm({ fullName: '', nameAr: '', email: '', phone: '', password: '', confirmPassword: '', role: '' })
-        setRegErrors({})
-      } else {
-        toast.error(data.error || (isAr ? 'فشل إنشاء الحساب' : 'Registration failed'))
-      }
-    } catch {
-      toast.error(isAr ? 'خطأ في الاتصال بالخادم' : 'Server connection error')
-    } finally {
-      setRegLoading(false)
-    }
-  }, [regForm, validateRegForm, isAr])
-
-  // Update reg field
-  const updateReg = (field: string, value: string) => {
-    setRegForm((prev) => ({ ...prev, [field]: value }))
-    if (regErrors[field as keyof RegErrors]) {
-      setRegErrors((prev) => {
-        const next = { ...prev }
-        delete next[field as keyof RegErrors]
-        return next
-      })
-    }
-  }
+  }, [email, password, isAr, resolveSession, setLoginPage])
 
   // Keyboard submit
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && !regOpen) handleLogin()
+      if (e.key === 'Enter') handleLogin()
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [handleLogin, regOpen])
+  }, [handleLogin])
 
   return (
     <div dir={dir} className="fixed inset-0 z-50 flex overflow-hidden">
@@ -544,235 +433,8 @@ export function LoginPage() {
             </motion.div>
           </motion.div>
 
-          {/* Register Link */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.55 }}
-            className="text-center text-sm text-muted-foreground"
-          >
-            {isAr ? 'ليس لديك حساب؟' : "Don't have an account?"}{' '}
-            <button
-              type="button"
-              onClick={() => setRegOpen(true)}
-              className="font-semibold text-[#038387] hover:text-[#025c5f] transition-colors"
-            >
-              {isAr ? 'إنشاء حساب' : 'Register'}
-            </button>
-          </motion.div>
-
-          {/* Demo hint */}
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.65 }}
-            className="text-center text-xs text-muted-foreground/60"
-          >
-            {isAr
-              ? 'للتجربة: admin@medcore.com / admin123'
-              : 'Demo: admin@medcore.com / admin123'}
-          </motion.p>
         </div>
       </motion.div>
-
-      {/* Registration Dialog */}
-      <Dialog open={regOpen} onOpenChange={setRegOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold">
-              {isAr ? 'إنشاء حساب جديد' : 'Create New Account'}
-            </DialogTitle>
-            <DialogDescription>
-              {isAr
-                ? 'أدخل بياناتك لإنشاء حساب في نظام MedCore ERP'
-                : 'Enter your details to create a MedCore ERP account'}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="grid gap-4 py-2">
-            {/* Full Name */}
-            <div className="space-y-1.5">
-              <Label htmlFor="reg-name" className="text-sm font-medium">
-                {isAr ? 'الاسم الكامل' : 'Full Name'} <span className="text-destructive">*</span>
-              </Label>
-              <div className="relative">
-                <User className="absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" size={16} />
-                <Input
-                  id="reg-name"
-                  value={regForm.fullName}
-                  onChange={(e) => updateReg('fullName', e.target.value)}
-                  placeholder={isAr ? 'د. أحمد محمد' : 'Dr. John Smith'}
-                  className={`ps-10 h-10 ${regErrors.fullName ? 'border-destructive' : ''}`}
-                />
-              </div>
-              {regErrors.fullName && (
-                <p className="text-xs text-destructive">{regErrors.fullName}</p>
-              )}
-            </div>
-
-            {/* Arabic Name (optional) */}
-            <div className="space-y-1.5">
-              <Label htmlFor="reg-name-ar" className="text-sm font-medium">
-                {isAr ? 'الاسم بالعربية (اختياري)' : 'Arabic Name (optional)'}
-              </Label>
-              <div className="relative">
-                <User className="absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" size={16} />
-                <Input
-                  id="reg-name-ar"
-                  value={regForm.nameAr}
-                  onChange={(e) => updateReg('nameAr', e.target.value)}
-                  placeholder={isAr ? 'د. أحمد محمد' : 'د. أحمد محمد'}
-                  dir="rtl"
-                  className="ps-10 h-10"
-                />
-              </div>
-            </div>
-
-            {/* Email */}
-            <div className="space-y-1.5">
-              <Label htmlFor="reg-email" className="text-sm font-medium">
-                {isAr ? 'البريد الإلكتروني' : 'Email'} <span className="text-destructive">*</span>
-              </Label>
-              <div className="relative">
-                <Mail className="absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" size={16} />
-                <Input
-                  id="reg-email"
-                  type="email"
-                  value={regForm.email}
-                  onChange={(e) => updateReg('email', e.target.value)}
-                  placeholder="name@hospital.com"
-                  dir="ltr"
-                  className={`ps-10 h-10 ${regErrors.email ? 'border-destructive' : ''}`}
-                />
-              </div>
-              {regErrors.email && (
-                <p className="text-xs text-destructive">{regErrors.email}</p>
-              )}
-            </div>
-
-            {/* Phone */}
-            <div className="space-y-1.5">
-              <Label htmlFor="reg-phone" className="text-sm font-medium">
-                {isAr ? 'رقم الهاتف' : 'Phone'} <span className="text-destructive">*</span>
-              </Label>
-              <div className="relative">
-                <Phone className="absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" size={16} />
-                <Input
-                  id="reg-phone"
-                  type="tel"
-                  value={regForm.phone}
-                  onChange={(e) => updateReg('phone', e.target.value)}
-                  placeholder={isAr ? '+966 5x xxx xxxx' : '+1 (555) 000-0000'}
-                  dir="ltr"
-                  className={`ps-10 h-10 ${regErrors.phone ? 'border-destructive' : ''}`}
-                />
-              </div>
-              {regErrors.phone && (
-                <p className="text-xs text-destructive">{regErrors.phone}</p>
-              )}
-            </div>
-
-            {/* Role */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">
-                {isAr ? 'الدور الوظيفي' : 'Role'} <span className="text-destructive">*</span>
-              </Label>
-              <Select value={regForm.role} onValueChange={(v) => updateReg('role', v)}>
-                <SelectTrigger className={`w-full h-10 ${regErrors.role ? 'border-destructive' : ''}`}>
-                  <SelectValue placeholder={isAr ? 'اختر الدور الوظيفي' : 'Select a role'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {roles.map((r) => (
-                    <SelectItem key={r.value} value={r.value}>
-                      {isAr ? r.ar : r.en}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {regErrors.role && (
-                <p className="text-xs text-destructive">{regErrors.role}</p>
-              )}
-            </div>
-
-            {/* Password */}
-            <div className="space-y-1.5">
-              <Label htmlFor="reg-password" className="text-sm font-medium">
-                {isAr ? 'كلمة المرور' : 'Password'} <span className="text-destructive">*</span>
-              </Label>
-              <div className="relative">
-                <Lock className="absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" size={16} />
-                <Input
-                  id="reg-password"
-                  type="password"
-                  value={regForm.password}
-                  onChange={(e) => updateReg('password', e.target.value)}
-                  placeholder={isAr ? '6 أحرف على الأقل' : 'Min 6 characters'}
-                  dir="ltr"
-                  className={`ps-10 h-10 ${regErrors.password ? 'border-destructive' : ''}`}
-                />
-              </div>
-              {regErrors.password && (
-                <p className="text-xs text-destructive">{regErrors.password}</p>
-              )}
-            </div>
-
-            {/* Confirm Password */}
-            <div className="space-y-1.5">
-              <Label htmlFor="reg-confirm" className="text-sm font-medium">
-                {isAr ? 'تأكيد كلمة المرور' : 'Confirm Password'}{' '}
-                <span className="text-destructive">*</span>
-              </Label>
-              <div className="relative">
-                <Lock className="absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" size={16} />
-                <Input
-                  id="reg-confirm"
-                  type="password"
-                  value={regForm.confirmPassword}
-                  onChange={(e) => updateReg('confirmPassword', e.target.value)}
-                  placeholder={isAr ? 'أعد إدخال كلمة المرور' : 'Re-enter password'}
-                  dir="ltr"
-                  className={`ps-10 h-10 ${regErrors.confirmPassword ? 'border-destructive' : ''}`}
-                />
-              </div>
-              {regErrors.confirmPassword && (
-                <p className="text-xs text-destructive">{regErrors.confirmPassword}</p>
-              )}
-            </div>
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setRegOpen(false)
-                setRegErrors({})
-              }}
-              className="flex-1 sm:flex-none"
-            >
-              {isAr ? 'إلغاء' : 'Cancel'}
-            </Button>
-            <motion.div whileTap={{ scale: 0.98 }}>
-              <Button
-                onClick={handleRegister}
-                disabled={regLoading}
-                className="flex-1 sm:flex-none text-white"
-                style={{
-                  background: 'linear-gradient(135deg, #038387 0%, #04a3a8 100%)',
-                }}
-              >
-                {regLoading ? (
-                  <span className="flex items-center gap-2">
-                    <Loader2 className="animate-spin" size={16} />
-                    {isAr ? 'جاري الإنشاء...' : 'Creating...'}
-                  </span>
-                ) : (
-                  isAr ? 'إنشاء حساب' : 'Create Account'
-                )}
-              </Button>
-            </motion.div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }
