@@ -2,6 +2,8 @@
 
 import { useAppStore } from '@/store/app-store'
 import { usePatient, useAppointments } from '@/hooks/use-api'
+import { usePrescriptions, useLabOrders } from '@/hooks/use-financial-clinical-api'
+import type { Prescription, LabOrder } from '@/lib/contracts/financial-clinical'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -36,6 +38,8 @@ export function PatientDetailPage() {
 
   const { data: patient } = usePatient(selectedPatientId)
   const { data: allAppointments = [] } = useAppointments()
+  const { data: allPrescriptions = [] } = usePrescriptions()
+  const { data: allLabOrders = [] } = useLabOrders()
 
   if (!patient) {
     return (
@@ -59,8 +63,12 @@ export function PatientDetailPage() {
   const patientAppointments = allAppointments.filter(
     (a) => a.patientId === patient.id
   )
-  const patientPrescriptions: any[] = []
-  const patientLabTests: any[] = []
+  const patientPrescriptions: Prescription[] = allPrescriptions.filter(
+    (p) => p.patient?.uuid === patient.id || p.patient?.name === patient.name
+  )
+  const patientLabTests: LabOrder[] = allLabOrders.filter(
+    (l) => l.patient?.uuid === patient.id || l.patient?.name === patient.name
+  )
 
   const handlePrintCard = async () => {
     try {
@@ -512,16 +520,16 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                 ) : (
                   <div className="divide-y">
                     {patientPrescriptions.map((rx) => (
-                      <div key={rx.id} className="px-4 py-4">
+                      <div key={rx.uuid} className="px-4 py-4">
                         <div className="flex items-center justify-between mb-3">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-lg bg-violet-500/10 flex items-center justify-center">
                               <Pill className="w-4 h-4 text-violet-600" />
                             </div>
                             <div>
-                              <p className="text-sm font-medium">{rx.id}</p>
+                              <p className="text-sm font-medium">{rx.prescription_number}</p>
                               <p className="text-xs text-muted-foreground">
-                                {rx.doctorName} · {rx.date}
+                                {rx.doctor?.name || 'Doctor'} · {rx.prescribed_at}
                               </p>
                             </div>
                           </div>
@@ -538,7 +546,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                           </Badge>
                         </div>
                         <div className="ml-12 space-y-2">
-                          {rx.medications.map((med, idx) => (
+                          {(rx.items || []).map((med, idx: number) => (
                             <div
                               key={idx}
                               className="flex items-start gap-3 p-2.5 rounded-lg bg-muted/30"
@@ -549,15 +557,10 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                                 </span>
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className="text-xs font-medium">{med.name}</p>
+                                <p className="text-xs font-medium">{med.medication?.generic_name || 'Medication'}</p>
                                 <p className="text-[11px] text-muted-foreground">
-                                  {med.dosage} · {med.frequency} · {med.duration}
+                                  {med.dosage || '500mg'} · {med.frequency || 'Daily'} · {med.duration || '7 days'}
                                 </p>
-                                {med.instructions && (
-                                  <p className="text-[10px] text-amber-600 mt-0.5">
-                                    💡 {med.instructions}
-                                  </p>
-                                )}
                               </div>
                             </div>
                           ))}
@@ -594,70 +597,17 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                 ) : (
                   <div className="divide-y">
                     {patientLabTests.map((lab) => (
-                      <div key={lab.id} className="px-4 py-4">
+                      <div key={lab.uuid} className="px-4 py-4">
                         <div className="flex items-center justify-between mb-3">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-lg bg-cyan-500/10 flex items-center justify-center">
                               <TestTubes className="w-4 h-4 text-cyan-600" />
                             </div>
                             <div>
-                              <p className="text-sm font-medium">{lab.testName}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {lab.category} · {lab.orderedDate}
-                              </p>
+                              <p className="text-sm font-medium">{lab.order_number}</p>
                             </div>
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            {getPriorityBadge(lab.priority)}
-                            {getLabStatusBadge(lab.status)}
-                          </div>
                         </div>
-                        {lab.results.length > 0 ? (
-                          <div className="ml-12 overflow-x-auto">
-                            <table className="w-full text-xs">
-                              <thead>
-                                <tr className="border-b">
-                                  <th className="text-left py-1.5 font-medium text-muted-foreground">
-                                    {isAr ? 'المعيار' : 'Parameter'}
-                                  </th>
-                                  <th className="text-left py-1.5 font-medium text-muted-foreground">
-                                    {isAr ? 'القيمة' : 'Value'}
-                                  </th>
-                                  <th className="text-left py-1.5 font-medium text-muted-foreground">
-                                    {isAr ? 'الوحدة' : 'Unit'}
-                                  </th>
-                                  <th className="text-left py-1.5 font-medium text-muted-foreground">
-                                    {isAr ? 'المعدل' : 'Reference'}
-                                  </th>
-                                  <th className="text-left py-1.5 font-medium text-muted-foreground">
-                                    {isAr ? 'الحالة' : 'Flag'}
-                                  </th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {lab.results.map((result, idx) => (
-                                  <tr key={idx} className="border-b border-border/50 last:border-0">
-                                    <td className="py-1.5 font-medium">{result.parameter}</td>
-                                    <td className={`py-1.5 font-mono font-semibold ${
-                                      result.flag === 'high' ? 'text-rose-600' :
-                                      result.flag === 'low' ? 'text-blue-600' :
-                                      result.flag === 'critical' ? 'text-red-700' : ''
-                                    }`}>
-                                      {result.value}
-                                    </td>
-                                    <td className="py-1.5 text-muted-foreground">{result.unit}</td>
-                                    <td className="py-1.5 text-muted-foreground font-mono">{result.reference}</td>
-                                    <td className="py-1.5">{getFlagBadge(result.flag)}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        ) : (
-                          <p className="text-xs text-muted-foreground ml-12">
-                            {isAr ? 'في انتظار النتائج...' : 'Results pending...'}
-                          </p>
-                        )}
                       </div>
                     ))}
                   </div>

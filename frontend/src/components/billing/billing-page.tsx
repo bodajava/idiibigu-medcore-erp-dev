@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { useInvoices } from '@/hooks/use-financial-clinical-api'
+import type { Invoice as InvoiceDTO } from '@/lib/contracts/financial-clinical'
 import { exportToCSV } from '@/lib/csv-export'
 import { generateInvoicePdf } from '@/lib/pdf-utils'
 import { toast } from 'sonner'
@@ -159,7 +160,7 @@ export function BillingPage() {
     toast.success(isAr ? `تم إرسال تذكير إلى ${patientName}` : `Reminder sent to ${patientName}`)
   }
 
-  const handlePrintInvoice = async (inv: any) => {
+  const handlePrintInvoice = async (inv: InvoiceDTO) => {
     try {
       await generateInvoicePdf(inv)
       toast.success(isAr ? 'تم إنشاء ملف PDF للفاتورة' : 'Invoice PDF generated')

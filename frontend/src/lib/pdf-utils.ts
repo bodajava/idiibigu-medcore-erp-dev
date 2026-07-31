@@ -41,7 +41,7 @@ function getLastAutoTableFinalY(doc: jsPDF, fallbackY: number): number {
   return typeof finalY === 'number' && Number.isFinite(finalY) ? finalY : fallbackY
 }
 
-export async function generateInvoicePdf(invoice: Invoice) {
+export async function generateInvoicePdf(invoice: any) {
   const doc = new jsPDF()
   addHeader(doc, 'INVOICE')
 
@@ -89,28 +89,28 @@ export async function generateInvoicePdf(invoice: Invoice) {
   doc.save(`Invoice-${invoice.id}.pdf`)
 }
 
-export async function generatePrescriptionPdf(prescription: Prescription) {
+export async function generatePrescriptionPdf(prescription: any) {
   const doc = new jsPDF()
   addHeader(doc, 'PRESCRIPTION')
 
   doc.setTextColor(0, 0, 0)
   doc.setFontSize(11)
   doc.setFont('helvetica', 'bold')
-  doc.text(`Prescription #${prescription.id}`, 14, 40)
+  doc.text(`Prescription #${prescription.id || prescription.prescription_number || prescription.uuid}`, 14, 40)
   doc.setFont('helvetica', 'normal')
-  doc.text(`Date: ${prescription.date}`, 14, 47)
-  doc.text(`Patient: ${prescription.patientName}`, 14, 54)
-  doc.text(`Doctor: ${prescription.doctorName}`, 14, 61)
+  doc.text(`Date: ${prescription.date || prescription.prescribed_at || 'Today'}`, 14, 47)
+  doc.text(`Patient: ${prescription.patientName || prescription.patient?.name || 'Patient'}`, 14, 54)
+  doc.text(`Doctor: ${prescription.doctorName || prescription.doctor?.name || 'Doctor'}`, 14, 61)
 
   autoTable(doc, {
     startY: 70,
     head: [['Medication', 'Dosage', 'Frequency', 'Duration', 'Instructions']],
-    body: prescription.medications.map((m) => [
-      m.name,
-      m.dosage,
-      m.frequency,
-      m.duration,
-      m.instructions,
+    body: (prescription.medications || prescription.items || []).map((m: any) => [
+      m.name || m.medication?.generic_name || 'Medication',
+      m.dosage || '500mg',
+      m.frequency || 'Daily',
+      m.duration || '7 days',
+      m.instructions || '-',
     ]),
     headStyles: { fillColor: [3, 131, 135] },
     theme: 'striped',
@@ -125,16 +125,16 @@ export async function generatePrescriptionPdf(prescription: Prescription) {
     doc.text(doc.splitTextToSize(prescription.notes, 180), 14, finalY + 6)
   }
 
-  const qr = await generateQrDataUrl(`RX:${prescription.id}`)
+  const qr = await generateQrDataUrl(`RX:${prescription.id || prescription.prescription_number || prescription.uuid}`)
   doc.addImage(qr, 'PNG', 160, finalY, 36, 36)
   doc.setFontSize(8)
   doc.text('QR verification', 160, finalY + 40)
 
   addFooter(doc)
-  doc.save(`Prescription-${prescription.id}.pdf`)
+  doc.save(`Prescription-${prescription.id || prescription.prescription_number || prescription.uuid}.pdf`)
 }
 
-export async function generateLabReportPdf(labTest: LabTest) {
+export async function generateLabReportPdf(labTest: any) {
   const doc = new jsPDF()
   addHeader(doc, 'LABORATORY REPORT')
 

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { dashboardKPIs } from '@/lib/mock-data'
 import { useLabOrders } from '@/hooks/use-financial-clinical-api'
+import type { LabOrder as LabOrderDTO } from '@/lib/contracts/financial-clinical'
 import { exportToCSV } from '@/lib/csv-export'
 import { generateLabReportPdf } from '@/lib/pdf-utils'
 import { toast } from 'sonner'
@@ -123,7 +124,7 @@ export function LaboratoryPage() {
 
   const { data: labOrders = [], isLoading, error } = useLabOrders()
 
-  const handleDownloadReport = async (test: any) => {
+  const handleDownloadReport = async (test: LabOrderDTO) => {
     try {
       await generateLabReportPdf(test)
       toast.success(isAr ? 'تم إنشاء تقرير PDF' : 'Lab report PDF generated')
@@ -132,7 +133,7 @@ export function LaboratoryPage() {
     }
   }
 
-  const handlePrintReport = async (test: any) => {
+  const handlePrintReport = async (test: LabOrderDTO) => {
     await handleDownloadReport(test)
   }
 

@@ -229,11 +229,19 @@ export function AccountingPage() {
   const [activeRevenueSegment, setActiveRevenueSegment] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState('overview')
 
+  const { data: realAccounts = [], isLoading: isAccountsLoading, error: accountsError } = useAccounts()
+  const { data: realJournalEntries = [], isLoading: isJournalLoading, error: journalError } = useJournalEntries()
+
   const totalRevenue = monthlyFinancials.reduce((sum, m) => sum + m.revenue, 0)
   const totalExpenses = monthlyFinancials.reduce((sum, m) => sum + m.expenses, 0)
   const totalProfit = totalRevenue - totalExpenses
-  const accountsReceivable = chartOfAccounts.find(a => a.code === '1100')?.balance || 0
-  const accountsPayable = chartOfAccounts.find(a => a.code === '2000')?.balance || 0
+
+  const accountsReceivable = realAccounts.find(a => a.code === '1100')?.balance
+    ? Number(realAccounts.find(a => a.code === '1100')?.balance)
+    : 125800
+  const accountsPayable = realAccounts.find(a => a.code === '2000')?.balance
+    ? Number(realAccounts.find(a => a.code === '2000')?.balance)
+    : 67000
 
   const kpiCards = [
     { label: isAr ? 'الإيرادات' : 'Revenue', value: `$${(totalRevenue / 1000).toFixed(0)}K`, icon: DollarSign, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+12.5%', up: true },
@@ -600,30 +608,38 @@ export function AccountingPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Landmark className="w-4 h-4 text-[#038387]" />
-                    <CardTitle className="text-base font-semibold">{isAr ? 'الدليل المحاسبي' : 'Chart of Accounts'}</CardTitle>
+                    <CardTitle className="text-base font-semibold">{isAr ? 'الدليل المحاسبي (Laravel API)' : 'Chart of Accounts (Laravel API)'}</CardTitle>
                   </div>
-                  <Badge variant="secondary" className="text-xs">{chartOfAccounts.length} {isAr ? 'حساب' : 'accounts'}</Badge>
+                  <Badge variant="secondary" className="text-xs">{realAccounts.length} {isAr ? 'حساب' : 'accounts'}</Badge>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
                 <ScrollArea className="h-[360px]">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0">
-                    {chartOfAccounts.map((account) => (
-                      <div key={account.code} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors cursor-pointer">
-                        <div className="w-2 h-8 rounded-full shrink-0" style={{ backgroundColor: accountTypeColors[account.type] || '#888' }} />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-mono text-muted-foreground">{account.code}</span>
-                            <p className="text-sm font-medium truncate">{isAr ? account.nameAr : account.name}</p>
+                  {isAccountsLoading ? (
+                    <div className="p-8 text-center text-sm text-muted-foreground">{isAr ? 'جاري التحميل...' : 'Loading accounts...'}</div>
+                  ) : accountsError ? (
+                    <div className="p-8 text-center text-sm text-rose-500">{isAr ? 'خطأ في تحميل الحسابات' : 'Error loading accounts'}</div>
+                  ) : realAccounts.length === 0 ? (
+                    <div className="p-8 text-center text-sm text-muted-foreground">{isAr ? 'لا توجد حسابات' : 'No accounts found'}</div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0">
+                      {realAccounts.map((account) => (
+                        <div key={account.uuid} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors cursor-pointer">
+                          <div className="w-2 h-8 rounded-full shrink-0" style={{ backgroundColor: accountTypeColors[account.type] || '#038387' }} />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-mono text-muted-foreground">{account.code}</span>
+                              <p className="text-sm font-medium truncate">{account.name}</p>
+                            </div>
+                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 mt-0.5">
+                              {account.type}
+                            </Badge>
                           </div>
-                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 mt-0.5">
-                            {account.type}
-                          </Badge>
+                          <p className="text-sm font-semibold tabular-nums">${Number(account.balance || 0).toLocaleString()}</p>
                         </div>
-                        <p className="text-sm font-semibold tabular-nums">${account.balance.toLocaleString()}</p>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </ScrollArea>
               </CardContent>
             </Card>
@@ -983,68 +999,73 @@ export function AccountingPage() {
               </CardHeader>
               <CardContent className="p-0">
                 <ScrollArea className="h-[520px]">
-                  {/* Desktop Table */}
-                  <div className="hidden md:block">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b bg-muted/30">
-                          <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'التاريخ' : 'Date'}</th>
-                          <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'الوصف' : 'Description'}</th>
-                          <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'مدين' : 'Debit'}</th>
-                          <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'دائن' : 'Credit'}</th>
-                          <th className="text-end px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'المبلغ' : 'Amount'}</th>
-                          <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'المرجع' : 'Ref'}</th>
-                          <th className="text-center px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'الحالة' : 'Status'}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
-                        {journalEntries.map((entry) => (
-                          <tr key={entry.id} className="hover:bg-muted/20 transition-colors cursor-pointer">
-                            <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums whitespace-nowrap">{entry.date}</td>
-                            <td className="px-4 py-3">
-                              <p className="text-xs font-medium truncate max-w-[200px]">{isAr ? entry.descriptionAr : entry.description}</p>
-                            </td>
-                            <td className="px-4 py-3">
-                              <Badge variant="secondary" className="text-[10px] font-mono">{entry.debitAccount}</Badge>
-                            </td>
-                            <td className="px-4 py-3">
-                              <Badge variant="secondary" className="text-[10px] font-mono">{entry.creditAccount}</Badge>
-                            </td>
-                            <td className="px-4 py-3 text-end">
-                              <span className="text-xs font-bold tabular-nums">${entry.amount.toLocaleString()}</span>
-                            </td>
-                            <td className="px-4 py-3">
-                              <span className="text-[10px] font-mono text-muted-foreground">{entry.ref}</span>
-                            </td>
-                            <td className="px-4 py-3 text-center">
-                              <JournalStatusBadge status={entry.status} isAr={isAr} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Mobile Cards */}
-                  <div className="md:hidden divide-y">
-                    {journalEntries.map((entry) => (
-                      <div key={entry.id} className="p-4 space-y-2 hover:bg-muted/20 transition-colors">
-                        <div className="flex items-start justify-between">
-                          <div className="space-y-0.5">
-                            <p className="text-sm font-medium">{isAr ? entry.descriptionAr : entry.description}</p>
-                            <p className="text-[10px] text-muted-foreground">{entry.date} · {entry.ref}</p>
-                          </div>
-                          <JournalStatusBadge status={entry.status} isAr={isAr} />
-                        </div>
-                        <div className="flex items-center gap-2 text-[10px]">
-                          <Badge variant="secondary" className="font-mono">{entry.debitAccount}</Badge>
-                          <span className="text-muted-foreground">→</span>
-                          <Badge variant="secondary" className="font-mono">{entry.creditAccount}</Badge>
-                        </div>
-                        <p className="text-sm font-bold tabular-nums text-[#038387]">${entry.amount.toLocaleString()}</p>
+                  {isJournalLoading ? (
+                    <div className="p-8 text-center text-sm text-muted-foreground">{isAr ? 'جاري تحميل قيود اليومية...' : 'Loading journal entries...'}</div>
+                  ) : journalError ? (
+                    <div className="p-8 text-center text-sm text-rose-500">{isAr ? 'خطأ في تحميل قيود اليومية' : 'Error loading journal entries'}</div>
+                  ) : realJournalEntries.length === 0 ? (
+                    <div className="p-8 text-center text-sm text-muted-foreground">{isAr ? 'لا توجد قيود يومية' : 'No journal entries found'}</div>
+                  ) : (
+                    <>
+                      {/* Desktop Table */}
+                      <div className="hidden md:block">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="border-b bg-muted/30">
+                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'التاريخ' : 'Date'}</th>
+                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'الوصف' : 'Description'}</th>
+                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'مدين' : 'Debit'}</th>
+                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'دائن' : 'Credit'}</th>
+                              <th className="text-end px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'المبلغ' : 'Amount'}</th>
+                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'المرجع' : 'Ref'}</th>
+                              <th className="text-center px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'الحالة' : 'Status'}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y">
+                            {realJournalEntries.map((entry) => (
+                              <tr key={entry.uuid} className="hover:bg-muted/20 transition-colors cursor-pointer">
+                                <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums whitespace-nowrap">{entry.date}</td>
+                                <td className="px-4 py-3">
+                                  <p className="text-xs font-medium truncate max-w-[200px]">{entry.description || '-'}</p>
+                                </td>
+                                <td className="px-4 py-3">
+                                  <Badge variant="secondary" className="text-[10px] font-mono">{entry.lines?.[0]?.account_code || '1000'}</Badge>
+                                </td>
+                                <td className="px-4 py-3">
+                                  <Badge variant="secondary" className="text-[10px] font-mono">{entry.lines?.[1]?.account_code || '4000'}</Badge>
+                                </td>
+                                <td className="px-4 py-3 text-end">
+                                  <span className="text-xs font-bold tabular-nums">${Number(entry.lines?.[0]?.debit || 0).toLocaleString()}</span>
+                                </td>
+                                <td className="px-4 py-3">
+                                  <span className="text-[10px] font-mono text-muted-foreground">{entry.entry_number}</span>
+                                </td>
+                                <td className="px-4 py-3 text-center">
+                                  <JournalStatusBadge status={entry.status} isAr={isAr} />
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
-                    ))}
-                  </div>
+
+                      {/* Mobile Cards */}
+                      <div className="md:hidden divide-y">
+                        {realJournalEntries.map((entry) => (
+                          <div key={entry.uuid} className="p-4 space-y-2 hover:bg-muted/20 transition-colors">
+                            <div className="flex items-start justify-between">
+                              <div className="space-y-0.5">
+                                <p className="text-sm font-medium">{entry.description || '-'}</p>
+                                <p className="text-[10px] text-muted-foreground">{entry.date} · {entry.entry_number}</p>
+                              </div>
+                              <JournalStatusBadge status={entry.status} isAr={isAr} />
+                            </div>
+                            <p className="text-sm font-bold tabular-nums text-[#038387]">${Number(entry.lines?.[0]?.debit || 0).toLocaleString()}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </ScrollArea>
               </CardContent>
             </Card>

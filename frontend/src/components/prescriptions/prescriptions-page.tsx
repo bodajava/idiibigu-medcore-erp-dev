@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
 import { usePrescriptions } from '@/hooks/use-financial-clinical-api'
+import type { Prescription as PrescriptionDTO } from '@/lib/contracts/financial-clinical'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -33,7 +34,7 @@ export function PrescriptionsPage() {
 
   const { data: prescriptions = [], isLoading, error } = usePrescriptions()
 
-  const handlePrintRx = async (rx: any) => {
+  const handlePrintRx = async (rx: PrescriptionDTO) => {
     try {
       await generatePrescriptionPdf(rx)
       toast.success(isAr ? 'تم إنشاء ملف الوصفة الطبية PDF' : 'Prescription PDF generated')

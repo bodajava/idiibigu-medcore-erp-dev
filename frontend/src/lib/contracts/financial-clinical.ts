@@ -202,3 +202,11 @@ export const dispensingSchema = z.object({
 export const medicationsListResponseSchema = LaravelEnvelopeSchema(z.array(medicationSchema))
 export const prescriptionsListResponseSchema = LaravelEnvelopeSchema(z.array(prescriptionSchema))
 export const prescriptionSingleResponseSchema = LaravelEnvelopeSchema(prescriptionSchema)
+
+// Infer Types from Zod Contracts
+export type Invoice = z.infer<typeof invoiceSchema>
+export type Account = z.infer<typeof accountSchema>
+export type JournalEntry = z.infer<typeof journalEntrySchema>
+export type LabOrder = z.infer<typeof labOrderSchema>
+export type Medication = z.infer<typeof medicationSchema>
+export type Prescription = z.infer<typeof prescriptionSchema>

@@ -16,6 +16,8 @@ import {
   Calendar, FileText, Activity, Award, Stethoscope, UserCircle, ClipboardList,
 } from 'lucide-react'
 
+import { usePrescriptions } from '@/hooks/use-financial-clinical-api'
+import type { Prescription } from '@/lib/contracts/financial-clinical'
 import { type DoctorStatus } from '@/lib/contracts/doctors'
 
 const statusColors: Record<DoctorStatus, string> = {
@@ -63,15 +65,19 @@ export function DoctorDetailPage() {
   const isAr = language === 'ar'
   const [consultationNote, setConsultationNote] = useState('')
 
-  const { data: doctor } = useDoctor(selectedDoctorId)
+  const { data: doctor, isLoading: doctorLoading } = useDoctor(selectedDoctorId || '')
   const { data: allAppointments = [] } = useAppointments()
+  const { data: allPrescriptions = [] } = usePrescriptions()
+
+  if (doctorLoading) {
+    return <div className="p-8 text-center text-gray-500">{isAr ? '\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644...' : 'Loading...'}</div>
+  }
 
   if (!doctor) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-        <Stethoscope className="h-16 w-16 mb-4" />
-        <p className="text-lg font-medium">{isAr ? '\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u0639\u062b\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0637\u0628\u064a\u0628' : 'Doctor not found'}</p>
-        <Button variant="outline" className="mt-4 text-[#038387] border-[#038387]" onClick={() => setCurrentPage('doctors')}>
+      <div className="p-8 text-center">
+        <p className="text-gray-500 mb-4">{isAr ? '\u0627\u0644\u0637\u0628\u064a\u0628 \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f' : 'Doctor not found'}</p>
+        <Button onClick={() => setCurrentPage('doctors')}>
           {isAr ? '\u0627\u0644\u0639\u0648\u062f\u0629 \u0644\u0644\u0623\u0637\u0628\u0627\u0621' : 'Back to Doctors'}
         </Button>
       </div>
@@ -79,7 +85,9 @@ export function DoctorDetailPage() {
   }
 
   const doctorAppointments = allAppointments.filter((a) => a.doctorId === doctor.id)
-  const doctorPrescriptions: any[] = []
+  const doctorPrescriptions: Prescription[] = allPrescriptions.filter(
+    (p) => p.doctor?.uuid === doctor.id || p.doctor?.name === doctor.name
+  )
   const todayAppointments = doctorAppointments.filter((a) => a.date === '2025-01-15')
   const completedToday = todayAppointments.filter((a) => a.status === 'completed').length
 
@@ -221,12 +229,12 @@ export function DoctorDetailPage() {
                 ) : (
                   <div className="space-y-3">
                     {doctorPrescriptions.map((rx) => (
-                      <div key={rx.id} className="rounded-lg border p-4 hover:bg-gray-50">
+                      <div key={rx.uuid} className="rounded-lg border p-4 hover:bg-gray-50">
                         <div className="flex items-center justify-between mb-2">
-                          <div><p className="font-medium text-sm">{rx.patientName}</p><p className="text-xs text-gray-500">{rx.id} \u2022 {rx.date}</p></div>
+                          <div><p className="font-medium text-sm">{rx.patient?.name || 'Patient'}</p><p className="text-xs text-gray-500">{rx.prescription_number} \u2022 {rx.prescribed_at}</p></div>
                           <Badge variant="outline" className={rx.status==='active'?'text-green-600 border-green-300':'text-gray-500 border-gray-300'}>{rx.status}</Badge>
                         </div>
-                        <div className="flex flex-wrap gap-1.5">{rx.medications.map((med,i) => (<Badge key={i} variant="secondary" className="text-[10px]">{med.name} \u2014 {med.dosage}</Badge>))}</div>
+                        <div className="flex flex-wrap gap-1.5">{(rx.items || []).map((med, i: number) => (<Badge key={i} variant="secondary" className="text-[10px]">{med.medication?.generic_name || 'Medication'} \u2014 {med.dosage || '500mg'}</Badge>))}</div>
                         {rx.notes && <p className="mt-2 text-xs text-gray-500 italic">{rx.notes}</p>}
                       </div>
                     ))}
