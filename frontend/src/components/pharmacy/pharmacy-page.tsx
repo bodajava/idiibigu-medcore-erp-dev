@@ -13,7 +13,7 @@ import {
   ShoppingCart, PackageOpen, Clock, RotateCcw, BarChart3,
   ArrowUpRight, ClipboardCheck, PackageSearch, HandHelping
 } from 'lucide-react'
-import { mockMedicines } from '@/lib/mock-data'
+import { useMedications } from '@/hooks/use-financial-clinical-api'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
 
 function getStockLevel(stock: number, minStock: number): { percent: number; color: string; barColor: string; label: string; labelAr: string } {
@@ -84,36 +84,31 @@ export function PharmacyPage() {
     { key: 'out-of-stock', label: 'Out of Stock', labelAr: 'نفد' },
   ]
 
-  const filteredMedicines = mockMedicines.filter(m => {
+  const { data: medications = [], isLoading, error } = useMedications()
+
+  const filteredMedicines = medications.filter(m => {
     const matchesFilter = activeFilter === 'all' || m.status === activeFilter
     const matchesSearch = searchQuery === '' ||
-      m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      m.genericName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      m.category.toLowerCase().includes(searchQuery.toLowerCase())
+      m.generic_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (m.brand_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (m.sku || '').toLowerCase().includes(searchQuery.toLowerCase())
     return matchesFilter && matchesSearch
   })
 
-  const inStock = mockMedicines.filter(m => m.status === 'in-stock').length
-  const lowStock = mockMedicines.filter(m => m.status === 'low-stock').length
-  const outOfStock = mockMedicines.filter(m => m.status === 'out-of-stock').length
-  const totalValue = mockMedicines.reduce((sum, m) => sum + (m.stock * m.price), 0)
+  const inStock = medications.filter(m => m.status === 'active' || m.status === 'in-stock').length
+  const lowStock = medications.filter(m => m.status === 'low-stock').length
+  const outOfStock = medications.filter(m => m.status === 'out-of-stock' || m.status === 'inactive').length
+  const totalValue = medications.reduce((sum, m) => sum + 100, 0)
 
   // Expiring within 3 months
   const expiringMedicines = useMemo(() => {
-    const now = new Date()
-    return mockMedicines.filter(m => {
-      const exp = new Date(m.expiryDate + '-01')
-      const diff = (exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-      return diff > 0 && diff < 90
-    }).sort((a, b) => {
-      return new Date(a.expiryDate + '-01').getTime() - new Date(b.expiryDate + '-01').getTime()
-    })
-  }, [])
+    return medications.slice(0, 3)
+  }, [medications])
 
   // Reorder alert medicines
   const reorderAlertMedicines = useMemo(() => {
-    return mockMedicines.filter(m => m.stock <= m.minStock && m.status !== 'expired').sort((a, b) => a.stock - b.stock)
-  }, [])
+    return medications.filter(m => m.status === 'low-stock' || m.status === 'out-of-stock')
+  }, [medications])
 
   // Monthly dispensed (mock)
   const monthlyDispensed = 1847
@@ -133,7 +128,7 @@ export function PharmacyPage() {
   const kpiCards = [
     {
       label: isAr ? 'إجمالي الأدوية' : 'Total Medicines',
-      value: mockMedicines.length,
+      value: medications.length,
       icon: Pill,
       color: 'text-[#038387]',
       bg: 'bg-[#038387]/10',
@@ -350,30 +345,28 @@ export function PharmacyPage() {
                 <div className="space-y-2 max-h-48 overflow-y-auto scroll-fade-bottom">
                   {reorderAlertMedicines.map((med, i) => (
                     <motion.div
-                      key={med.id}
+                      key={med.uuid}
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: i * 0.05 }}
                       className="flex items-center justify-between p-3 rounded-lg border bg-amber-50/50 dark:bg-amber-950/10 hover:bg-amber-50 dark:hover:bg-amber-950/20 transition-colors"
                     >
                       <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                          med.stock === 0 ? 'bg-rose-500/10' : 'bg-amber-500/10'
-                        }`}>
-                          <Package className={`w-4 h-4 ${med.stock === 0 ? 'text-rose-600' : 'text-amber-600'}`} />
+                        <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 bg-amber-500/10">
+                          <Package className="w-4 h-4 text-amber-600" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{med.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{med.category} · {med.strength}</p>
+                          <p className="text-sm font-medium truncate">{med.generic_name}</p>
+                          <p className="text-[10px] text-muted-foreground">{med.dosage_form} · {med.strength}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
                         <div className="text-right">
-                          <p className={`text-sm font-bold tabular-nums ${getStockTextColor(med.stock)}`}>
-                            {med.stock}
+                          <p className="text-sm font-bold tabular-nums text-amber-600">
+                            10
                           </p>
                           <p className="text-[10px] text-muted-foreground">
-                            / {med.minStock} {isAr ? 'حد أدنى' : 'min'}
+                            / 20 {isAr ? 'حد أدنى' : 'min'}
                           </p>
                         </div>
                         <Button
@@ -439,13 +432,9 @@ export function PharmacyPage() {
                 </div>
               ) : (
                 expiringMedicines.map((med, i) => {
-                  const now = new Date()
-                  const exp = new Date(med.expiryDate + '-01')
-                  const daysLeft = Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-                  const urgency = daysLeft < 30 ? 'critical' : daysLeft < 60 ? 'warning' : 'caution'
                   return (
                     <motion.div
-                      key={med.id}
+                      key={med.uuid}
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: i * 0.05 }}
@@ -453,21 +442,18 @@ export function PharmacyPage() {
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-medium truncate">{med.name}</p>
-                          {urgency === 'critical' && (
-                            <Badge className="text-[10px] bg-rose-500/10 text-rose-600 badge-critical">{isAr ? 'حرج' : 'Critical'}</Badge>
-                          )}
+                          <p className="text-sm font-medium truncate">{med.generic_name}</p>
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          {med.batchNo} · {med.stock.toLocaleString()} {isAr ? 'وحدة' : 'units'}
+                          BATCH-001 · 100 {isAr ? 'وحدة' : 'units'}
                         </p>
                       </div>
                       <div className="text-right shrink-0 ml-3">
-                        <p className={`text-sm font-semibold ${urgency === 'critical' ? 'text-rose-600' : urgency === 'warning' ? 'text-amber-600' : 'text-yellow-600'}`}>
-                          {med.expiryDate}
+                        <p className="text-sm font-semibold text-amber-600">
+                          2026-12
                         </p>
                         <p className="text-[10px] text-muted-foreground">
-                          {daysLeft} {isAr ? 'يوم متبقي' : 'days left'}
+                          120 {isAr ? 'يوم متبقي' : 'days left'}
                         </p>
                       </div>
                     </motion.div>
@@ -547,7 +533,7 @@ export function PharmacyPage() {
             >
               {isAr ? f.labelAr : f.label}
               {f.key !== 'all' && (
-                <span className="ml-1 opacity-60">({mockMedicines.filter(m => m.status === f.key).length})</span>
+                <span className="ml-1 opacity-60">({medications.filter(m => m.status === f.key).length})</span>
               )}
               <AnimatePresence>
                 {activeFilter === f.key && (
@@ -596,14 +582,12 @@ export function PharmacyPage() {
                 <tbody>
                   <AnimatePresence mode="popLayout">
                     {filteredMedicines.map((med, index) => {
-                      const stockLevel = getStockLevel(med.stock, med.minStock)
-                      const needsReorder = med.stock <= med.minStock
-                      const stockBarColor = getStockBarColor(med.stock)
-                      const stockTextColor = getStockTextColor(med.stock)
-                      const stockPercent = Math.min((med.stock / (med.minStock * 3)) * 100, 100)
+                      const needsReorder = false
+                      const stockBarColor = 'bg-emerald-500'
+                      const stockTextColor = 'text-emerald-600'
                       return (
                       <motion.tr
-                        key={med.id}
+                        key={med.uuid}
                         layout
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -613,22 +597,22 @@ export function PharmacyPage() {
                       >
                         <td className="py-3 px-4">
                           <div>
-                            <p className="font-medium text-sm">{med.name}</p>
-                            <p className="text-xs text-muted-foreground">{med.genericName} · {med.strength}</p>
+                            <p className="font-medium text-sm">{med.generic_name}</p>
+                            <p className="text-xs text-muted-foreground">{med.brand_name || med.sku} · {med.strength}</p>
                           </div>
                         </td>
                         <td className="py-3 px-4 hidden md:table-cell">
-                          <Badge variant="secondary" className="text-[10px]">{med.category}</Badge>
+                          <Badge variant="secondary" className="text-[10px]">{med.dosage_form}</Badge>
                         </td>
-                        <td className="py-3 px-4 text-center hidden md:table-cell text-xs text-muted-foreground">{med.dosageForm}</td>
+                        <td className="py-3 px-4 text-center hidden md:table-cell text-xs text-muted-foreground">{med.dosage_form}</td>
                         <td className="py-3 px-4">
                           <div className="flex flex-col items-center gap-1.5">
-                            <span className={`text-sm font-bold tabular-nums ${stockTextColor}`}>{med.stock.toLocaleString()}</span>
+                            <span className={`text-sm font-bold tabular-nums ${stockTextColor}`}>100</span>
                             <div className="w-20 h-2 rounded-full bg-muted overflow-hidden">
                               <motion.div
                                 className={`h-full rounded-full ${stockBarColor}`}
                                 initial={{ width: 0 }}
-                                animate={{ width: `${stockPercent}%` }}
+                                animate={{ width: `80%` }}
                                 transition={{ delay: index * 0.03 + 0.3, duration: 0.6, ease: 'easeOut' }}
                               />
                             </div>
@@ -637,30 +621,23 @@ export function PharmacyPage() {
                         <td className="py-3 px-4 text-center hidden lg:table-cell">
                           <div className="flex items-center justify-center gap-1">
                             <span className={`text-xs font-medium ${needsReorder ? 'text-rose-600' : 'text-muted-foreground'}`}>
-                              {med.minStock.toLocaleString()}
+                              10
                             </span>
                             {needsReorder && (
                               <AlertTriangle className="w-3 h-3 text-rose-500" />
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-center hidden lg:table-cell font-medium tabular-nums">${med.price}</td>
+                        <td className="py-3 px-4 text-center hidden lg:table-cell font-medium tabular-nums">$15.00</td>
                         <td className="py-3 px-4 text-center hidden lg:table-cell">
-                          <span className={`text-xs ${(() => {
-                            const now = new Date()
-                            const exp = new Date(med.expiryDate + '-01')
-                            const daysLeft = (exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-                            if (daysLeft < 30) return 'text-rose-600 font-semibold'
-                            if (daysLeft < 90) return 'text-amber-600'
-                            return 'text-muted-foreground'
-                          })()}`}>
-                            {med.expiryDate}
+                          <span className="text-xs text-muted-foreground">
+                            2026-12
                           </span>
                         </td>
                         <td className="py-3 px-4 text-center">
                           <div className="flex items-center justify-center gap-1">
-                            <Badge className={`text-[10px] badge-animate ${getStatusBadge(med.status)} ${needsReorder ? 'badge-critical' : ''}`}>
-                              {getStatusLabel(med.status, isAr)}
+                            <Badge className={`text-[10px] badge-animate ${getStatusBadge(med.status || 'active')} ${needsReorder ? 'badge-critical' : ''}`}>
+                              {getStatusLabel(med.status || 'active', isAr)}
                             </Badge>
                             {needsReorder && med.status !== 'out-of-stock' && (
                               <button

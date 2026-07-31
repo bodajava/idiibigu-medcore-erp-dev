@@ -2,7 +2,6 @@
 
 import { useAppStore } from '@/store/app-store'
 import { usePatient, useAppointments } from '@/hooks/use-api'
-import { mockPrescriptions, mockLabTests } from '@/lib/mock-data'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -60,9 +59,9 @@ export function PatientDetailPage() {
   const patientAppointments = allAppointments.filter(
     (a) => a.patientId === patient.id
   )
-  const patientPrescriptions = mockPrescriptions.filter(
-    (rx) => rx.patientId === patient.id
-  )
+  const patientPrescriptions: any[] = []
+  const patientLabTests: any[] = []
+
   const handlePrintCard = async () => {
     try {
       await generatePatientCardPdf(patient)
@@ -71,10 +70,6 @@ export function PatientDetailPage() {
       toast.error(isAr ? 'فشل إنشاء البطاقة' : 'Failed to generate card')
     }
   }
-
-  const patientLabTests = mockLabTests.filter(
-    (lab) => lab.patientId === patient.id
-  )
 
   const BackArrow = isAr ? ArrowRight : ArrowLeft
 

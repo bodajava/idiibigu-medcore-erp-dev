@@ -141,9 +141,7 @@ export const labOrderSchema = z.object({
   items: z.array(labOrderItemSchema).optional(),
 })
 
-export const labTestsListResponseSchema = LaravelEnvelopeSchema(z.array(labTestSchema))
-export const labOrdersListResponseSchema = LaravelEnvelopeSchema(z.array(labOrderSchema))
-export const labOrderSingleResponseSchema = LaravelEnvelopeSchema(labOrderSchema)
+export const labTestCatalogSchema = labTestSchema
 
 // --- Pharmacy Schemas ---
 export const medicationSchema = z.object({
@@ -184,8 +182,13 @@ export const prescriptionSchema = z.object({
     uuid: z.string(),
     name: z.string(),
   }).nullable().optional(),
+  doctor: z.object({
+    uuid: z.string(),
+    name: z.string(),
+  }).nullable().optional(),
   status: z.string(),
   prescribed_at: z.string(),
+  notes: z.string().nullable().optional(),
   items: z.array(prescriptionItemSchema).optional(),
 })
 

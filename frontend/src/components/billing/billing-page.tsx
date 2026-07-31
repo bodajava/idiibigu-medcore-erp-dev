@@ -14,7 +14,7 @@ import {
   Bell, ArrowUpRight, ArrowDownRight, BarChart3, FileText, ClipboardList
 } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
-import { mockInvoices } from '@/lib/mock-data'
+import { useInvoices } from '@/hooks/use-financial-clinical-api'
 import { exportToCSV } from '@/lib/csv-export'
 import { generateInvoicePdf } from '@/lib/pdf-utils'
 import { toast } from 'sonner'
@@ -115,30 +115,33 @@ export function BillingPage() {
     { key: 'partial', label: 'Partial', labelAr: 'جزئي' },
   ]
 
-  const filteredInvoices = mockInvoices.filter(inv => {
+  const { data: invoices = [], isLoading, error } = useInvoices()
+
+  const filteredInvoices = invoices.filter(inv => {
     const matchesFilter = activeFilter === 'all' || inv.status === activeFilter
     const matchesSearch = searchQuery === '' ||
-      inv.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      inv.id.toLowerCase().includes(searchQuery.toLowerCase())
+      (inv.patient?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      inv.invoice_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      inv.uuid.toLowerCase().includes(searchQuery.toLowerCase())
     return matchesFilter && matchesSearch
   })
 
-  const totalRevenue = mockInvoices.reduce((s, i) => s + i.amount, 0)
-  const totalPaid = mockInvoices.reduce((s, i) => s + i.paid, 0)
-  const totalPending = mockInvoices.filter(i => i.status === 'pending').reduce((s, i) => s + i.amount, 0)
-  const totalOverdue = mockInvoices.filter(i => i.status === 'overdue').reduce((s, i) => s + i.amount, 0)
-  const paidThisMonth = mockInvoices.filter(i => i.status === 'paid').reduce((s, i) => s + i.amount, 0)
+  const totalRevenue = invoices.reduce((s, i) => s + Number(i.total_amount || 0), 0)
+  const totalPaid = invoices.reduce((s, i) => s + Number(i.paid_amount || 0), 0)
+  const totalPending = invoices.filter(i => i.status === 'pending').reduce((s, i) => s + Number(i.balance_amount || 0), 0)
+  const totalOverdue = invoices.filter(i => i.status === 'overdue').reduce((s, i) => s + Number(i.balance_amount || 0), 0)
+  const paidThisMonth = invoices.filter(i => i.status === 'paid').reduce((s, i) => s + Number(i.paid_amount || 0), 0)
   const collectionRate = totalRevenue > 0 ? ((totalPaid / totalRevenue) * 100).toFixed(1) : '0'
 
   const handleExport = () => {
-    const csvData: BillingCsvRow[] = filteredInvoices.map(inv => ({
-      'Invoice': inv.id,
-      'Patient': inv.patientName,
-      'Amount': inv.amount,
-      'Paid': inv.paid,
+    const csvData = filteredInvoices.map(inv => ({
+      'Invoice': inv.invoice_number,
+      'Patient': inv.patient?.name || '',
+      'Amount': inv.total_amount,
+      'Paid': inv.paid_amount,
       'Status': inv.status,
-      'Payment Method': inv.paymentMethod,
-      'Date': inv.date,
+      'Payment Method': 'cash',
+      'Date': inv.created_at || '',
     }))
     exportToCSV(csvData, [
       { key: 'Invoice', label: 'Invoice #' },
@@ -156,7 +159,7 @@ export function BillingPage() {
     toast.success(isAr ? `تم إرسال تذكير إلى ${patientName}` : `Reminder sent to ${patientName}`)
   }
 
-  const handlePrintInvoice = async (inv: typeof mockInvoices[number]) => {
+  const handlePrintInvoice = async (inv: any) => {
     try {
       await generateInvoicePdf(inv)
       toast.success(isAr ? 'تم إنشاء ملف PDF للفاتورة' : 'Invoice PDF generated')
@@ -415,7 +418,7 @@ export function BillingPage() {
                 <p className="text-xs text-muted-foreground">{isAr ? 'المتأخر السداد' : 'Overdue Total'}</p>
                 <p className="text-2xl font-bold text-rose-600 mt-1">${totalOverdue.toLocaleString()}</p>
                 <p className="text-[10px] text-rose-500 mt-1">
-                  {mockInvoices.filter(i => i.status === 'overdue').length} {isAr ? 'فاتورة متأخرة' : 'overdue invoice(s)'}
+                  {invoices.filter(i => i.status === 'overdue').length} {isAr ? 'فاتورة متأخرة' : 'overdue invoice(s)'}
                 </p>
               </div>
             </div>
@@ -424,46 +427,52 @@ export function BillingPage() {
       </motion.div>
 
       {/* Status Filter Tabs with Animated Underline */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5 }}
-        className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between"
-      >
-        <div className="relative flex items-center gap-1">
-          {filters.map(f => (
-            <button
-              key={f.key}
-              onClick={() => setActiveFilter(f.key)}
-              className={`relative px-4 py-2 text-xs font-medium rounded-lg transition-colors ${
-                activeFilter === f.key
-                  ? 'text-[#038387]'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-              }`}
+      {/* Search & Filters */}
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder={isAr ? 'بحث برقم الفاتورة أو المريض...' : 'Search by invoice # or patient...'}
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="pl-9 h-9"
+            />
+          </div>
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+            <Button
+              variant={activeFilter === 'all' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setActiveFilter('all')}
+              className={activeFilter === 'all' ? 'bg-[#038387] hover:bg-[#038387]/90' : ''}
             >
-              {isAr ? f.labelAr : f.label}
-              {f.key !== 'all' && (
-                <span className="ml-1 opacity-60">({mockInvoices.filter(i => i.status === f.key).length})</span>
-              )}
-              <AnimatePresence>
-                {activeFilter === f.key && (
-                  <motion.div
-                    layoutId="billing-filter-underline"
-                    className="absolute bottom-0 left-2 right-2 h-0.5 bg-[#038387] rounded-full"
-                    initial={{ opacity: 0, scaleX: 0 }}
-                    animate={{ opacity: 1, scaleX: 1 }}
-                    exit={{ opacity: 0, scaleX: 0 }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                  />
-                )}
-              </AnimatePresence>
-            </button>
-          ))}
-        </div>
-        <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder={isAr ? 'بحث بالاسم أو رقم الفاتورة...' : 'Search by patient or invoice...'}
-            className="pl-10 h-9 text-sm input-focus-glow" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+              {isAr ? 'الكل' : 'All'}
+            </Button>
+            <Button
+              variant={activeFilter === 'paid' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setActiveFilter('paid')}
+              className={activeFilter === 'paid' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
+            >
+              {isAr ? 'مدفوعة' : 'Paid'}
+            </Button>
+            <Button
+              variant={activeFilter === 'pending' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setActiveFilter('pending')}
+              className={activeFilter === 'pending' ? 'bg-amber-600 hover:bg-amber-700' : ''}
+            >
+              {isAr ? 'معلقة' : 'Pending'}
+            </Button>
+            <Button
+              variant={activeFilter === 'overdue' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setActiveFilter('overdue')}
+              className={activeFilter === 'overdue' ? 'bg-rose-600 hover:bg-rose-700' : ''}
+            >
+              {isAr ? 'متأخرة' : 'Overdue'}
+            </Button>
+          </div>
         </div>
       </motion.div>
 
@@ -471,13 +480,13 @@ export function BillingPage() {
       <div className="space-y-3">
         <AnimatePresence mode="popLayout">
           {filteredInvoices.map((inv, index) => {
-            const balance = inv.amount - inv.paid
+            const balance = Number(inv.balance_amount || 0)
             const isOverdue = inv.status === 'overdue'
-            const dueDate = new Date(inv.date)
+            const dueDate = new Date(inv.created_at || Date.now())
             dueDate.setDate(dueDate.getDate() + 30)
             return (
               <motion.div
-                key={inv.id}
+                key={inv.uuid}
                 layout
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -485,34 +494,25 @@ export function BillingPage() {
                 transition={{ delay: index * 0.03, duration: 0.3 }}
               >
                 <Card className={`medical-card cursor-pointer hover-elevate ${isOverdue ? 'border-rose-200 dark:border-rose-800/50' : ''}`}
-                  onClick={() => { setSelectedPatientId(inv.patientId); setCurrentPage('patient-detail') }}>
+                  onClick={() => { if (inv.patient?.uuid) { setSelectedPatientId(inv.patient.uuid); setCurrentPage('patient-detail') } }}>
                   <CardContent className="p-4">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
                       <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
-                          inv.paymentMethod === 'insurance' ? 'bg-[#038387]/10' : 'bg-amber-500/10'
-                        }`}>
-                          {inv.paymentMethod === 'insurance' ? (
-                            <Shield className="w-6 h-6 text-[#038387]" />
-                          ) : (
-                            <DollarSign className="w-5 h-5 text-amber-600" />
-                          )}
+                        <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 bg-amber-500/10">
+                          <DollarSign className="w-5 h-5 text-amber-600" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-sm font-semibold">{inv.id}</h3>
+                            <h3 className="text-sm font-semibold">{inv.invoice_number}</h3>
                             <Badge className={`text-[10px] ${getStatusBadge(inv.status)} ${isOverdue ? 'badge-critical' : 'badge-animate'}`}>
                               {getStatusLabel(inv.status, isAr)}
                             </Badge>
-                            {inv.insuranceProvider && (
-                              <Badge variant="outline" className="text-[10px]">{inv.insuranceProvider}</Badge>
-                            )}
                           </div>
-                          <p className="text-xs text-muted-foreground mt-0.5">{inv.patientName} · {inv.date}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">{inv.patient?.name || 'Patient'} · {inv.created_at}</p>
 
                           {/* Payment method badge + due date */}
                           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                            {getPaymentMethodBadge(inv.paymentMethod, isAr)}
+                            {getPaymentMethodBadge('cash', isAr)}
                             <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
                               <CalendarDays className="w-3 h-3" />
                               {isAr ? 'تاريخ الاستحقاق' : 'Due'}: {dueDate.toISOString().split('T')[0]}
@@ -521,7 +521,7 @@ export function BillingPage() {
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-lg font-bold tabular-nums">${inv.amount.toLocaleString()}</p>
+                        <p className="text-lg font-bold tabular-nums">${Number(inv.total_amount).toLocaleString()}</p>
                         {balance > 0 && (
                           <p className={`text-xs font-medium ${isOverdue ? 'text-rose-600' : 'text-amber-600'}`}>
                             {isAr ? 'متبقي' : 'Balance'}: ${balance.toLocaleString()}
@@ -535,9 +535,9 @@ export function BillingPage() {
                         )}
                         {inv.status === 'partial' && (
                           <div className="mt-1">
-                            <Progress value={(inv.paid / inv.amount) * 100} className="h-1.5 w-16" />
+                            <Progress value={(Number(inv.paid_amount) / (Number(inv.total_amount) || 1)) * 100} className="h-1.5 w-16" />
                             <p className="text-[10px] text-muted-foreground mt-0.5">
-                              {((inv.paid / inv.amount) * 100).toFixed(0)}% {isAr ? 'مدفوع' : 'paid'}
+                              {((Number(inv.paid_amount) / (Number(inv.total_amount) || 1)) * 100).toFixed(0)}% {isAr ? 'مدفوع' : 'paid'}
                             </p>
                           </div>
                         )}
@@ -547,14 +547,14 @@ export function BillingPage() {
                     {/* Items preview */}
                     <div className="mt-3 pt-3 border-t border-border/50">
                       <div className="flex flex-wrap gap-1.5">
-                        {inv.items.slice(0, 3).map((item, i) => (
+                        {(inv.items || []).slice(0, 3).map((item, i) => (
                           <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                            {item.description} ×{item.qty} = ${(item.qty * item.price).toLocaleString()}
+                            {item.description} ×{item.quantity} = ${Number(item.total_amount || 0).toLocaleString()}
                           </span>
                         ))}
-                        {inv.items.length > 3 && (
+                        {(inv.items || []).length > 3 && (
                           <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                            +{inv.items.length - 3} {isAr ? 'أكثر' : 'more'}
+                            +{(inv.items || []).length - 3} {isAr ? 'أكثر' : 'more'}
                           </span>
                         )}
                       </div>
@@ -573,7 +573,7 @@ export function BillingPage() {
                       </Button>
                       {isOverdue && (
                         <Button variant="ghost" size="sm" className="h-7 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                          onClick={(e) => { e.stopPropagation(); handleSendReminder(inv.id, inv.patientName) }}>
+                          onClick={(e) => { e.stopPropagation(); handleSendReminder(inv.uuid, inv.patient?.name || 'Patient') }}>
                           <Bell className="w-3 h-3 mr-1" />
                           {isAr ? 'إرسال تذكير' : 'Send Reminder'}
                         </Button>

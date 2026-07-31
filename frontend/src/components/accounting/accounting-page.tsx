@@ -18,7 +18,7 @@ import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, Legend, ComposedChart, ReferenceLine
 } from 'recharts'
-import { mockInvoices } from '@/lib/mock-data'
+import { useAccounts, useJournalEntries } from '@/hooks/use-financial-clinical-api'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState, useMemo } from 'react'
 

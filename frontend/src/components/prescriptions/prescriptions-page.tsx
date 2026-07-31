@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
-import { mockPrescriptions } from '@/lib/mock-data'
+import { usePrescriptions } from '@/hooks/use-financial-clinical-api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -31,7 +31,9 @@ export function PrescriptionsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
-  const handlePrintRx = async (rx: typeof mockPrescriptions[number]) => {
+  const { data: prescriptions = [], isLoading, error } = usePrescriptions()
+
+  const handlePrintRx = async (rx: any) => {
     try {
       await generatePrescriptionPdf(rx)
       toast.success(isAr ? 'تم إنشاء ملف الوصفة الطبية PDF' : 'Prescription PDF generated')
@@ -40,11 +42,11 @@ export function PrescriptionsPage() {
     }
   }
 
-  const filtered = mockPrescriptions.filter((rx) => {
+  const filtered = prescriptions.filter((rx) => {
     const matchSearch =
-      rx.id.toLowerCase().includes(search.toLowerCase()) ||
-      rx.patientName.toLowerCase().includes(search.toLowerCase()) ||
-      rx.doctorName.toLowerCase().includes(search.toLowerCase())
+      rx.prescription_number.toLowerCase().includes(search.toLowerCase()) ||
+      (rx.patient?.name || '').toLowerCase().includes(search.toLowerCase()) ||
+      (rx.doctor?.name || '').toLowerCase().includes(search.toLowerCase())
     const matchStatus = statusFilter === 'all' || rx.status === statusFilter
     return matchSearch && matchStatus
   })
@@ -89,14 +91,14 @@ export function PrescriptionsPage() {
       {/* Prescription Cards */}
       <div className="space-y-4">
         {filtered.map((rx, index) => {
-          const sc = statusConfig[rx.status]
-          const isExpanded = expandedId === rx.id
+          const sc = statusConfig[(rx.status as RxStatus) || 'active'] || statusConfig.active
+          const isExpanded = expandedId === rx.uuid
           return (
-            <motion.div key={rx.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.06 }}>
+            <motion.div key={rx.uuid} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.06 }}>
               <Card className="medical-card overflow-hidden">
                 <CardContent className="p-0">
                   {/* Main Row */}
-                  <div className="flex items-center gap-4 p-4 cursor-pointer" onClick={() => toggleExpand(rx.id)}>
+                  <div className="flex items-center gap-4 p-4 cursor-pointer" onClick={() => toggleExpand(rx.uuid)}>
                     {/* Rx Icon + QR indicator */}
                     <div className="relative flex-shrink-0">
                       <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#038387]/10">
@@ -108,13 +110,13 @@ export function PrescriptionsPage() {
                     {/* Info */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-semibold text-gray-900">{rx.id}</h3>
+                        <h3 className="font-semibold text-gray-900">{rx.prescription_number}</h3>
                         <Badge className={`${sc.bg} ${sc.color} text-[10px] border-0`}>{sc[language]}</Badge>
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
-                        <span className="flex items-center gap-1"><User className="h-3.5 w-3.5" />{rx.patientName}</span>
-                        <span className="flex items-center gap-1"><Stethoscope className="h-3.5 w-3.5" />{rx.doctorName}</span>
-                        <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{rx.date}</span>
+                        <span className="flex items-center gap-1"><User className="h-3.5 w-3.5" />{rx.patient?.name || 'Patient'}</span>
+                        <span className="flex items-center gap-1"><Stethoscope className="h-3.5 w-3.5" />{rx.doctor?.name || 'Doctor'}</span>
+                        <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{rx.prescribed_at}</span>
                       </div>
                     </div>
 
@@ -124,7 +126,7 @@ export function PrescriptionsPage() {
                         <Printer className="mr-1.5 h-3.5 w-3.5" />
                         <span className="hidden sm:inline">{isAr ? '\u0637\u0628\u0627\u0639\u0629' : 'Print'}</span>
                       </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); toggleExpand(rx.id) }}>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); toggleExpand(rx.uuid) }}>
                         {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                       </Button>
                     </div>
@@ -138,7 +140,7 @@ export function PrescriptionsPage() {
                         <div>
                           <h4 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
                             <Pill className="h-4 w-4 text-[#038387]" />
-                            {isAr ? '\u0627\u0644\u0623\u062f\u0648\u064a\u0629' : 'Medications'} ({rx.medications.length})
+                            {isAr ? '\u0627\u0644\u0623\u062f\u0648\u064a\u0629' : 'Medications'} ({(rx.items || []).length})
                           </h4>
                           <div className="rounded-lg border overflow-hidden">
                             <div className="overflow-x-auto">
@@ -151,13 +153,13 @@ export function PrescriptionsPage() {
                                 <th className="p-3 hidden lg:table-cell">{isAr ? '\u0627\u0644\u062a\u0639\u0644\u064a\u0645\u0627\u062a' : 'Instructions'}</th>
                               </tr></thead>
                               <tbody className="divide-y">
-                                {rx.medications.map((med, i) => (
+                                {(rx.items || []).map((med, i) => (
                                   <tr key={i} className="hover:bg-gray-50/50">
-                                    <td className="p-3 font-medium text-gray-900">{med.name}</td>
-                                    <td className="p-3"><Badge variant="outline" className="text-[#038387] border-[#038387]/30 font-mono text-xs">{med.dosage}</Badge></td>
-                                    <td className="p-3 text-gray-600 hidden md:table-cell">{med.frequency}</td>
-                                    <td className="p-3 text-gray-600 hidden md:table-cell">{med.duration}</td>
-                                    <td className="p-3 text-gray-500 text-xs hidden lg:table-cell">{med.instructions}</td>
+                                    <td className="p-3 font-medium text-gray-900">{med.medication?.generic_name || 'Medication'}</td>
+                                    <td className="p-3"><Badge variant="outline" className="text-[#038387] border-[#038387]/30 font-mono text-xs">{med.dosage || '500mg'}</Badge></td>
+                                    <td className="p-3 text-gray-600 hidden md:table-cell">{med.frequency || 'Daily'}</td>
+                                    <td className="p-3 text-gray-600 hidden md:table-cell">{med.duration || '7 days'}</td>
+                                    <td className="p-3 text-gray-500 hidden lg:table-cell text-xs">-</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -168,13 +170,10 @@ export function PrescriptionsPage() {
 
                         {/* Notes */}
                         {rx.notes && (
-                          <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
-                            <div className="flex items-start gap-2">
-                              <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
-                              <div>
-                                <p className="text-xs font-medium text-amber-800">{isAr ? '\u0645\u0644\u0627\u062d\u0638\u0627\u062a' : 'Notes'}</p>
-                                <p className="text-sm text-amber-700">{rx.notes}</p>
-                              </div>
+                          <div className="bg-amber-50/50 rounded-lg p-3 text-xs text-amber-900 border border-amber-200/50 flex items-start gap-2">
+                            <AlertCircle className="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                            <div>
+                              <span className="font-semibold">{isAr ? '\u0645\u0644\u0627\u062d\u0638\u0627\u062a \u0627\u0644\u0637\u0628\u064a\u0628:' : 'Doctor Notes:'}</span> {rx.notes}
                             </div>
                           </div>
                         )}

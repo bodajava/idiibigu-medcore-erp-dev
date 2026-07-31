@@ -14,7 +14,8 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { FileText, Plus, X, Pill, AlertTriangle, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import { mockPatients, mockDoctors, mockMedicines } from '@/lib/mock-data'
+import { mockPatients, mockDoctors } from '@/lib/mock-data'
+import { useMedications } from '@/hooks/use-financial-clinical-api'
 
 interface MedicationEntry {
   name: string
@@ -50,9 +51,11 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
     setMedications(prev => prev.map((m, i) => i === index ? { ...m, [field]: value } : m))
   }
 
-  const filteredMedicines = mockMedicines.filter(m =>
-    m.name.toLowerCase().includes(medicationSearch.toLowerCase()) ||
-    m.genericName.toLowerCase().includes(medicationSearch.toLowerCase())
+  const { data: realMedications = [] } = useMedications()
+
+  const filteredMedicines = realMedications.filter(m =>
+    m.generic_name.toLowerCase().includes(medicationSearch.toLowerCase()) ||
+    (m.brand_name || '').toLowerCase().includes(medicationSearch.toLowerCase())
   )
 
   const handleSubmit = async () => {
@@ -163,16 +166,16 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
                 <div className="absolute z-50 top-full mt-1 w-full rounded-lg border bg-popover shadow-md max-h-40 overflow-y-auto">
                   {filteredMedicines.slice(0, 6).map(m => (
                     <button
-                      key={m.id}
+                      key={m.uuid}
                       className="w-full text-left px-3 py-2 text-xs hover:bg-muted/50 flex items-center justify-between border-b last:border-0"
                       onClick={() => {
-                        updateMedication(medications.length - 1, 'name', m.name)
+                        updateMedication(medications.length - 1, 'name', m.generic_name)
                         updateMedication(medications.length - 1, 'dosage', m.strength)
                         setMedicationSearch('')
                       }}
                     >
-                      <span className="font-medium">{m.name}</span>
-                      <span className="text-muted-foreground">{m.strength} · {m.dosageForm}</span>
+                      <span className="font-medium">{m.generic_name}</span>
+                      <span className="text-muted-foreground">{m.strength} · {m.dosage_form}</span>
                     </button>
                   ))}
                   {filteredMedicines.length === 0 && (

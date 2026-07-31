@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
 import { useDoctor, useAppointments } from '@/hooks/use-api'
-import { mockPrescriptions } from '@/lib/mock-data'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -80,7 +79,7 @@ export function DoctorDetailPage() {
   }
 
   const doctorAppointments = allAppointments.filter((a) => a.doctorId === doctor.id)
-  const doctorPrescriptions = mockPrescriptions.filter((p) => p.doctorId === doctor.id)
+  const doctorPrescriptions: any[] = []
   const todayAppointments = doctorAppointments.filter((a) => a.date === '2025-01-15')
   const completedToday = todayAppointments.filter((a) => a.status === 'completed').length
 

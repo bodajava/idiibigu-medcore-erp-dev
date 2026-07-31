@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Pharmacy;
 
+use App\Services\Tenant\TenantService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreMedicationRequest extends FormRequest
 {
@@ -18,8 +20,8 @@ class StoreMedicationRequest extends FormRequest
         return [
             'sku' => [
                 'required', 'string', 'max:50',
-                \Illuminate\Validation\Rule::unique('medications', 'sku')
-                    ->where('company_id', app(\App\Services\Tenant\TenantService::class)->activeCompanyId()),
+                Rule::unique('medications', 'sku')
+                    ->where('company_id', app(TenantService::class)->activeCompanyId()),
             ],
             'generic_name' => ['required', 'string', 'max:255'],
             'brand_name' => ['nullable', 'string', 'max:255'],

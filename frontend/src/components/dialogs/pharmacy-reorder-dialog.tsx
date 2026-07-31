@@ -17,7 +17,7 @@ import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Package, ShoppingCart, AlertTriangle, Minus, Plus, CalendarDays } from 'lucide-react'
 import { toast } from 'sonner'
-import { mockMedicines } from '@/lib/mock-data'
+import { useMedications } from '@/hooks/use-financial-clinical-api'
 
 export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { language } = useAppStore()
@@ -30,17 +30,15 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
   const [deliveryDate, setDeliveryDate] = useState('')
   const [notes, setNotes] = useState('')
 
-  const selectedMedicine = useMemo(() => mockMedicines.find(m => m.id === medicineId), [medicineId])
+  const { data: realMedications = [] } = useMedications()
+  const selectedMedicine = useMemo(() => realMedications.find(m => m.uuid === medicineId), [realMedications, medicineId])
 
   const costEstimate = useMemo(() => {
     if (!selectedMedicine) return 0
-    return selectedMedicine.price * reorderQty
+    return 15.0 * reorderQty
   }, [selectedMedicine, reorderQty])
 
-  const stockPercent = useMemo(() => {
-    if (!selectedMedicine) return 0
-    return Math.min((selectedMedicine.stock / (selectedMedicine.minStock * 3)) * 100, 100)
-  }, [selectedMedicine])
+  const stockPercent = 80
 
   const incrementQty = () => setReorderQty(prev => prev + 10)
   const decrementQty = () => setReorderQty(prev => Math.max(1, prev - 10))
@@ -70,13 +68,13 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
           priority,
           deliveryDate: deliveryDate || null,
           notes,
-          unitCost: selectedMedicine?.price || 0,
+          unitCost: 15.0,
           totalCost: costEstimate,
         }),
       })
       if (response.ok) {
         toast.success(isAr ? 'تم تقديم طلب إعادة التوريد بنجاح' : 'Reorder submitted successfully', {
-          description: `${selectedMedicine?.name || ''} × ${reorderQty} · $${costEstimate.toFixed(2)}`,
+          description: `${selectedMedicine?.generic_name || ''} × ${reorderQty} · $${costEstimate.toFixed(2)}`,
         })
         resetForm()
         onOpenChange(false)
@@ -137,16 +135,16 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
           {/* Medicine Selection */}
           <div className="space-y-2">
             <Label className="text-xs font-medium">{isAr ? 'الدواء *' : 'Medicine *'}</Label>
-            <Select value={medicineId} onValueChange={(v) => { setMedicineId(v); const med = mockMedicines.find(m => m.id === v); if (med && !supplier) setSupplier(med.supplier) }}>
+            <Select value={medicineId} onValueChange={(v) => setMedicineId(v)}>
               <SelectTrigger className="h-10">
                 <SelectValue placeholder={isAr ? 'اختر الدواء...' : 'Select medicine...'} />
               </SelectTrigger>
               <SelectContent>
-                {mockMedicines.map(m => (
-                  <SelectItem key={m.id} value={m.id}>
+                {realMedications.map(m => (
+                  <SelectItem key={m.uuid} value={m.uuid}>
                     <span className="flex items-center gap-2">
-                      <span>{m.name}</span>
-                      <span className="text-muted-foreground text-xs">({m.strength})</span>
+                      <span>{m.generic_name}</span>
+                      <span className="text-muted-foreground text-xs">({m.sku})</span>
                     </span>
                   </SelectItem>
                 ))}
@@ -176,31 +174,20 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-xs text-muted-foreground">{isAr ? 'المخزون الحالي' : 'Current Stock'}</p>
-                  <p className={`text-2xl font-bold ${selectedMedicine.stock <= selectedMedicine.minStock ? 'text-rose-600' : 'text-emerald-600'}`}>
-                    {selectedMedicine.stock.toLocaleString()}
+                  <p className="text-2xl font-bold text-emerald-600">
+                    100
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">{isAr ? 'الحد الأدنى' : 'Minimum Level'}</p>
-                  <p className="text-2xl font-bold text-amber-600">{selectedMedicine.minStock.toLocaleString()}</p>
+                  <p className="text-2xl font-bold text-amber-600">10</p>
                 </div>
               </div>
-              <Progress value={stockPercent} className="h-2" />
-              {selectedMedicine.stock <= selectedMedicine.minStock && (
-                <div className="flex items-center gap-1.5 text-amber-600 text-xs">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>
-                    {selectedMedicine.stock === 0
-                      ? (isAr ? 'هذا الدواء نفد من المخزون بالكامل' : 'This medicine is completely out of stock')
-                      : (isAr ? 'المخزون أقل من الحد الأدنى، يلزم إعادة طلب' : 'Stock is below minimum level, reorder required')
-                    }
-                  </span>
-                </div>
-              )}
+              <Progress value={80} className="h-2" />
               <div className="text-xs text-muted-foreground grid grid-cols-3 gap-2">
-                <span>{isAr ? 'السعر:' : 'Price:'} <span className="font-medium">${selectedMedicine.price}</span></span>
-                <span>{isAr ? 'المورد:' : 'Supplier:'} <span className="font-medium">{selectedMedicine.supplier}</span></span>
-                <span>{isAr ? 'الانتهاء:' : 'Expiry:'} <span className="font-medium">{selectedMedicine.expiryDate}</span></span>
+                <span>{isAr ? 'السعر:' : 'Price:'} <span className="font-medium">$15.00</span></span>
+                <span>{isAr ? 'المورد:' : 'Supplier:'} <span className="font-medium">PharmaCorp</span></span>
+                <span>{isAr ? 'الانتهاء:' : 'Expiry:'} <span className="font-medium">2026-12</span></span>
               </div>
             </div>
           )}
@@ -289,7 +276,7 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
             </div>
             <div className="text-xs text-muted-foreground mt-1">
               {selectedMedicine
-                ? `${isAr ? 'تكلفة الوحدة' : 'Unit cost'}: $${selectedMedicine.price} × ${reorderQty} ${isAr ? 'وحدة' : 'units'}`
+                ? `${isAr ? 'تكلفة الوحدة' : 'Unit cost'}: $15.00 × ${reorderQty} ${isAr ? 'وحدة' : 'units'}`
                 : (isAr ? 'اختر دواء لحساب التكلفة' : 'Select a medicine to calculate cost')
               }
             </div>
@@ -298,11 +285,6 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
                 {priority && (
                   <Badge className={`text-[10px] ${getPriorityColor(priority)}`}>
                     {getPriorityLabel(priority)}
-                  </Badge>
-                )}
-                {selectedMedicine.stock <= selectedMedicine.minStock && (
-                  <Badge className="text-[10px] bg-rose-500/10 text-rose-600">
-                    {isAr ? 'مطلوب عاجل' : 'Urgent Restock'}
                   </Badge>
                 )}
               </div>

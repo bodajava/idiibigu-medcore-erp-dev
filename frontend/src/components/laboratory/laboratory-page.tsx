@@ -14,7 +14,8 @@ import {
   Search, Filter, ChevronRight, ArrowUpDown, TrendingUp,
   Download, Eye, CheckCheck, Send, Timer, Printer, FileDown
 } from 'lucide-react'
-import { mockLabTests, dashboardKPIs } from '@/lib/mock-data'
+import { dashboardKPIs } from '@/lib/mock-data'
+import { useLabOrders } from '@/hooks/use-financial-clinical-api'
 import { exportToCSV } from '@/lib/csv-export'
 import { generateLabReportPdf } from '@/lib/pdf-utils'
 import { toast } from 'sonner'
@@ -120,7 +121,9 @@ export function LaboratoryPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('all')
 
-  const handleDownloadReport = async (test: typeof mockLabTests[number]) => {
+  const { data: labOrders = [], isLoading, error } = useLabOrders()
+
+  const handleDownloadReport = async (test: any) => {
     try {
       await generateLabReportPdf(test)
       toast.success(isAr ? 'تم إنشاء تقرير PDF' : 'Lab report PDF generated')
@@ -129,48 +132,48 @@ export function LaboratoryPage() {
     }
   }
 
-  const handlePrintReport = async (test: typeof mockLabTests[number]) => {
+  const handlePrintReport = async (test: any) => {
     await handleDownloadReport(test)
   }
 
-  const filteredTests = mockLabTests.filter(t => {
+  const filteredTests = labOrders.filter(t => {
     const matchesTab = activeTab === 'all' || t.status === activeTab
     const matchesPriority = priorityFilter === 'all' || t.priority === priorityFilter
     const matchesSearch = searchQuery === '' ||
-      t.patientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.testName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.id.toLowerCase().includes(searchQuery.toLowerCase())
+      (t.patient?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      t.order_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      t.uuid.toLowerCase().includes(searchQuery.toLowerCase())
     return matchesTab && matchesPriority && matchesSearch
   })
 
-  const ordered = mockLabTests.filter(t => t.status === 'ordered').length
-  const collected = mockLabTests.filter(t => t.status === 'collected').length
-  const processing = mockLabTests.filter(t => t.status === 'processing').length
-  const completed = mockLabTests.filter(t => t.status === 'completed' || t.status === 'approved').length
-  const urgentCount = mockLabTests.filter(t => t.priority === 'stat' || t.priority === 'urgent').length
+  const ordered = labOrders.filter(t => t.status === 'ordered').length
+  const collected = labOrders.filter(t => t.status === 'collected').length
+  const processing = labOrders.filter(t => t.status === 'processing').length
+  const completed = labOrders.filter(t => t.status === 'completed' || t.status === 'verified').length
+  const urgentCount = labOrders.filter(t => t.priority === 'stat' || t.priority === 'urgent').length
 
   // Average turnaround time (simulated)
   const avgTurnaroundHours = 4.2
 
   const handleExportCSV = () => {
-    const csvData: LabCsvRow[] = filteredTests.map(t => ({
-      'Test ID': t.id,
-      'Patient Name': t.patientName,
-      'Test Name': t.testName,
-      'Category': t.category,
-      'Status': t.status.charAt(0).toUpperCase() + t.status.slice(1),
-      'Result': t.results.length > 0 ? t.results.map(r => `${r.parameter}: ${r.value} ${r.unit}`).join('; ') : 'Pending',
-      'Date': t.orderedDate,
+    const csvData = filteredTests.map(t => ({
+      'Test ID': t.uuid,
+      'Patient Name': t.patient?.name || '',
+      'Test Name': t.order_number,
+      'Category': t.items?.[0]?.lab_test?.category || 'General',
+      'Priority': t.priority,
+      'Status': t.status,
+      'Date': t.ordered_at,
     }))
     exportToCSV(csvData, [
-      { key: 'Test ID', label: 'Test ID' },
+      { key: 'Test ID', label: 'Order ID' },
       { key: 'Patient Name', label: 'Patient Name' },
-      { key: 'Test Name', label: 'Test Name' },
+      { key: 'Test Name', label: 'Order Number' },
       { key: 'Category', label: 'Category' },
+      { key: 'Priority', label: 'Priority' },
       { key: 'Status', label: 'Status' },
-      { key: 'Result', label: 'Result' },
-      { key: 'Date', label: 'Date' },
-    ], 'lab-test-results')
+      { key: 'Date', label: 'Order Date' },
+    ], `lab-report-${new Date().toISOString().split('T')[0]}.csv`)
   }
 
   return (
@@ -195,7 +198,7 @@ export function LaboratoryPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         {[
-          { label: isAr ? '\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0637\u0644\u0628\u0627\u062a' : 'Total Orders', value: mockLabTests.length, icon: FlaskConical, color: 'text-[#038387]', bg: 'bg-[#038387]/10' },
+          { label: isAr ? '\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0637\u0644\u0628\u0627\u062a' : 'Total Orders', value: labOrders.length, icon: FlaskConical, color: 'text-[#038387]', bg: 'bg-[#038387]/10' },
           { label: isAr ? '\u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u062c\u0645\u0639' : 'Pending Collection', value: ordered, icon: Clock, color: 'text-blue-600', bg: 'bg-blue-500/10' },
           { label: isAr ? '\u0642\u064a\u062f \u0627\u0644\u0645\u0639\u0627\u0644\u062c\u0629' : 'Processing', value: processing, icon: Filter, color: 'text-amber-600', bg: 'bg-amber-500/10' },
           { label: isAr ? '\u0645\u0643\u062a\u0645\u0644 \u0627\u0644\u064a\u0648\u0645' : 'Completed Today', value: completed, icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-500/10' },
@@ -229,12 +232,12 @@ export function LaboratoryPage() {
           <div className="flex items-center gap-4">
             <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">{isAr ? '\u062a\u0642\u062f\u0645 \u0627\u0644\u0637\u0644\u0628\u0627\u062a' : 'Order Progress'}</span>
             <div className="flex-1 flex h-3 rounded-full overflow-hidden bg-muted">
-              {ordered > 0 && <div className="bg-blue-500" style={{ width: `${(ordered / mockLabTests.length) * 100}%` }} />}
-              {collected > 0 && <div className="bg-cyan-500" style={{ width: `${(collected / mockLabTests.length) * 100}%` }} />}
-              {processing > 0 && <div className="bg-amber-500" style={{ width: `${(processing / mockLabTests.length) * 100}%` }} />}
-              {completed > 0 && <div className="bg-emerald-500" style={{ width: `${(completed / mockLabTests.length) * 100}%` }} />}
+              {ordered > 0 && <div className="bg-blue-500" style={{ width: `${(ordered / (labOrders.length || 1)) * 100}%` }} />}
+              {collected > 0 && <div className="bg-cyan-500" style={{ width: `${(collected / (labOrders.length || 1)) * 100}%` }} />}
+              {processing > 0 && <div className="bg-amber-500" style={{ width: `${(processing / (labOrders.length || 1)) * 100}%` }} />}
+              {completed > 0 && <div className="bg-emerald-500" style={{ width: `${(completed / (labOrders.length || 1)) * 100}%` }} />}
             </div>
-            <span className="text-xs text-muted-foreground">{completed}/{mockLabTests.length} {isAr ? '\u0645\u0643\u062a\u0645\u0644' : 'done'}</span>
+            <span className="text-xs text-muted-foreground">{completed}/{labOrders.length} {isAr ? '\u0645\u0643\u062a\u0645\u0644' : 'done'}</span>
           </div>
         </CardContent>
       </Card>
@@ -253,7 +256,7 @@ export function LaboratoryPage() {
               {isAr ? tab.labelAr : tab.label}
               {tab.key !== 'all' && (
                 <span className="ml-1 opacity-70">
-                  ({mockLabTests.filter(t => t.status === tab.key).length})
+                  ({labOrders.filter(t => t.status === tab.key).length})
                 </span>
               )}
             </Button>
@@ -288,7 +291,7 @@ export function LaboratoryPage() {
       <div className="space-y-3">
         {filteredTests.map((test, index) => (
           <motion.div
-            key={test.id}
+            key={test.uuid}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.03 }}
@@ -296,32 +299,24 @@ export function LaboratoryPage() {
             <Card className="medical-card">
               <CardContent className="p-4">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
-                  <div className="flex items-start gap-3 flex-1 min-w-0 cursor-pointer" onClick={() => { setSelectedPatientId(test.patientId); setCurrentPage('patient-detail') }}>
+                  <div className="flex items-start gap-3 flex-1 min-w-0 cursor-pointer" onClick={() => { if (test.patient?.uuid) { setSelectedPatientId(test.patient.uuid); setCurrentPage('patient-detail') } }}>
                     <div className={`w-2 h-full min-h-[60px] rounded-full ${getStatusColor(test.status)} shrink-0`} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-semibold">{test.testName}</h3>
+                        <h3 className="text-sm font-semibold">{test.order_number}</h3>
                         <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${getPriorityBadge(test.priority)}`}>
                           {test.priority.toUpperCase()}
                         </Badge>
-                        <Badge className="text-[10px] bg-muted text-muted-foreground">{test.category}</Badge>
+                        <Badge className="text-[10px] bg-muted text-muted-foreground">{test.items?.[0]?.lab_test?.category || 'General'}</Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-1">{test.patientName} \u00b7 {test.doctorName}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{test.id} \u00b7 {test.orderedDate}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{test.patient?.name || 'Patient'}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">{test.uuid} \u00b7 {test.ordered_at}</p>
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-2 shrink-0">
                     <Badge variant="secondary" className="text-[10px]">
-                      {isAr ? getStatusLabel(test.status) : getStatusLabel(test.status)}
+                      {test.status}
                     </Badge>
-                    {test.results.length > 0 && (
-                      <span className="text-[10px] text-muted-foreground">
-                        {test.results.filter(r => r.flag).length > 0 && (
-                          <AlertTriangle className="w-3 h-3 text-amber-500 inline mr-1" />
-                        )}
-                        {test.results.length} {isAr ? '\u0646\u062a\u0627\u0626\u062c' : 'results'}
-                      </span>
-                    )}
                   </div>
                 </div>
 
@@ -329,39 +324,6 @@ export function LaboratoryPage() {
                 <div className="mt-3 pt-3 border-t border-border/50">
                   <AnimatedWorkflowIndicator status={test.status} />
                 </div>
-
-                {/* Results Table */}
-                {test.results.length > 0 && (
-                  <div className="mt-3 pt-3 border-t border-border/50">
-                    <div className="overflow-x-auto -mx-2 px-2">
-                    <table className="w-full text-xs">
-                      <thead>
-                        <tr className="text-muted-foreground">
-                          <th className="text-left py-1 pr-2">{isAr ? '\u0627\u0644\u0645\u0639\u064a\u0627\u0631' : 'Parameter'}</th>
-                          <th className="text-center py-1">{isAr ? '\u0627\u0644\u0642\u064a\u0645\u0629' : 'Value'}</th>
-                          <th className="text-center py-1">{isAr ? '\u0627\u0644\u0648\u062d\u062f\u0629' : 'Unit'}</th>
-                          <th className="text-center py-1">{isAr ? '\u0627\u0644\u0645\u0631\u062c\u0639' : 'Reference'}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {test.results.map((r, ri) => (
-                          <tr key={ri} className={r.flag ? 'bg-amber-50 dark:bg-amber-950/20' : ''}>
-                            <td className="py-1.5 pr-2 font-medium">{r.parameter}</td>
-                            <td className="text-center py-1.5 font-mono tabular-nums">
-                              <span className={r.flag === 'high' ? 'text-rose-600 font-bold' : r.flag === 'low' ? 'text-blue-600 font-bold' : ''}>
-                                {r.value}
-                              </span>
-                              {r.flag && <span className="ml-0.5 text-[10px]">{r.flag === 'high' ? '\u2191H' : '\u2193L'}</span>}
-                            </td>
-                            <td className="text-center py-1.5 text-muted-foreground">{r.unit}</td>
-                            <td className="text-center py-1.5 text-muted-foreground">{r.reference}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    </div>
-                  </div>
-                )}
 
                 {/* Action Column */}
                 <div className="mt-3 pt-2 flex items-center gap-2 border-t border-border/50">
