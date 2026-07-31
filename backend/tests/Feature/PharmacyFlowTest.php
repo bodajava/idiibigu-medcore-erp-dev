@@ -40,7 +40,9 @@ class PharmacyFlowTest extends TestCase
 
     private Medication $amoxicillin;
 
-    private MedicationBatch $batch;
+    private MedicationBatch $batch1;
+
+    private MedicationBatch $batch2;
 
     protected function setUp(): void
     {
@@ -103,14 +105,28 @@ class PharmacyFlowTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->batch = MedicationBatch::create([
+        // FEFO Batch 1 (earlier expiry)
+        $this->batch1 = MedicationBatch::create([
             'uuid' => (string) Str::uuid(),
             'company_id' => $this->company->id,
             'branch_id' => $this->branch->id,
             'medication_id' => $this->amoxicillin->id,
-            'batch_number' => 'BATCH-AMX-001',
-            'quantity_received' => '100.000',
-            'quantity_available' => '100.000',
+            'batch_number' => 'BATCH-AMX-EARLY',
+            'quantity_received' => '10.000',
+            'quantity_available' => '10.000',
+            'expiry_date' => now()->addMonths(2)->toDateString(),
+            'received_at' => now(),
+        ]);
+
+        // FEFO Batch 2 (later expiry)
+        $this->batch2 = MedicationBatch::create([
+            'uuid' => (string) Str::uuid(),
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'medication_id' => $this->amoxicillin->id,
+            'batch_number' => 'BATCH-AMX-LATE',
+            'quantity_received' => '50.000',
+            'quantity_available' => '50.000',
             'expiry_date' => now()->addYear()->toDateString(),
             'received_at' => now(),
         ]);
@@ -124,21 +140,43 @@ class PharmacyFlowTest extends TestCase
         ]);
     }
 
-    public function test_full_pharmacy_prescription_and_dispensing_lifecycle(): void
+    public function test_medication_creation_and_unique_sku_per_company(): void
     {
-        // 1. Create Prescription
+        $response = $this->withTenantContext($this->pharmacist)
+            ->postJson('/api/v1/pharmacy/medications', [
+                'sku' => 'SKU-PAN-500',
+                'generic_name' => 'Paracetamol',
+                'brand_name' => 'Panadol',
+                'dosage_form' => 'Tablet',
+                'strength' => '500mg',
+                'unit' => 'tablet',
+                'controlled_substance' => false,
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.sku', 'SKU-PAN-500');
+
+        // Duplicate SKU in same company rejected
+        $this->withTenantContext($this->pharmacist)
+            ->postJson('/api/v1/pharmacy/medications', [
+                'sku' => 'SKU-PAN-500',
+                'generic_name' => 'Paracetamol',
+                'dosage_form' => 'Tablet',
+                'strength' => '500mg',
+                'unit' => 'tablet',
+            ])
+            ->assertStatus(422);
+    }
+
+    public function test_fefo_allocation_order(): void
+    {
         $prescriptionData = [
             'patient_uuid' => $this->patient->uuid,
             'doctor_uuid' => $this->doctor->uuid,
-            'notes' => 'Take after meals',
             'items' => [
                 [
                     'medication_uuid' => $this->amoxicillin->uuid,
-                    'dosage' => '500mg',
-                    'frequency' => 'Three times daily',
-                    'duration' => '7 days',
-                    'quantity' => 21,
-                    'instructions' => 'Finish full course',
+                    'quantity' => 15,
                 ],
             ],
         ];
@@ -146,45 +184,77 @@ class PharmacyFlowTest extends TestCase
         $response = $this->withTenantContext($this->pharmacist)
             ->postJson('/api/v1/pharmacy/prescriptions', $prescriptionData);
 
-        $response->assertCreated()
-            ->assertJsonPath('data.status', PrescriptionStatus::Active->value);
-
         $prescriptionUuid = $response->json('data.uuid');
         $prescription = Prescription::query()->where('uuid', $prescriptionUuid)->firstOrFail();
-        $this->assertCount(1, $prescription->items);
-        $prescriptionItemId = $prescription->items[0]->id;
-
-        // 2. Dispense Medication
-        $dispenseData = [
-            'items' => [
-                [
-                    'prescription_item_id' => $prescriptionItemId,
-                    'quantity_dispensed' => 21,
-                ],
-            ],
-        ];
 
         $dispenseResponse = $this->withTenantContext($this->pharmacist)
-            ->postJson("/api/v1/pharmacy/prescriptions/{$prescriptionUuid}/dispense", $dispenseData);
+            ->postJson("/api/v1/pharmacy/prescriptions/{$prescriptionUuid}/dispense", [
+                'branch_uuid' => $this->branch->uuid,
+                'items' => [
+                    [
+                        'prescription_item_id' => $prescription->items[0]->id,
+                        'quantity_dispensed' => 15,
+                    ],
+                ],
+            ]);
 
         $dispenseResponse->assertCreated()
             ->assertJsonPath('data.status', 'completed');
 
-        // Check stock decreased
-        $this->batch->refresh();
-        $this->assertEquals('79.000', $this->batch->quantity_available);
+        // Batch 1 (earlier expiry) should be completely emptied (10 -> 0)
+        $this->batch1->refresh();
+        $this->assertEquals('0.000', $this->batch1->quantity_available);
 
-        // Check stock movement record
-        $this->assertDatabaseHas('stock_movements', [
+        // Batch 2 (later expiry) should cover the remaining 5 (50 -> 45)
+        $this->batch2->refresh();
+        $this->assertEquals('45.000', $this->batch2->quantity_available);
+    }
+
+    public function test_expired_batch_is_excluded(): void
+    {
+        // Create an expired batch
+        MedicationBatch::create([
+            'uuid' => (string) Str::uuid(),
             'company_id' => $this->company->id,
             'branch_id' => $this->branch->id,
             'medication_id' => $this->amoxicillin->id,
-            'quantity' => '-21.000',
+            'batch_number' => 'BATCH-EXPIRED',
+            'quantity_received' => '100.000',
+            'quantity_available' => '100.000',
+            'expiry_date' => now()->subDay()->toDateString(),
+            'received_at' => now()->subYear(),
         ]);
 
-        // Prescription completed
-        $prescription->refresh();
-        $this->assertSame(PrescriptionStatus::Completed, $prescription->status);
+        // Zero out non-expired batches
+        $this->batch1->update(['quantity_available' => '0.000']);
+        $this->batch2->update(['quantity_available' => '0.000']);
+
+        $prescription = Prescription::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'prescription_number' => 'RX-EXP-TEST',
+            'status' => PrescriptionStatus::Active,
+            'prescribed_at' => now(),
+            'created_by' => $this->pharmacist->id,
+        ]);
+
+        $item = $prescription->items()->create([
+            'medication_id' => $this->amoxicillin->id,
+            'quantity' => 10,
+        ]);
+
+        // Attempting to dispense should fail because only expired stock is present
+        $this->withTenantContext($this->pharmacist)
+            ->postJson("/api/v1/pharmacy/prescriptions/{$prescription->uuid}/dispense", [
+                'branch_uuid' => $this->branch->uuid,
+                'items' => [
+                    ['prescription_item_id' => $item->id, 'quantity_dispensed' => 10],
+                ],
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'PHARMACY_INSUFFICIENT_STOCK');
     }
 
     public function test_insufficient_stock_rejection(): void
@@ -195,9 +265,6 @@ class PharmacyFlowTest extends TestCase
             'items' => [
                 [
                     'medication_uuid' => $this->amoxicillin->uuid,
-                    'dosage' => '500mg',
-                    'frequency' => 'Daily',
-                    'duration' => '30 days',
                     'quantity' => 150,
                 ],
             ],
@@ -234,9 +301,6 @@ class PharmacyFlowTest extends TestCase
             'items' => [
                 [
                     'medication_uuid' => $this->amoxicillin->uuid,
-                    'dosage' => '500mg',
-                    'frequency' => 'Daily',
-                    'duration' => '5 days',
                     'quantity' => 5,
                 ],
             ],

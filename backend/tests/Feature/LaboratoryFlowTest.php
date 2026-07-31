@@ -9,6 +9,7 @@ use App\Enums\LabOrderPriority;
 use App\Enums\LabOrderStatus;
 use App\Enums\LabResultFlag;
 use App\Enums\MembershipStatus;
+use App\Events\Laboratory\LabResultVerified;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Company;
@@ -24,6 +25,7 @@ use App\Models\User;
 use App\Services\Tenant\TenantContext;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -123,8 +125,31 @@ class LaboratoryFlowTest extends TestCase
         ]);
     }
 
+    public function test_lab_test_catalog_creation_and_index(): void
+    {
+        $response = $this->withTenantContext($this->labTech)
+            ->postJson('/api/v1/laboratory/lab-tests', [
+                'code' => 'LFT',
+                'name' => 'Liver Function Test',
+                'category' => 'Biochemistry',
+                'specimen_type' => 'Serum',
+                'price' => 75.50,
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.code', 'LFT');
+
+        $list = $this->withTenantContext($this->labTech)
+            ->getJson('/api/v1/laboratory/lab-tests');
+
+        $list->assertOk()
+            ->assertJsonCount(3, 'data');
+    }
+
     public function test_full_laboratory_order_lifecycle(): void
     {
+        Event::fake([LabResultVerified::class]);
+
         // 1. Create Order
         $orderData = [
             'patient_uuid' => $this->patient->uuid,
@@ -160,18 +185,18 @@ class LaboratoryFlowTest extends TestCase
         $collectResponse->assertOk()
             ->assertJsonPath('data.status', LabOrderStatus::Collected->value);
 
-        // 3. Submit Results
+        // 3. Submit Results with one critical flag
         $resultData = [
             'results' => [
                 [
                     'lab_order_item_id' => $order->items[0]->id,
                     'parameter' => 'WBC',
-                    'value' => '6.5',
-                    'numeric_value' => 6.5,
+                    'value' => '25.0',
+                    'numeric_value' => 25.0,
                     'unit' => '10^3/uL',
                     'reference_low' => '4.5',
                     'reference_high' => '11.0',
-                    'flag' => LabResultFlag::Normal->value,
+                    'flag' => LabResultFlag::Critical->value,
                 ],
                 [
                     'lab_order_item_id' => $order->items[1]->id,
@@ -201,6 +226,8 @@ class LaboratoryFlowTest extends TestCase
         $verifyResponse->assertOk()
             ->assertJsonPath('data.status', LabOrderStatus::Verified->value);
 
+        Event::assertDispatched(LabResultVerified::class, fn ($e) => $e->critical === true);
+
         // 5. Amend Result
         $firstResultId = $resultIds[0];
         $amendResponse = $this->withTenantContext($this->labTech)
@@ -215,7 +242,6 @@ class LaboratoryFlowTest extends TestCase
             ->assertJsonPath('data.is_amended', true)
             ->assertJsonPath('data.supersedes_result_id', $firstResultId);
 
-        // Order should drop back to Resulted status after amendment until re-verified
         $order->refresh();
         $this->assertSame(LabOrderStatus::Resulted, $order->status);
     }
@@ -250,7 +276,44 @@ class LaboratoryFlowTest extends TestCase
             ->assertJsonPath('error.code', 'LAB_INVALID_TRANSITION');
     }
 
-    public function test_cross_tenant_lab_order_isolation(): void
+    public function test_verified_result_is_immutable(): void
+    {
+        $order = LabOrder::query()->create([
+            'uuid' => (string) Str::uuid(),
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'patient_id' => $this->patient->id,
+            'order_number' => 'LAB-IMM-001',
+            'priority' => LabOrderPriority::Routine,
+            'status' => LabOrderStatus::Resulted,
+            'ordered_at' => now(),
+        ]);
+
+        $item = $order->items()->create([
+            'lab_test_catalog_id' => $this->testCbc->id,
+            'status' => 'resulted',
+        ]);
+
+        $result = LabResult::create([
+            'lab_order_item_id' => $item->id,
+            'parameter' => 'WBC',
+            'value' => '5.0',
+            'flag' => LabResultFlag::Normal,
+            'entered_by' => $this->labTech->id,
+            'verified_at' => now(),
+            'verified_by' => $this->labTech->id,
+        ]);
+
+        // Attempting to verify again should fail with 409
+        $this->withTenantContext($this->labTech)
+            ->postJson("/api/v1/laboratory/lab-orders/{$order->uuid}/verify", [
+                'result_ids' => [$result->id],
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'LAB_RESULT_VERIFIED_IMMUTABLE');
+    }
+
+    public function test_cross_tenant_patient_or_doctor_rejection(): void
     {
         $otherCompany = Company::factory()->create();
         $otherPatient = Patient::factory()->create(['company_id' => $otherCompany->id]);
@@ -264,5 +327,22 @@ class LaboratoryFlowTest extends TestCase
         $this->withTenantContext($this->labTech)
             ->postJson('/api/v1/laboratory/lab-orders', $orderData)
             ->assertStatus(404);
+    }
+
+    public function test_permission_denial_on_lab_order(): void
+    {
+        $noPermUser = User::factory()->create();
+        CompanyMembership::factory()->create([
+            'user_id' => $noPermUser->id,
+            'company_id' => $this->company->id,
+            'status' => MembershipStatus::Active,
+        ]);
+
+        $this->actingAs($noPermUser)->withHeaders([
+            'X-Company-ID' => $this->company->uuid,
+            'X-Branch-ID' => $this->branch->uuid,
+        ])
+            ->getJson('/api/v1/laboratory/lab-orders')
+            ->assertStatus(403);
     }
 }

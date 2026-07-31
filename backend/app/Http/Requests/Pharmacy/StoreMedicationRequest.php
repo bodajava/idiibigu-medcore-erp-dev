@@ -16,7 +16,11 @@ class StoreMedicationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'sku' => ['required', 'string', 'max:50'],
+            'sku' => [
+                'required', 'string', 'max:50',
+                \Illuminate\Validation\Rule::unique('medications', 'sku')
+                    ->where('company_id', app(\App\Services\Tenant\TenantService::class)->activeCompanyId()),
+            ],
             'generic_name' => ['required', 'string', 'max:255'],
             'brand_name' => ['nullable', 'string', 'max:255'],
             'name_ar' => ['nullable', 'string', 'max:255'],

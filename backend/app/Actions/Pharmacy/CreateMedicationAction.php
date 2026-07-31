@@ -6,6 +6,7 @@ namespace App\Actions\Pharmacy;
 
 use App\Enums\MedicationStatus;
 use App\Models\Medication;
+use App\Models\User;
 use Illuminate\Support\Str;
 
 class CreateMedicationAction
