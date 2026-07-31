@@ -9,15 +9,19 @@ use App\Exceptions\Tenant\TenantAccessDeniedException;
 use App\Models\Appointment;
 use App\Models\User;
 use App\Services\Clinical\AppointmentConflictService;
+use App\Services\Tenant\TenantService;
 use Illuminate\Support\Facades\DB;
 
 class UpdateAppointmentAction
 {
-    public function __construct(private readonly AppointmentConflictService $conflictService) {}
+    public function __construct(
+        private readonly AppointmentConflictService $conflictService,
+        private readonly TenantService $tenantService,
+    ) {}
 
     public function execute(Appointment $appointment, array $data, User $user): Appointment
     {
-        if ($appointment->company_id !== $user->companies()->first()?->id) {
+        if ($appointment->company_id !== $this->tenantService->activeCompanyId()) {
             throw new TenantAccessDeniedException;
         }
 

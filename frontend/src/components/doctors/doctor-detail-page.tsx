@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
-import { mockDoctors, mockAppointments, mockPrescriptions } from '@/lib/mock-data'
+import { useDoctor, useAppointments } from '@/hooks/use-api'
+import { mockPrescriptions } from '@/lib/mock-data'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -63,7 +64,8 @@ export function DoctorDetailPage() {
   const isAr = language === 'ar'
   const [consultationNote, setConsultationNote] = useState('')
 
-  const doctor = mockDoctors.find((d) => d.id === selectedDoctorId)
+  const { data: doctor } = useDoctor(selectedDoctorId)
+  const { data: allAppointments = [] } = useAppointments()
 
   if (!doctor) {
     return (
@@ -77,7 +79,7 @@ export function DoctorDetailPage() {
     )
   }
 
-  const doctorAppointments = mockAppointments.filter((a) => a.doctorId === doctor.id)
+  const doctorAppointments = allAppointments.filter((a) => a.doctorId === doctor.id)
   const doctorPrescriptions = mockPrescriptions.filter((p) => p.doctorId === doctor.id)
   const todayAppointments = doctorAppointments.filter((a) => a.date === '2025-01-15')
   const completedToday = todayAppointments.filter((a) => a.status === 'completed').length
@@ -139,7 +141,7 @@ export function DoctorDetailPage() {
       <motion.div variants={item} className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         {[
           { label: isAr ? 'مرضى اليوم' : 'Patients Today', value: doctor.patientsToday, icon: Users, color: 'text-[#038387]' },
-          { label: isAr ? 'إجمالي المرضى' : 'Total Patients', value: doctor.totalPatients.toLocaleString(), icon: UserCircle, color: 'text-blue-600' },
+          { label: isAr ? 'إجمالي المرضى' : 'Total Patients', value: (doctor.totalPatients ?? 0).toLocaleString(), icon: UserCircle, color: 'text-blue-600' },
           { label: isAr ? 'مكتمل اليوم' : 'Completed Today', value: completedToday, icon: Activity, color: 'text-green-600' },
           { label: isAr ? 'رسوم الاستشارة' : 'Consultation Fee', value: `$${doctor.fee}`, icon: FileText, color: 'text-purple-600' },
         ].map((stat) => (

@@ -1,7 +1,8 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { generateQrDataUrl, generateBarcodeDataUrl } from '@/lib/codes'
-import type { Invoice, Prescription, LabTest, Patient } from '@/lib/mock-data'
+import type { Invoice, Prescription, LabTest } from '@/lib/mock-data'
+import type { PatientReadDto as Patient } from '@/lib/contracts/patients'
 
 const BRAND = '#038387'
 

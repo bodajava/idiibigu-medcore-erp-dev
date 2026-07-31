@@ -7,12 +7,15 @@ namespace App\Actions\Doctor;
 use App\Exceptions\Tenant\TenantAccessDeniedException;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Services\Tenant\TenantService;
 
 class UpdateDoctorAction
 {
+    public function __construct(private readonly TenantService $tenantService) {}
+
     public function execute(Doctor $doctor, array $data, User $user): Doctor
     {
-        if ($doctor->company_id !== $user->companies()->first()?->id) {
+        if ($doctor->company_id !== $this->tenantService->activeCompanyId()) {
             throw new TenantAccessDeniedException;
         }
         $doctor->update($data);

@@ -12,7 +12,7 @@ use App\Http\Requests\Patient\UpdatePatientRequest;
 use App\Http\Resources\Patient\PatientResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Patient;
-use App\Policies\PatientPolicy;
+use App\Services\Tenant\TenantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,16 +22,18 @@ class PatientController extends Controller
     public function __construct(
         private readonly CreatePatientAction $createPatient,
         private readonly UpdatePatientAction $updatePatient,
-        private readonly PatientPolicy $policy,
+        private readonly TenantService $tenantService,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Patient::class);
 
+        $companyId = $this->tenantService->activeCompanyId();
+
         $perPage = (int) $request->input('per_page', 15);
         $patients = Patient::query()
-            ->where('company_id', $request->user()->companies()->first()?->id)
+            ->where('company_id', $companyId)
             ->orderBy('created_at', 'desc')
             ->paginate(min($perPage, 100));
 
@@ -49,7 +51,11 @@ class PatientController extends Controller
 
     public function show(Request $request, string $uuid): JsonResponse
     {
-        $patient = Patient::query()->where('uuid', $uuid)->firstOrFail();
+        $companyId = $this->tenantService->activeCompanyId();
+        $patient = Patient::query()
+            ->where('uuid', $uuid)
+            ->where('company_id', $companyId)
+            ->firstOrFail();
 
         $this->authorize('view', $patient);
 
@@ -78,7 +84,11 @@ class PatientController extends Controller
 
     public function update(UpdatePatientRequest $request, string $uuid): JsonResponse
     {
-        $patient = Patient::query()->where('uuid', $uuid)->firstOrFail();
+        $companyId = $this->tenantService->activeCompanyId();
+        $patient = Patient::query()
+            ->where('uuid', $uuid)
+            ->where('company_id', $companyId)
+            ->firstOrFail();
 
         $this->authorize('update', $patient);
 
@@ -97,7 +107,11 @@ class PatientController extends Controller
 
     public function destroy(Request $request, string $uuid): JsonResponse
     {
-        $patient = Patient::query()->where('uuid', $uuid)->firstOrFail();
+        $companyId = $this->tenantService->activeCompanyId();
+        $patient = Patient::query()
+            ->where('uuid', $uuid)
+            ->where('company_id', $companyId)
+            ->firstOrFail();
 
         $this->authorize('delete', $patient);
 

@@ -2,8 +2,8 @@
 
 import { useState, useMemo } from 'react'
 import { useAppStore } from '@/store/app-store'
-import { useAppointments } from '@/hooks/use-api'
-import { mockDoctors } from '@/lib/mock-data'
+import { useAppointments, useDoctors } from '@/hooks/use-api'
+import type { AppointmentReadDto } from '@/lib/contracts/appointments'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -31,6 +31,7 @@ export function AppointmentsPage() {
   const isAr = language === 'ar'
 
   const { data: appointments = [], isLoading, isError, refetch } = useAppointments()
+  const { data: doctors = [] } = useDoctors()
 
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list')
   const [searchQuery, setSearchQuery] = useState('')
@@ -39,7 +40,7 @@ export function AppointmentsPage() {
   const [doctorFilter, setDoctorFilter] = useState<string>('all')
 
   const filteredAppointments = useMemo(() => {
-    return appointments.filter((apt: any) => {
+    return appointments.filter((apt: AppointmentReadDto) => {
       const matchesSearch =
         searchQuery === '' ||
         (apt.patientName as string).toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -54,11 +55,11 @@ export function AppointmentsPage() {
     })
   }, [searchQuery, statusTab, dateFilter, doctorFilter, appointments])
 
-  const uniqueDates: string[] = Array.from(new Set<string>(appointments.map((a) => (a as any).date as string))).sort().reverse()
+  const uniqueDates: string[] = Array.from(new Set<string>(appointments.map((a) => a.date))).sort().reverse()
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = { all: appointments.length }
-    appointments.forEach((a: any) => {
+    appointments.forEach((a: AppointmentReadDto) => {
       counts[a.status as string] = (counts[a.status as string] || 0) + 1
     })
     return counts
@@ -74,28 +75,28 @@ export function AppointmentsPage() {
     },
     {
       label: isAr ? 'اليوم' : "Today's",
-      value: appointments.filter((a: any) => a.date === '2025-01-15').length,
+      value: appointments.filter((a: AppointmentReadDto) => a.date === '2025-01-15').length,
       icon: Calendar,
       color: 'text-blue-600',
       bg: 'bg-blue-500/10',
     },
     {
       label: isAr ? 'قيد التنفيذ' : 'In Progress',
-      value: appointments.filter((a: any) => a.status === 'in-progress').length,
+      value: appointments.filter((a: AppointmentReadDto) => a.status === 'in-progress').length,
       icon: CircleDot,
       color: 'text-amber-600',
       bg: 'bg-amber-500/10',
     },
     {
       label: isAr ? 'مكتمل' : 'Completed',
-      value: appointments.filter((a: any) => a.status === 'completed').length,
+      value: appointments.filter((a: AppointmentReadDto) => a.status === 'completed').length,
       icon: CheckCircle2,
       color: 'text-emerald-600',
       bg: 'bg-emerald-500/10',
     },
     {
       label: isAr ? 'في الانتظار' : 'Waiting',
-      value: appointments.filter((a: any) => a.status === 'waiting').length,
+      value: appointments.filter((a: AppointmentReadDto) => a.status === 'waiting').length,
       icon: Timer,
       color: 'text-cyan-600',
       bg: 'bg-cyan-500/10',
@@ -332,7 +333,7 @@ export function AppointmentsPage() {
                           <SelectItem value="all">
                             {isAr ? 'كل الأطباء' : 'All Doctors'}
                           </SelectItem>
-                          {mockDoctors.map((doc) => (
+                          {doctors.map((doc) => (
                             <SelectItem key={doc.id} value={doc.id}>
                               {doc.name}
                             </SelectItem>

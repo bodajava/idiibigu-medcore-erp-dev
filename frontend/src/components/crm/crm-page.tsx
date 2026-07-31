@@ -204,7 +204,7 @@ export function CRMPage() {
   const [selectedReferral, setSelectedReferral] = useState<string | null>(null)
 
   const totalLeads = kanbanColumns.reduce((sum, col) => sum + col.leads.length, 0)
-  const wonLeads = kanbanColumns[4].leads.filter(l => 'won' in l && (l as Record<string, unknown>).won).length
+  const wonLeads = kanbanColumns[4].leads.filter(l => 'won' in l && l.won).length
   const conversionRate = Math.round((wonLeads / totalLeads) * 100)
   const activeCampaigns = campaigns.filter(c => c.status === 'active').length
   const satisfactionScore = 4.6

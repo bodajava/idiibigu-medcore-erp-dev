@@ -9,13 +9,16 @@ use App\Exceptions\Clinical\InvalidAppointmentTransitionException;
 use App\Exceptions\Tenant\TenantAccessDeniedException;
 use App\Models\Appointment;
 use App\Models\User;
+use App\Services\Tenant\TenantService;
 use Illuminate\Support\Facades\DB;
 
 class CheckInAppointmentAction
 {
+    public function __construct(private readonly TenantService $tenantService) {}
+
     public function execute(Appointment $appointment, User $user): Appointment
     {
-        if ($appointment->company_id !== $user->companies()->first()?->id) {
+        if ($appointment->company_id !== $this->tenantService->activeCompanyId()) {
             throw new TenantAccessDeniedException;
         }
 

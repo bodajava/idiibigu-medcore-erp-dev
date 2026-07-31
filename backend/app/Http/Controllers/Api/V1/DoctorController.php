@@ -13,7 +13,7 @@ use App\Http\Resources\Doctor\DoctorResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Branch;
 use App\Models\Doctor;
-use App\Policies\DoctorPolicy;
+use App\Services\Tenant\TenantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,16 +23,20 @@ class DoctorController extends Controller
     public function __construct(
         private readonly CreateDoctorAction $createDoctor,
         private readonly UpdateDoctorAction $updateDoctor,
-        private readonly DoctorPolicy $policy,
+        private readonly TenantService $tenantService,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Doctor::class);
 
+        $companyId = $this->tenantService->activeCompanyId();
+        $branchUuid = $this->tenantService->activeBranchUuid();
+
         $perPage = (int) $request->input('per_page', 15);
         $doctors = Doctor::query()
-            ->where('company_id', $request->user()->companies()->first()?->id)
+            ->where('company_id', $companyId)
+            ->when($branchUuid !== null, fn ($q) => $q->whereHas('branches', fn ($b) => $b->where('uuid', $branchUuid)))
             ->with('branches')
             ->orderBy('created_at', 'desc')
             ->paginate(min($perPage, 100));
@@ -51,7 +55,12 @@ class DoctorController extends Controller
 
     public function show(Request $request, string $uuid): JsonResponse
     {
-        $doctor = Doctor::query()->with('branches')->where('uuid', $uuid)->firstOrFail();
+        $companyId = $this->tenantService->activeCompanyId();
+        $doctor = Doctor::query()
+            ->with('branches')
+            ->where('uuid', $uuid)
+            ->where('company_id', $companyId)
+            ->firstOrFail();
 
         $this->authorize('view', $doctor);
 
@@ -66,6 +75,7 @@ class DoctorController extends Controller
     {
         $this->authorize('create', Doctor::class);
 
+        $companyId = $this->tenantService->activeCompanyId();
         $data = $request->validated();
         $branches = $data['branches'] ?? [];
         unset($data['branches']);
@@ -75,7 +85,7 @@ class DoctorController extends Controller
         if (! empty($branches)) {
             $branchIds = Branch::query()
                 ->whereIn('uuid', $branches)
-                ->where('company_id', $request->user()->companies()->first()?->id)
+                ->where('company_id', $companyId)
                 ->pluck('id')
                 ->toArray();
 
@@ -99,7 +109,11 @@ class DoctorController extends Controller
 
     public function update(UpdateDoctorRequest $request, string $uuid): JsonResponse
     {
-        $doctor = Doctor::query()->where('uuid', $uuid)->firstOrFail();
+        $companyId = $this->tenantService->activeCompanyId();
+        $doctor = Doctor::query()
+            ->where('uuid', $uuid)
+            ->where('company_id', $companyId)
+            ->firstOrFail();
 
         $this->authorize('update', $doctor);
 
@@ -120,7 +134,11 @@ class DoctorController extends Controller
 
     public function destroy(Request $request, string $uuid): JsonResponse
     {
-        $doctor = Doctor::query()->where('uuid', $uuid)->firstOrFail();
+        $companyId = $this->tenantService->activeCompanyId();
+        $doctor = Doctor::query()
+            ->where('uuid', $uuid)
+            ->where('company_id', $companyId)
+            ->firstOrFail();
 
         $this->authorize('delete', $doctor);
 

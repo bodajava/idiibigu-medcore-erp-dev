@@ -73,6 +73,29 @@ export interface DoctorReadDto {
   schedule: DoctorScheduleEntry[]
 }
 
+// Mutation input types
+export interface CreateDoctorInput {
+  name: string
+  name_ar?: string
+  email?: string
+  phone: string
+  specialty: string
+  department?: string
+  license_number?: string
+  license_expiry_date?: string
+  education?: string
+  experience_years?: number
+  consultation_fee?: number
+  avatar?: string
+  schedule?: string | { day: string; start: string; end: string }[]
+  branch_uuids?: string[]
+}
+
+export interface UpdateDoctorInput extends Partial<CreateDoctorInput> {
+  uuid: string
+  status?: string
+}
+
 export function mapRawDoctorToDto(raw: RawDoctorReadDto): DoctorReadDto {
   let parsedSchedule: DoctorScheduleEntry[] = []
   if (Array.isArray(raw.schedule)) {

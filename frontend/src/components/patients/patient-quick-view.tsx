@@ -1,7 +1,7 @@
 'use client'
 
 import { useAppStore } from '@/store/app-store'
-import { mockPatients } from '@/lib/mock-data'
+import { usePatient } from '@/hooks/use-api'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,7 +20,7 @@ interface PatientQuickViewProps {
 export function PatientQuickView({ patientId, children }: PatientQuickViewProps) {
   const { language, setCurrentPage, setSelectedPatientId } = useAppStore()
   const isAr = language === 'ar'
-  const patient = mockPatients.find(p => p.id === patientId)
+  const { data: patient } = usePatient(patientId)
 
   if (!patient) return <>{children}</>
 

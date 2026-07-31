@@ -18,7 +18,7 @@ use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Doctor;
 use App\Models\Patient;
-use App\Policies\AppointmentPolicy;
+use App\Services\Tenant\TenantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,16 +31,20 @@ class AppointmentController extends Controller
         private readonly CancelAppointmentAction $cancelAppointment,
         private readonly CheckInAppointmentAction $checkInAppointment,
         private readonly CompleteAppointmentAction $completeAppointment,
-        private readonly AppointmentPolicy $policy,
+        private readonly TenantService $tenantService,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Appointment::class);
 
+        $companyId = $this->tenantService->activeCompanyId();
+        $branchId = $this->tenantService->activeBranchId();
+
         $perPage = (int) $request->input('per_page', 15);
         $appointments = Appointment::query()
-            ->where('company_id', $request->user()->companies()->first()?->id)
+            ->where('company_id', $companyId)
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->with(['patient', 'doctor', 'branch'])
             ->orderBy('appointment_date', 'desc')
             ->orderBy('start_at', 'desc')
@@ -60,9 +64,11 @@ class AppointmentController extends Controller
 
     public function show(Request $request, string $uuid): JsonResponse
     {
+        $companyId = $this->tenantService->activeCompanyId();
         $appointment = Appointment::query()
             ->with(['patient', 'doctor', 'branch'])
             ->where('uuid', $uuid)
+            ->where('company_id', $companyId)
             ->firstOrFail();
 
         $this->authorize('view', $appointment);
@@ -78,10 +84,20 @@ class AppointmentController extends Controller
     {
         $this->authorize('create', Appointment::class);
 
+        $companyId = $this->tenantService->activeCompanyId();
         $data = $request->validated();
-        $data['patient_id'] = Patient::query()->where('uuid', $data['patient_uuid'])->value('id');
-        $data['doctor_id'] = Doctor::query()->where('uuid', $data['doctor_uuid'])->value('id');
-        $data['branch_id'] = Branch::query()->where('uuid', $data['branch_uuid'])->value('id');
+        $data['patient_id'] = Patient::query()
+            ->where('uuid', $data['patient_uuid'])
+            ->where('company_id', $companyId)
+            ->value('id');
+        $data['doctor_id'] = Doctor::query()
+            ->where('uuid', $data['doctor_uuid'])
+            ->where('company_id', $companyId)
+            ->value('id');
+        $data['branch_id'] = Branch::query()
+            ->where('uuid', $data['branch_uuid'])
+            ->where('company_id', $companyId)
+            ->value('id');
         unset($data['patient_uuid'], $data['doctor_uuid'], $data['branch_uuid']);
 
         $appointment = $this->createAppointment->execute($data, $request->user());
@@ -97,21 +113,34 @@ class AppointmentController extends Controller
 
     public function update(UpdateAppointmentRequest $request, string $uuid): JsonResponse
     {
-        $appointment = Appointment::query()->where('uuid', $uuid)->firstOrFail();
+        $companyId = $this->tenantService->activeCompanyId();
+        $appointment = Appointment::query()
+            ->where('uuid', $uuid)
+            ->where('company_id', $companyId)
+            ->firstOrFail();
 
         $this->authorize('update', $appointment);
 
         $data = $request->validated();
         if (isset($data['patient_uuid'])) {
-            $data['patient_id'] = Patient::query()->where('uuid', $data['patient_uuid'])->value('id');
+            $data['patient_id'] = Patient::query()
+                ->where('uuid', $data['patient_uuid'])
+                ->where('company_id', $companyId)
+                ->value('id');
             unset($data['patient_uuid']);
         }
         if (isset($data['doctor_uuid'])) {
-            $data['doctor_id'] = Doctor::query()->where('uuid', $data['doctor_uuid'])->value('id');
+            $data['doctor_id'] = Doctor::query()
+                ->where('uuid', $data['doctor_uuid'])
+                ->where('company_id', $companyId)
+                ->value('id');
             unset($data['doctor_uuid']);
         }
         if (isset($data['branch_uuid'])) {
-            $data['branch_id'] = Branch::query()->where('uuid', $data['branch_uuid'])->value('id');
+            $data['branch_id'] = Branch::query()
+                ->where('uuid', $data['branch_uuid'])
+                ->where('company_id', $companyId)
+                ->value('id');
             unset($data['branch_uuid']);
         }
 
@@ -128,7 +157,11 @@ class AppointmentController extends Controller
 
     public function cancel(Request $request, string $uuid): JsonResponse
     {
-        $appointment = Appointment::query()->where('uuid', $uuid)->firstOrFail();
+        $companyId = $this->tenantService->activeCompanyId();
+        $appointment = Appointment::query()
+            ->where('uuid', $uuid)
+            ->where('company_id', $companyId)
+            ->firstOrFail();
 
         $this->authorize('cancel', $appointment);
 
@@ -146,7 +179,11 @@ class AppointmentController extends Controller
 
     public function checkIn(Request $request, string $uuid): JsonResponse
     {
-        $appointment = Appointment::query()->where('uuid', $uuid)->firstOrFail();
+        $companyId = $this->tenantService->activeCompanyId();
+        $appointment = Appointment::query()
+            ->where('uuid', $uuid)
+            ->where('company_id', $companyId)
+            ->firstOrFail();
 
         $this->authorize('checkIn', $appointment);
 
@@ -163,7 +200,11 @@ class AppointmentController extends Controller
 
     public function complete(Request $request, string $uuid): JsonResponse
     {
-        $appointment = Appointment::query()->where('uuid', $uuid)->firstOrFail();
+        $companyId = $this->tenantService->activeCompanyId();
+        $appointment = Appointment::query()
+            ->where('uuid', $uuid)
+            ->where('company_id', $companyId)
+            ->firstOrFail();
 
         $this->authorize('complete', $appointment);
 

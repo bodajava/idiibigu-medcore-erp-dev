@@ -139,3 +139,15 @@ Backend PHPUnit tests:
 ```
 
 Error responses use the same envelope with `success: false` and `error.code`, `error.message`, `error.details`.
+
+## Deferred Work
+
+The following items are explicitly deferred for future phases:
+
+| Item | Reason |
+|------|--------|
+| **Prescriptions/Lab Results in Patient Detail** | Patient identity comes from Laravel, but Prescriptions and Lab Results still use mock data. These belong to Phase 3 (Pharmacy/Laboratory). |
+| **Legacy SQLite Import** | The `medcore:import-legacy-clinical` Artisan command exists as a stub with checksum verification and dry-run mode. Full import is blocked until: (1) the `frontend/` directory is mounted in the backend container so SQLite is reachable, and (2) tenant context is established for the import target. See `app/Console/Commands/ImportLegacyClinicalData.php`. |
+| **E2E Playwright Tests** | Clinical E2E scenarios require a seeded test tenant with known credentials and safe data. The test infrastructure (test user, dedicated test company) must be created outside the production flow. |
+| **Full Calendar Sync** | Appointment calendar view uses live Laravel data for appointments and doctors, but the weekly/monthly view interactions (drag-drop reschedule, click-to-create) are not fully wired to API mutations. |
+| **Dashboard Clinical Widgets** | Dashboard statistics (today's appointments, critical patients) still read from mock data pending Phase 4 (Dashboard). |

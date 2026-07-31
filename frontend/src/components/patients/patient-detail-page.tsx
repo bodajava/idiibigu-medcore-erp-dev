@@ -1,7 +1,8 @@
 'use client'
 
 import { useAppStore } from '@/store/app-store'
-import { mockPatients, mockAppointments, mockPrescriptions, mockLabTests } from '@/lib/mock-data'
+import { usePatient, useAppointments } from '@/hooks/use-api'
+import { mockPrescriptions, mockLabTests } from '@/lib/mock-data'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -34,7 +35,9 @@ export function PatientDetailPage() {
   const { language, selectedPatientId, setCurrentPage, setSelectedPatientId } = useAppStore()
   const isAr = language === 'ar'
 
-  const patient = mockPatients.find((p) => p.id === selectedPatientId)
+  const { data: patient } = usePatient(selectedPatientId)
+  const { data: allAppointments = [] } = useAppointments()
+
   if (!patient) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-4">
@@ -54,7 +57,7 @@ export function PatientDetailPage() {
     )
   }
 
-  const patientAppointments = mockAppointments.filter(
+  const patientAppointments = allAppointments.filter(
     (a) => a.patientId === patient.id
   )
   const patientPrescriptions = mockPrescriptions.filter(

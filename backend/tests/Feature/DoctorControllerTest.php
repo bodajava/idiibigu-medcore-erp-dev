@@ -64,7 +64,9 @@ class DoctorControllerTest extends TestCase
 
     public function test_index_returns_doctors(): void
     {
-        Doctor::factory()->count(3)->create(['company_id' => $this->company->id]);
+        Doctor::factory()->count(3)
+            ->create(['company_id' => $this->company->id])
+            ->each(fn ($d) => $d->branches()->attach($this->branch->id, ['is_primary' => true]));
 
         $response = $this->getJson('/api/v1/doctors');
 

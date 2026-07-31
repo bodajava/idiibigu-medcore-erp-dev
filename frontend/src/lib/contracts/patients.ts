@@ -89,15 +89,35 @@ function parseStringArray(input: RawStringArrayValue): string[] {
 
 function extractString(value: unknown): string {
   if (typeof value === 'string') return value
-  if (value && typeof value === 'object' && 'address' in value) return String((value as Record<string, unknown>).address)
-  if (value && typeof value === 'object') return JSON.stringify(value)
+  if (value && typeof value === 'object') {
+    if ('address' in value) return String(value.address)
+    return JSON.stringify(value)
+  }
   return ''
 }
 
-function extractField(raw: RawPatientReadDto, field: string): string {
-  const val = (raw as Record<string, unknown>)[field]
-  if (val === null || val === undefined) return ''
-  return extractString(val)
+// Mutation input types
+export interface CreatePatientInput {
+  name: string
+  name_ar?: string
+  national_id?: string
+  date_of_birth?: string
+  gender?: string
+  phone: string
+  email?: string
+  blood_type?: string
+  marital_status?: string
+  nationality?: string
+  address?: string
+  emergency_contact?: string
+  insurance_provider?: string
+  insurance_policy_number?: string
+  allergies?: string | string[]
+  chronic_diseases?: string | string[]
+}
+
+export interface UpdatePatientInput extends Partial<CreatePatientInput> {
+  uuid: string
 }
 
 export function mapRawPatientToDto(raw: RawPatientReadDto): PatientReadDto {
@@ -116,8 +136,8 @@ export function mapRawPatientToDto(raw: RawPatientReadDto): PatientReadDto {
     nextAppointment: null,
     allergies: parseStringArray(raw.allergies),
     chronicDiseases: parseStringArray(raw.chronic_diseases),
-    emergencyContact: extractField(raw, 'emergency_contact'),
-    address: extractField(raw, 'address'),
+    emergencyContact: extractString(raw.emergency_contact),
+    address: extractString(raw.address),
     balance: 0,
   }
 

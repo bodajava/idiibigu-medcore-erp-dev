@@ -6,24 +6,20 @@ namespace App\Actions\Doctor;
 
 use App\Models\Doctor;
 use App\Models\User;
-use App\Services\Tenant\TenantContext;
+use App\Services\Tenant\TenantService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CreateDoctorAction
 {
-    public function __construct(private readonly TenantContext $tenantContext) {}
+    public function __construct(private readonly TenantService $tenantService) {}
 
     public function execute(array $data, User $user): Doctor
     {
-        $companyUuid = $this->tenantContext->getCompanyUuid();
-        if ($companyUuid === null) {
-            throw new \RuntimeException('No tenant context.');
-        }
-        $company = $user->companies()->where('uuid', $companyUuid)->firstOrFail();
+        $companyId = $this->tenantService->activeCompanyId();
 
-        return DB::transaction(function () use ($data, $company) {
-            $data['company_id'] = $company->id;
+        return DB::transaction(function () use ($data, $companyId) {
+            $data['company_id'] = $companyId;
             $data['uuid'] = (string) Str::uuid();
 
             return Doctor::query()->create($data);

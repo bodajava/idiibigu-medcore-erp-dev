@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useAppStore } from '@/store/app-store'
-import { mockAppointments, mockDoctors, type Appointment } from '@/lib/mock-data'
+import { useAppointments, useDoctors } from '@/hooks/use-api'
+import type { AppointmentReadDto } from '@/lib/contracts/appointments'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -124,16 +125,7 @@ function computeEndTime(time: string, duration: number): string {
 }
 
 function getDefaultWeekStart(): Date {
-  const today = new Date()
-  const todayMonday = getMonday(today)
-  const todaySunday = new Date(todayMonday)
-  todaySunday.setDate(todaySunday.getDate() + 6)
-  const hasAppointmentsThisWeek = mockAppointments.some((a) => {
-    const aptDate = new Date(a.date + 'T00:00:00')
-    return aptDate >= todayMonday && aptDate <= todaySunday
-  })
-  if (hasAppointmentsThisWeek) return todayMonday
-  return getMonday(new Date('2025-01-13'))
+  return getMonday(new Date())
 }
 
 function checkIsToday(day: Date): boolean {
@@ -148,6 +140,9 @@ function getDayIndex(day: Date): number {
 export function AppointmentCalendar() {
   const { language, setCurrentPage, setSelectedPatientId, openAppointmentDialog, dir } = useAppStore()
   const isAr = language === 'ar'
+
+  const { data: allAppointments = [] } = useAppointments()
+  const { data: doctors = [] } = useDoctors()
 
   const [viewMode, setViewMode] = useState<ViewMode>('week')
   const [weekStart, setWeekStart] = useState<Date>(getDefaultWeekStart)
@@ -191,15 +186,15 @@ export function AppointmentCalendar() {
   }, [weekStart])
 
   const appointmentsByDate = useMemo(() => {
-    const map: Record<string, Appointment[]> = {}
-    const filtered = doctorFilter === 'all' ? mockAppointments : mockAppointments.filter((a) => a.doctorId === doctorFilter)
+    const map: Record<string, AppointmentReadDto[]> = {}
+    const filtered = doctorFilter === 'all' ? allAppointments : allAppointments.filter((a) => a.doctorId === doctorFilter)
     filtered.forEach((apt) => {
       if (!map[apt.date]) map[apt.date] = []
       map[apt.date].push(apt)
     })
     Object.values(map).forEach((apts) => apts.sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time)))
     return map
-  }, [doctorFilter])
+  }, [doctorFilter, allAppointments])
 
   const currentTimePosition = useMemo(() => {
     const min = currentTime.getHours() * 60 + currentTime.getMinutes()
@@ -247,7 +242,7 @@ export function AppointmentCalendar() {
     return formatDateKey(getMonday(today)) === formatDateKey(weekStart)
   }, [weekStart])
 
-  const handleAppointmentClick = (apt: Appointment) => {
+  const handleAppointmentClick = (apt: AppointmentReadDto) => {
     setSelectedPatientId(apt.patientId)
     setCurrentPage('patient-detail')
   }
@@ -258,7 +253,7 @@ export function AppointmentCalendar() {
 
   const timeLabels = useMemo(() => Array.from({ length: TOTAL_HOURS + 1 }, (_, i) => START_HOUR + i), [])
 
-  const renderAppointmentBlock = (apt: Appointment, compact: boolean, idx: number) => {
+  const renderAppointmentBlock = (apt: AppointmentReadDto, compact: boolean, idx: number) => {
     const startMin = timeToMinutes(apt.time)
     const top = ((startMin - START_HOUR * 60) / 30) * SLOT_HEIGHT
     const height = (apt.duration / 30) * SLOT_HEIGHT
@@ -564,7 +559,7 @@ export function AppointmentCalendar() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{isAr ? '\u0643\u0644 \u0627\u0644\u0623\u0637\u0628\u0627\u0621' : 'All Doctors'}</SelectItem>
-              {mockDoctors.map((doc) => (
+              {doctors.map((doc) => (
                 <SelectItem key={doc.id} value={doc.id}>{doc.name}</SelectItem>
               ))}
             </SelectContent>
