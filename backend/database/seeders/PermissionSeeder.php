@@ -41,25 +41,36 @@ class PermissionSeeder extends Seeder
             ['code' => 'doctors.update', 'name' => 'Update Doctors', 'module' => 'doctors', 'description' => 'Edit doctor information'],
             ['code' => 'doctors.delete', 'name' => 'Delete Doctors', 'module' => 'doctors', 'description' => 'Remove doctor records'],
 
-            ['code' => 'prescriptions.view', 'name' => 'View Prescriptions', 'module' => 'prescriptions', 'description' => 'View prescriptions'],
-            ['code' => 'prescriptions.create', 'name' => 'Create Prescriptions', 'module' => 'prescriptions', 'description' => 'Create new prescriptions'],
-            ['code' => 'prescriptions.update', 'name' => 'Update Prescriptions', 'module' => 'prescriptions', 'description' => 'Edit existing prescriptions'],
-            ['code' => 'prescriptions.delete', 'name' => 'Delete Prescriptions', 'module' => 'prescriptions', 'description' => 'Delete prescriptions'],
-
-            ['code' => 'laboratory.view', 'name' => 'View Lab Results', 'module' => 'laboratory', 'description' => 'View laboratory test results'],
-            ['code' => 'laboratory.create', 'name' => 'Create Lab Orders', 'module' => 'laboratory', 'description' => 'Create laboratory test orders'],
-            ['code' => 'laboratory.update', 'name' => 'Update Lab Results', 'module' => 'laboratory', 'description' => 'Update laboratory results'],
-            ['code' => 'laboratory.delete', 'name' => 'Delete Lab Records', 'module' => 'laboratory', 'description' => 'Delete laboratory records'],
-
-            ['code' => 'pharmacy.view', 'name' => 'View Pharmacy', 'module' => 'pharmacy', 'description' => 'View pharmacy inventory and orders'],
-            ['code' => 'pharmacy.create', 'name' => 'Create Pharmacy Orders', 'module' => 'pharmacy', 'description' => 'Create pharmacy orders'],
-            ['code' => 'pharmacy.update', 'name' => 'Update Pharmacy', 'module' => 'pharmacy', 'description' => 'Update pharmacy records'],
-            ['code' => 'pharmacy.delete', 'name' => 'Delete Pharmacy Records', 'module' => 'pharmacy', 'description' => 'Delete pharmacy records'],
-
-            ['code' => 'billing.view', 'name' => 'View Billing', 'module' => 'billing', 'description' => 'View invoices and billing information'],
+            ['code' => 'billing.view', 'name' => 'View Billing', 'module' => 'billing', 'description' => 'View invoices, payments and billing information'],
             ['code' => 'billing.create', 'name' => 'Create Invoices', 'module' => 'billing', 'description' => 'Create invoices'],
-            ['code' => 'billing.update', 'name' => 'Update Billing', 'module' => 'billing', 'description' => 'Update billing information'],
-            ['code' => 'billing.delete', 'name' => 'Delete Invoices', 'module' => 'billing', 'description' => 'Delete invoices'],
+            ['code' => 'billing.update', 'name' => 'Update Billing', 'module' => 'billing', 'description' => 'Issue and update invoices'],
+            ['code' => 'billing.cancel', 'name' => 'Cancel Invoices', 'module' => 'billing', 'description' => 'Cancel invoices'],
+
+            ['code' => 'payments.create', 'name' => 'Record Payments', 'module' => 'billing', 'description' => 'Record payments against invoices'],
+            ['code' => 'payments.refund', 'name' => 'Refund Payments', 'module' => 'billing', 'description' => 'Refund completed payments'],
+
+            ['code' => 'insurance.view', 'name' => 'View Insurance Claims', 'module' => 'billing', 'description' => 'View insurance claims'],
+            ['code' => 'insurance.manage', 'name' => 'Manage Insurance Claims', 'module' => 'billing', 'description' => 'Create, submit and process insurance claims'],
+
+            ['code' => 'accounting.view', 'name' => 'View Accounting', 'module' => 'accounting', 'description' => 'View accounts, journal entries and periods'],
+            ['code' => 'accounting.manage', 'name' => 'Manage Accounting', 'module' => 'accounting', 'description' => 'Create accounts and journal entries'],
+            ['code' => 'accounting.post', 'name' => 'Post Journal Entries', 'module' => 'accounting', 'description' => 'Post draft journal entries'],
+            ['code' => 'accounting.reverse', 'name' => 'Reverse Journal Entries', 'module' => 'accounting', 'description' => 'Reverse posted journal entries'],
+            ['code' => 'accounting.period.close', 'name' => 'Close Accounting Periods', 'module' => 'accounting', 'description' => 'Close and lock accounting periods'],
+
+            ['code' => 'laboratory.view', 'name' => 'View Laboratory', 'module' => 'laboratory', 'description' => 'View lab orders, results and test catalog'],
+            ['code' => 'laboratory.order', 'name' => 'Order Lab Tests', 'module' => 'laboratory', 'description' => 'Create and cancel lab orders'],
+            ['code' => 'laboratory.collect', 'name' => 'Collect Specimens', 'module' => 'laboratory', 'description' => 'Mark specimens as collected'],
+            ['code' => 'laboratory.result', 'name' => 'Enter Lab Results', 'module' => 'laboratory', 'description' => 'Enter lab results'],
+            ['code' => 'laboratory.verify', 'name' => 'Verify Lab Results', 'module' => 'laboratory', 'description' => 'Verify lab results'],
+            ['code' => 'laboratory.amend', 'name' => 'Amend Lab Results', 'module' => 'laboratory', 'description' => 'Amend verified lab results'],
+
+            ['code' => 'pharmacy.view', 'name' => 'View Pharmacy', 'module' => 'pharmacy', 'description' => 'View medications, stock, prescriptions and dispensing'],
+            ['code' => 'pharmacy.medications.manage', 'name' => 'Manage Medications', 'module' => 'pharmacy', 'description' => 'Create and update medication records'],
+            ['code' => 'pharmacy.inventory.manage', 'name' => 'Manage Inventory', 'module' => 'pharmacy', 'description' => 'Receive, adjust and transfer stock'],
+            ['code' => 'pharmacy.prescriptions.create', 'name' => 'Create Prescriptions', 'module' => 'pharmacy', 'description' => 'Create prescriptions'],
+            ['code' => 'pharmacy.dispense', 'name' => 'Dispense Medications', 'module' => 'pharmacy', 'description' => 'Dispense prescribed medications'],
+            ['code' => 'pharmacy.controlled.dispense', 'name' => 'Dispense Controlled Substances', 'module' => 'pharmacy', 'description' => 'Dispense controlled substances'],
 
             ['code' => 'audit.view', 'name' => 'View Audit Log', 'module' => 'audit', 'description' => 'View audit trails and activity logs'],
 

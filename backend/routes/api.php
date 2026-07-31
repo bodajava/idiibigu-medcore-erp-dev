@@ -2,11 +2,23 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\Accounting\AccountController;
+use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
+use App\Http\Controllers\Api\V1\Accounting\JournalEntryController;
 use App\Http\Controllers\Api\V1\AppointmentController;
+use App\Http\Controllers\Api\V1\AuditController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
+use App\Http\Controllers\Api\V1\Billing\InsuranceClaimController;
+use App\Http\Controllers\Api\V1\Billing\InvoiceController;
+use App\Http\Controllers\Api\V1\Billing\PaymentController;
 use App\Http\Controllers\Api\V1\DoctorController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\Laboratory\LabOrderController;
+use App\Http\Controllers\Api\V1\Laboratory\LabTestCatalogController;
 use App\Http\Controllers\Api\V1\PatientController;
+use App\Http\Controllers\Api\V1\Pharmacy\MedicationController;
+use App\Http\Controllers\Api\V1\Pharmacy\PrescriptionController;
+use App\Http\Controllers\Api\V1\Pharmacy\StockController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
@@ -95,6 +107,180 @@ Route::name('api.v1.')->prefix('v1')->group(function () {
             Route::put('{uuid}/complete', [AppointmentController::class, 'complete'])->name('complete')
                 ->whereUuid('uuid')
                 ->middleware('permission:appointments.complete');
+        });
+
+        // Billing - Invoices & Payments
+        Route::prefix('billing')->name('billing.')->group(function () {
+            Route::prefix('invoices')->name('invoices.')->group(function () {
+                Route::get('/', [InvoiceController::class, 'index'])->name('index')
+                    ->middleware('permission:billing.view');
+                Route::post('/', [InvoiceController::class, 'store'])->name('store')
+                    ->middleware('permission:billing.create');
+                Route::get('{uuid}', [InvoiceController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:billing.view');
+                Route::put('{uuid}/issue', [InvoiceController::class, 'issue'])->name('issue')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:billing.update');
+                Route::put('{uuid}/cancel', [InvoiceController::class, 'cancel'])->name('cancel')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:billing.cancel');
+                Route::post('{uuid}/payments', [InvoiceController::class, 'recordPayment'])->name('record-payment')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:payments.create');
+                Route::put('{invoiceUuid}/payments/{paymentUuid}/refund', [InvoiceController::class, 'refundPayment'])->name('refund-payment')
+                    ->whereUuid('invoiceUuid')
+                    ->whereUuid('paymentUuid')
+                    ->middleware('permission:payments.refund');
+                Route::post('{uuid}/insurance-claims', [InsuranceClaimController::class, 'store'])->name('insurance-claims.store')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance.manage');
+            });
+
+            Route::prefix('payments')->name('payments.')->group(function () {
+                Route::get('/', [PaymentController::class, 'index'])->name('index')
+                    ->middleware('permission:billing.view');
+            });
+
+            Route::prefix('insurance-claims')->name('insurance-claims.')->group(function () {
+                Route::get('/', [InsuranceClaimController::class, 'index'])->name('index')
+                    ->middleware('permission:insurance.view');
+                Route::put('{uuid}/submit', [InsuranceClaimController::class, 'submit'])->name('submit')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance.manage');
+                Route::put('{uuid}/process', [InsuranceClaimController::class, 'process'])->name('process')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance.manage');
+            });
+        });
+
+        // Accounting
+        Route::prefix('accounting')->name('accounting.')->group(function () {
+            Route::prefix('accounts')->name('accounts.')->group(function () {
+                Route::get('/', [AccountController::class, 'index'])->name('index')
+                    ->middleware('permission:accounting.view');
+                Route::post('/', [AccountController::class, 'store'])->name('store')
+                    ->middleware('permission:accounting.manage');
+                Route::get('{uuid}', [AccountController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:accounting.view');
+            });
+
+            Route::prefix('journal-entries')->name('journal-entries.')->group(function () {
+                Route::get('/', [JournalEntryController::class, 'index'])->name('index')
+                    ->middleware('permission:accounting.view');
+                Route::post('/', [JournalEntryController::class, 'store'])->name('store')
+                    ->middleware('permission:accounting.manage');
+                Route::get('{uuid}', [JournalEntryController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:accounting.view');
+                Route::put('{uuid}/post', [JournalEntryController::class, 'post'])->name('post')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:accounting.post');
+                Route::put('{uuid}/reverse', [JournalEntryController::class, 'reverse'])->name('reverse')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:accounting.reverse');
+            });
+
+            Route::prefix('periods')->name('periods.')->group(function () {
+                Route::get('/', [AccountingPeriodController::class, 'index'])->name('index')
+                    ->middleware('permission:accounting.view');
+                Route::post('/', [AccountingPeriodController::class, 'store'])->name('store')
+                    ->middleware('permission:accounting.manage');
+                Route::put('{uuid}/close', [AccountingPeriodController::class, 'close'])->name('close')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:accounting.period.close');
+                Route::put('{uuid}/lock', [AccountingPeriodController::class, 'lock'])->name('lock')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:accounting.period.close');
+            });
+        });
+
+        // Laboratory
+        Route::prefix('laboratory')->name('laboratory.')->group(function () {
+            Route::prefix('lab-tests')->name('lab-tests.')->group(function () {
+                Route::get('/', [LabTestCatalogController::class, 'index'])->name('index')
+                    ->middleware('permission:laboratory.view');
+                Route::post('/', [LabTestCatalogController::class, 'store'])->name('store')
+                    ->middleware('permission:laboratory.order');
+            });
+
+            Route::prefix('lab-orders')->name('lab-orders.')->group(function () {
+                Route::get('/', [LabOrderController::class, 'index'])->name('index')
+                    ->middleware('permission:laboratory.view');
+                Route::post('/', [LabOrderController::class, 'store'])->name('store')
+                    ->middleware('permission:laboratory.order');
+                Route::get('{uuid}', [LabOrderController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:laboratory.view');
+                Route::put('{uuid}/cancel', [LabOrderController::class, 'cancel'])->name('cancel')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:laboratory.order');
+                Route::put('{uuid}/collect', [LabOrderController::class, 'collect'])->name('collect')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:laboratory.collect');
+                Route::post('{uuid}/results', [LabOrderController::class, 'submitResults'])->name('results')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:laboratory.result');
+                Route::post('{uuid}/verify', [LabOrderController::class, 'verifyResults'])->name('verify')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:laboratory.verify');
+                Route::post('{uuid}/results/{resultId}/amend', [LabOrderController::class, 'amendResult'])->name('results.amend')
+                    ->whereUuid('uuid')
+                    ->whereNumber('resultId')
+                    ->middleware('permission:laboratory.amend');
+            });
+        });
+
+        // Pharmacy
+        Route::prefix('pharmacy')->name('pharmacy.')->group(function () {
+            Route::prefix('medications')->name('medications.')->group(function () {
+                Route::get('/', [MedicationController::class, 'index'])->name('index')
+                    ->middleware('permission:pharmacy.view');
+                Route::post('/', [MedicationController::class, 'store'])->name('store')
+                    ->middleware('permission:pharmacy.medications.manage');
+                Route::get('{uuid}', [MedicationController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:pharmacy.view');
+                Route::get('{uuid}/batches', [MedicationController::class, 'batches'])->name('batches')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:pharmacy.view');
+                Route::post('{uuid}/batches', [MedicationController::class, 'receive'])->name('batches.store')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:pharmacy.inventory.manage');
+            });
+
+            Route::prefix('stock')->name('stock.')->group(function () {
+                Route::get('batches', [StockController::class, 'index'])->name('batches')
+                    ->middleware('permission:pharmacy.view');
+                Route::get('movements', [StockController::class, 'movements'])->name('movements')
+                    ->middleware('permission:pharmacy.view');
+                Route::put('batches/{id}/adjust', [StockController::class, 'adjust'])->name('batches.adjust')
+                    ->whereNumber('id')
+                    ->middleware('permission:pharmacy.inventory.manage');
+                Route::post('batches/{id}/transfer', [StockController::class, 'transfer'])->name('batches.transfer')
+                    ->whereNumber('id')
+                    ->middleware('permission:pharmacy.inventory.manage');
+            });
+
+            Route::prefix('prescriptions')->name('prescriptions.')->group(function () {
+                Route::get('/', [PrescriptionController::class, 'index'])->name('index')
+                    ->middleware('permission:pharmacy.view');
+                Route::post('/', [PrescriptionController::class, 'store'])->name('store')
+                    ->middleware('permission:pharmacy.prescriptions.create');
+                Route::get('{uuid}', [PrescriptionController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:pharmacy.view');
+                Route::post('{uuid}/dispense', [PrescriptionController::class, 'dispense'])->name('dispense')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:pharmacy.dispense');
+            });
+        });
+
+        // Audit trail
+        Route::prefix('audit-logs')->name('audit-logs.')->group(function () {
+            Route::get('/', [AuditController::class, 'index'])->name('index')
+                ->middleware('permission:audit.view');
         });
     });
 });

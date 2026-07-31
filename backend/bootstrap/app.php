@@ -1,5 +1,19 @@
 <?php
 
+use App\Exceptions\Accounting\ClosedAccountingPeriodException;
+use App\Exceptions\Accounting\InvalidJournalEntryTransitionException;
+use App\Exceptions\Accounting\PostedJournalEntryImmutableException;
+use App\Exceptions\Accounting\UnbalancedJournalEntryException;
+use App\Exceptions\Billing\InvalidInvoiceTransitionException;
+use App\Exceptions\Billing\InvalidPaymentRefundException;
+use App\Exceptions\Billing\NonPositiveAmountException;
+use App\Exceptions\Billing\OverpaymentException;
+use App\Exceptions\Laboratory\InvalidLabTransitionException;
+use App\Exceptions\Laboratory\VerifiedResultImmutableException;
+use App\Exceptions\Pharmacy\ExpiredBatchException;
+use App\Exceptions\Pharmacy\InsufficientStockException;
+use App\Exceptions\Pharmacy\InvalidDispensingException;
+use App\Exceptions\Pharmacy\InvalidPrescriptionTransitionException;
 use App\Exceptions\Tenant\BranchAccessDeniedException;
 use App\Exceptions\Tenant\CrossTenantRoleAssignmentException;
 use App\Exceptions\Tenant\TenantAccessDeniedException;
@@ -58,6 +72,20 @@ return Application::configure(basePath: dirname(__DIR__))
             };
 
             $code = match (true) {
+                $e instanceof InvalidInvoiceTransitionException => 'INVOICE_INVALID_TRANSITION',
+                $e instanceof OverpaymentException => 'PAYMENT_OVERPAYMENT',
+                $e instanceof NonPositiveAmountException => 'PAYMENT_NON_POSITIVE_AMOUNT',
+                $e instanceof InvalidPaymentRefundException => 'PAYMENT_REFUND_INVALID',
+                $e instanceof UnbalancedJournalEntryException => 'JOURNAL_UNBALANCED',
+                $e instanceof PostedJournalEntryImmutableException => 'JOURNAL_POSTED_IMMUTABLE',
+                $e instanceof ClosedAccountingPeriodException => 'ACCOUNTING_PERIOD_CLOSED',
+                $e instanceof InvalidJournalEntryTransitionException => 'JOURNAL_INVALID_TRANSITION',
+                $e instanceof InvalidLabTransitionException => 'LAB_INVALID_TRANSITION',
+                $e instanceof VerifiedResultImmutableException => 'LAB_RESULT_VERIFIED_IMMUTABLE',
+                $e instanceof InsufficientStockException => 'PHARMACY_INSUFFICIENT_STOCK',
+                $e instanceof ExpiredBatchException => 'PHARMACY_EXPIRED_BATCH',
+                $e instanceof InvalidDispensingException => 'DISPENSING_INVALID',
+                $e instanceof InvalidPrescriptionTransitionException => 'PRESCRIPTION_INVALID_TRANSITION',
                 $e instanceof TenantAccessDeniedException => 'TENANT_ACCESS_DENIED',
                 $e instanceof BranchAccessDeniedException => 'BRANCH_ACCESS_DENIED',
                 $e instanceof TenantContextRequiredException => 'TENANT_CONTEXT_REQUIRED',
@@ -65,7 +93,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 $status === 401 => 'UNAUTHENTICATED',
                 $status === 403 => 'FORBIDDEN',
                 $status === 404 => 'NOT_FOUND',
-                $status === 409 => 'TENANT_CONTEXT_REQUIRED',
+                $status === 409 => 'CONFLICT',
                 $status === 422 => 'VALIDATION_ERROR',
                 $status === 429 => 'TOO_MANY_REQUESTS',
                 default => 'INTERNAL_ERROR',
