@@ -16,7 +16,7 @@ Nginx Same-Origin Gateway (:8080)
 
 ### Laravel 12 (PHP 8.4)
 - REST API with Service Layer pattern
-- No Auth/RBAC package installed yet
+- Stateful Sanctum Auth & Multi-tenant RBAC engine
 
 ### MariaDB
 - Primary database

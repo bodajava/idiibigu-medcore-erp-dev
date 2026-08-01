@@ -58,7 +58,7 @@ class AdmitPatientAction
 
             if (! empty($data['bed_id'])) {
                 $bed = Bed::where('id', $data['bed_id'])->lockForUpdate()->first();
-                if ($bed === null || $bed->company_id !== $companyId) {
+                if ($bed === null || $bed->company_id !== $companyId || ($branchId !== null && $bed->branch_id !== null && $bed->branch_id !== $branchId)) {
                     throw new BedCrossTenantException;
                 }
                 if ($bed->status !== 'available') {

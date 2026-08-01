@@ -62,124 +62,6 @@ interface MaintenanceEntry {
   completedDate?: string | undefined
 }
 
-// ─── Mock Data ───────────────────────────────────────────────────────────────
-const mockRoomsData: RoomData[] = [
-  // Floor 1
-  { id: 'R001', name: 'Consult-101', type: 'consultation', floor: 1, rate: 0,
-    beds: [{ id: 'B001-1', bedNumber: '101-A', status: 'available' }] },
-  { id: 'R002', name: 'Consult-102', type: 'consultation', floor: 1, rate: 0,
-    beds: [{ id: 'B002-1', bedNumber: '102-A', status: 'occupied', patientName: 'Sarah Johnson', patientInitials: 'SJ', admissionDate: '2025-01-10' }] },
-  { id: 'R011', name: 'ER-1', type: 'emergency', floor: 1, rate: 0,
-    beds: [
-      { id: 'B011-1', bedNumber: 'ER1-A', status: 'occupied', patientName: 'Hassan Ali', patientInitials: 'HA', admissionDate: '2025-01-14' },
-      { id: 'B011-2', bedNumber: 'ER1-B', status: 'available' },
-    ] },
-  { id: 'R012', name: 'ER-2', type: 'emergency', floor: 1, rate: 0,
-    beds: [
-      { id: 'B012-1', bedNumber: 'ER2-A', status: 'available' },
-      { id: 'B012-2', bedNumber: 'ER2-B', status: 'cleaning' },
-    ] },
-  { id: 'R018', name: 'Consult-103', type: 'consultation', floor: 1, rate: 0,
-    beds: [{ id: 'B018-1', bedNumber: '103-A', status: 'occupied', patientName: 'Maria Garcia', patientInitials: 'MG', admissionDate: '2025-01-13' }] },
-  { id: 'R019', name: 'ER-Triage', type: 'emergency', floor: 1, rate: 0,
-    beds: [
-      { id: 'B019-1', bedNumber: 'TR-A', status: 'available' },
-    ] },
-  // Floor 2
-  { id: 'R003', name: 'Ward A-201', type: 'ipd', floor: 2, rate: 800,
-    beds: [
-      { id: 'B003-1', bedNumber: '201-A', status: 'occupied', patientName: 'Ahmed Nasser', patientInitials: 'AN', admissionDate: '2025-01-08' },
-      { id: 'B003-2', bedNumber: '201-B', status: 'occupied', patientName: 'Fatima Omar', patientInitials: 'FO', admissionDate: '2025-01-09' },
-      { id: 'B003-3', bedNumber: '201-C', status: 'occupied', patientName: 'David Chen', patientInitials: 'DC', admissionDate: '2025-01-11' },
-      { id: 'B003-4', bedNumber: '201-D', status: 'available' },
-    ] },
-  { id: 'R004', name: 'Ward A-202', type: 'ipd', floor: 2, rate: 800,
-    beds: [
-      { id: 'B004-1', bedNumber: '202-A', status: 'occupied', patientName: 'Lisa Park', patientInitials: 'LP', admissionDate: '2025-01-07' },
-      { id: 'B004-2', bedNumber: '202-B', status: 'occupied', patientName: 'Omar Saeed', patientInitials: 'OS', admissionDate: '2025-01-10' },
-      { id: 'B004-3', bedNumber: '202-C', status: 'occupied', patientName: 'Elena Volkov', patientInitials: 'EV', admissionDate: '2025-01-12' },
-      { id: 'B004-4', bedNumber: '202-D', status: 'occupied', patientName: 'Raj Patel', patientInitials: 'RP', admissionDate: '2025-01-12' },
-    ] },
-  { id: 'R008', name: 'OR-1', type: 'operation', floor: 2, rate: 0,
-    beds: [{ id: 'B008-1', bedNumber: 'OR1-A', status: 'cleaning' }] },
-  { id: 'R009', name: 'OR-2', type: 'operation', floor: 2, rate: 0,
-    beds: [{ id: 'B009-1', bedNumber: 'OR2-A', status: 'occupied', patientName: 'James Wilson', patientInitials: 'JW', admissionDate: '2025-01-14' }] },
-  { id: 'R010', name: 'Recovery-1', type: 'recovery', floor: 2, rate: 500,
-    beds: [
-      { id: 'B010-1', bedNumber: 'RC1-A', status: 'occupied', patientName: 'Yuki Tanaka', patientInitials: 'YT', admissionDate: '2025-01-13' },
-      { id: 'B010-2', bedNumber: 'RC1-B', status: 'available' },
-    ] },
-  { id: 'R014', name: 'OR-3', type: 'operation', floor: 2, rate: 0,
-    beds: [{ id: 'B014-1', bedNumber: 'OR3-A', status: 'available' }] },
-  { id: 'R015', name: 'Recovery-2', type: 'recovery', floor: 2, rate: 500,
-    beds: [
-      { id: 'B015-1', bedNumber: 'RC2-A', status: 'maintenance' },
-      { id: 'B015-2', bedNumber: 'RC2-B', status: 'available' },
-    ] },
-  { id: 'R016', name: 'Ward B-203', type: 'ipd', floor: 2, rate: 800,
-    beds: [
-      { id: 'B016-1', bedNumber: '203-A', status: 'occupied', patientName: 'Amira Hussein', patientInitials: 'AH', admissionDate: '2025-01-06' },
-      { id: 'B016-2', bedNumber: '203-B', status: 'occupied', patientName: 'Khalid Mansour', patientInitials: 'KM', admissionDate: '2025-01-09' },
-      { id: 'B016-3', bedNumber: '203-C', status: 'available' },
-      { id: 'B016-4', bedNumber: '203-D', status: 'available' },
-    ] },
-  // Floor 3
-  { id: 'R005', name: 'Ward C-301', type: 'ipd', floor: 3, rate: 1000,
-    beds: [
-      { id: 'B005-1', bedNumber: '301-A', status: 'occupied', patientName: 'Sophia Brown', patientInitials: 'SB', admissionDate: '2025-01-05' },
-      { id: 'B005-2', bedNumber: '301-B', status: 'occupied', patientName: 'Muhammad Al-Farsi', patientInitials: 'MA', admissionDate: '2025-01-08' },
-      { id: 'B005-3', bedNumber: '301-C', status: 'available' },
-      { id: 'B005-4', bedNumber: '301-D', status: 'available' },
-    ] },
-  { id: 'R006', name: 'ICU-1', type: 'icu', floor: 3, rate: 2500,
-    beds: [{ id: 'B006-1', bedNumber: 'ICU1-A', status: 'occupied', patientName: 'Robert Taylor', patientInitials: 'RT', admissionDate: '2025-01-04' }] },
-  { id: 'R007', name: 'ICU-2', type: 'icu', floor: 3, rate: 2500,
-    beds: [{ id: 'B007-1', bedNumber: 'ICU2-A', status: 'available' }] },
-  { id: 'R013', name: 'ICU-3', type: 'icu', floor: 3, rate: 2500,
-    beds: [{ id: 'B013-1', bedNumber: 'ICU3-A', status: 'maintenance' }] },
-  { id: 'R017', name: 'Ward C-302', type: 'ipd', floor: 3, rate: 1000,
-    beds: [
-      { id: 'B017-1', bedNumber: '302-A', status: 'occupied', patientName: 'Noor Al-Rashid', patientInitials: 'NA', admissionDate: '2025-01-11' },
-      { id: 'B017-2', bedNumber: '302-B', status: 'occupied', patientName: 'Peter Schmidt', patientInitials: 'PS', admissionDate: '2025-01-13' },
-      { id: 'B017-3', bedNumber: '302-C', status: 'cleaning' },
-      { id: 'B017-4', bedNumber: '302-D', status: 'available' },
-    ] },
-  { id: 'R020', name: 'Ward D-303', type: 'ipd', floor: 3, rate: 1000,
-    beds: [
-      { id: 'B020-1', bedNumber: '303-A', status: 'available' },
-      { id: 'B020-2', bedNumber: '303-B', status: 'available' },
-      { id: 'B020-3', bedNumber: '303-C', status: 'available' },
-      { id: 'B020-4', bedNumber: '303-D', status: 'available' },
-    ] },
-]
-
-const mockAdmittedPatients: AdmittedPatient[] = [
-  { id: 'AP001', name: 'Ahmed Nasser', initials: 'AN', roomName: 'Ward A-201', bedNumber: '201-A', doctor: 'Dr. Khalil', admitDate: '2025-01-08', expectedDischarge: '2025-01-20', condition: 'improving' },
-  { id: 'AP002', name: 'Fatima Omar', initials: 'FO', roomName: 'Ward A-201', bedNumber: '201-B', doctor: 'Dr. Rashid', admitDate: '2025-01-09', expectedDischarge: '2025-01-22', condition: 'stable' },
-  { id: 'AP003', name: 'David Chen', initials: 'DC', roomName: 'Ward A-201', bedNumber: '201-C', doctor: 'Dr. Khalil', admitDate: '2025-01-11', expectedDischarge: '2025-01-25', condition: 'stable' },
-  { id: 'AP004', name: 'Lisa Park', initials: 'LP', roomName: 'Ward A-202', bedNumber: '202-A', doctor: 'Dr. Sameera', admitDate: '2025-01-07', expectedDischarge: '2025-01-18', condition: 'improving' },
-  { id: 'AP005', name: 'Omar Saeed', initials: 'OS', roomName: 'Ward A-202', bedNumber: '202-B', doctor: 'Dr. Sameera', admitDate: '2025-01-10', expectedDischarge: '2025-01-24', condition: 'critical' },
-  { id: 'AP006', name: 'Elena Volkov', initials: 'EV', roomName: 'Ward A-202', bedNumber: '202-C', doctor: 'Dr. Rashid', admitDate: '2025-01-12', expectedDischarge: '2025-01-26', condition: 'stable' },
-  { id: 'AP007', name: 'Raj Patel', initials: 'RP', roomName: 'Ward A-202', bedNumber: '202-D', doctor: 'Dr. Khalil', admitDate: '2025-01-12', expectedDischarge: '2025-01-19', condition: 'improving' },
-  { id: 'AP008', name: 'Amira Hussein', initials: 'AH', roomName: 'Ward B-203', bedNumber: '203-A', doctor: 'Dr. Sameera', admitDate: '2025-01-06', expectedDischarge: '2025-01-17', condition: 'improving' },
-  { id: 'AP009', name: 'Khalid Mansour', initials: 'KM', roomName: 'Ward B-203', bedNumber: '203-B', doctor: 'Dr. Rashid', admitDate: '2025-01-09', expectedDischarge: '2025-01-23', condition: 'stable' },
-  { id: 'AP010', name: 'Sophia Brown', initials: 'SB', roomName: 'Ward C-301', bedNumber: '301-A', doctor: 'Dr. Sameera', admitDate: '2025-01-05', expectedDischarge: '2025-01-16', condition: 'improving' },
-  { id: 'AP011', name: 'Muhammad Al-Farsi', initials: 'MA', roomName: 'Ward C-301', bedNumber: '301-B', doctor: 'Dr. Khalil', admitDate: '2025-01-08', expectedDischarge: '2025-01-21', condition: 'critical' },
-  { id: 'AP012', name: 'Robert Taylor', initials: 'RT', roomName: 'ICU-1', bedNumber: 'ICU1-A', doctor: 'Dr. Rashid', admitDate: '2025-01-04', expectedDischarge: '2025-01-28', condition: 'critical' },
-  { id: 'AP013', name: 'Noor Al-Rashid', initials: 'NA', roomName: 'Ward C-302', bedNumber: '302-A', doctor: 'Dr. Sameera', admitDate: '2025-01-11', expectedDischarge: '2025-01-25', condition: 'stable' },
-  { id: 'AP014', name: 'Peter Schmidt', initials: 'PS', roomName: 'Ward C-302', bedNumber: '302-B', doctor: 'Dr. Khalil', admitDate: '2025-01-13', expectedDischarge: '2025-01-27', condition: 'stable' },
-  { id: 'AP015', name: 'Hassan Ali', initials: 'HA', roomName: 'ER-1', bedNumber: 'ER1-A', doctor: 'Dr. Rashid', admitDate: '2025-01-14', expectedDischarge: '2025-01-15', condition: 'stable' },
-]
-
-const mockMaintenanceLog: MaintenanceEntry[] = [
-  { id: 'M001', roomName: 'OR-1', description: 'Surgical light replacement and sterilization deep clean', status: 'in-progress', requestedBy: 'Dr. Sameera', date: '2025-01-14' },
-  { id: 'M002', roomName: 'ICU-3', description: 'Ventilator system calibration and bed rail repair', status: 'in-progress', requestedBy: 'Dr. Rashid', date: '2025-01-13' },
-  { id: 'M003', roomName: 'Recovery-2', description: 'Monitor mounting bracket replacement', status: 'in-progress', requestedBy: 'Nurse Fatima', date: '2025-01-14' },
-  { id: 'M004', roomName: 'Ward A-201', description: 'HVAC filter replacement and air quality check', status: 'completed', requestedBy: 'Facilities', date: '2025-01-10', completedDate: '2025-01-11' },
-  { id: 'M005', roomName: 'OR-2', description: 'Annual surgical table hydraulic service', status: 'completed', requestedBy: 'Dr. Khalil', date: '2025-01-08', completedDate: '2025-01-09' },
-  { id: 'M006', roomName: 'ER-2', description: 'Emergency lighting system inspection', status: 'scheduled', requestedBy: 'Safety Dept', date: '2025-01-20' },
-]
-
 // ─── Helper Functions ────────────────────────────────────────────────────────
 
 function getBedStatusColor(status: BedStatus): string {
@@ -446,9 +328,9 @@ export function RoomsPage() {
   // Room type counts
   const roomTypeCounts = useMemo(() => {
     const counts: Record<string, number> = {}
-    mockRoomsData.forEach(r => { counts[r.type] = (counts[r.type] || 0) + 1 })
+    roomsData.forEach(r => { counts[r.type] = (counts[r.type] || 0) + 1 })
     return counts
-  }, [])
+  }, [roomsData])
 
   const kpiCards = [
     { label: isAr ? 'إجمالي الغرف' : 'Total Rooms', value: totalRooms, icon: Building2, color: 'text-[#038387]', bg: 'bg-[#038387]/10', sub: `${totalBeds} ${isAr ? 'أسرة' : 'beds'}` },
@@ -690,7 +572,7 @@ export function RoomsPage() {
                     floors.map(floor => {
                       const floorRooms = filteredRooms.filter(r => r.floor === floor)
                       if (floorRooms.length === 0) return null
-                      const floorOcc = calcFloorOccupancy(mockRoomsData, floor)
+                      const floorOcc = calcFloorOccupancy(roomsData, floor)
                       return (
                         <motion.div key={floor} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: floor * 0.1 }}>
                           {/* Floor Header */}
@@ -769,7 +651,7 @@ export function RoomsPage() {
                     <CardContent>
                       <div className="space-y-4">
                         {floorOccupancy.map(({ floor, occupancy }) => {
-                          const floorRooms = mockRoomsData.filter(r => r.floor === floor)
+                          const floorRooms = roomsData.filter(r => r.floor === floor)
                           const totalBedsF = floorRooms.reduce((s, r) => s + r.beds.length, 0)
                           const occBedsF = floorRooms.reduce((s, r) => s + r.beds.filter(b => b.status === 'occupied').length, 0)
                           return (
@@ -812,7 +694,7 @@ export function RoomsPage() {
                     <CardContent>
                       <div className="space-y-4">
                         {floors.map(floor => {
-                          const floorRooms = mockRoomsData.filter(r => r.floor === floor)
+                          const floorRooms = roomsData.filter(r => r.floor === floor)
                           return (
                             <div key={floor}>
                               <p className="text-xs font-semibold text-muted-foreground mb-2">
@@ -871,7 +753,7 @@ export function RoomsPage() {
                           <Users className="w-4 h-4 text-[#038387]" />
                           {isAr ? 'المرضى المقيمون حالياً' : 'Currently Admitted Patients'}
                         </CardTitle>
-                        <Badge variant="outline" className="text-xs font-bold">{mockAdmittedPatients.length} {isAr ? 'مريض' : 'patients'}</Badge>
+                        <Badge variant="outline" className="text-xs font-bold">{admittedPatients.length} {isAr ? 'مريض' : 'patients'}</Badge>
                       </div>
                     </CardHeader>
                     <CardContent className="p-0">
@@ -888,7 +770,7 @@ export function RoomsPage() {
                             </tr>
                           </thead>
                           <tbody>
-                            {mockAdmittedPatients.map((p, i) => (
+                            {admittedPatients.map((p, i) => (
                               <motion.tr
                                 key={p.id}
                                 initial={{ opacity: 0 }}
@@ -952,14 +834,14 @@ export function RoomsPage() {
                           {isAr ? 'سجل أنشطة الصيانة' : 'Room Maintenance Log'}
                         </CardTitle>
                         <Badge variant="outline" className="text-xs font-bold">
-                          {mockMaintenanceLog.filter(m => m.status === 'in-progress').length} {isAr ? 'نشط' : 'active'}
+                          {maintenanceLog.filter(m => m.status === 'in-progress').length} {isAr ? 'نشط' : 'active'}
                         </Badge>
                       </div>
                     </CardHeader>
                     <CardContent className="p-0">
                       <div className="max-h-[520px] overflow-y-auto custom-scrollbar">
                         <div className="divide-y">
-                          {mockMaintenanceLog.map((entry, i) => {
+                          {maintenanceLog.map((entry, i) => {
                             const statusInfo = getMaintStatusLabel(entry.status, isAr)
                             const StatusIcon = statusInfo.icon
                             return (
@@ -1023,7 +905,7 @@ export function RoomsPage() {
                         <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-2">
                           <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                         </div>
-                        <p className="text-2xl font-extrabold">{mockMaintenanceLog.filter(m => m.status === 'completed').length}</p>
+                        <p className="text-2xl font-extrabold">{maintenanceLog.filter(m => m.status === 'completed').length}</p>
                         <p className="text-xs text-muted-foreground">{isAr ? 'مكتمل' : 'Completed'}</p>
                       </CardContent>
                     </Card>
@@ -1032,7 +914,7 @@ export function RoomsPage() {
                         <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center mx-auto mb-2">
                           <Clock className="w-5 h-5 text-amber-600" />
                         </div>
-                        <p className="text-2xl font-extrabold">{mockMaintenanceLog.filter(m => m.status === 'in-progress').length}</p>
+                        <p className="text-2xl font-extrabold">{maintenanceLog.filter(m => m.status === 'in-progress').length}</p>
                         <p className="text-xs text-muted-foreground">{isAr ? 'قيد التنفيذ' : 'In Progress'}</p>
                       </CardContent>
                     </Card>
@@ -1041,7 +923,7 @@ export function RoomsPage() {
                         <div className="w-10 h-10 rounded-xl bg-sky-500/10 flex items-center justify-center mx-auto mb-2">
                           <CalendarDays className="w-5 h-5 text-sky-600" />
                         </div>
-                        <p className="text-2xl font-extrabold">{mockMaintenanceLog.filter(m => m.status === 'scheduled').length}</p>
+                        <p className="text-2xl font-extrabold">{maintenanceLog.filter(m => m.status === 'scheduled').length}</p>
                         <p className="text-xs text-muted-foreground">{isAr ? 'مجدول' : 'Scheduled'}</p>
                       </CardContent>
                     </Card>

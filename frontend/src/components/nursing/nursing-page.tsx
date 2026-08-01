@@ -17,21 +17,6 @@ import {
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 
-// =============================================
-// MOCK DATA
-// =============================================
-
-const assignedPatients = [
-  { id: 'P001', name: 'Sarah Johnson', initials: 'SJ', room: '201', bed: 'A', doctor: 'Dr. Emily Carter', status: 'stable', gender: 'female' as const, age: 45, condition: 'Post-op recovery', admitDate: '2024-01-15' },
-  { id: 'P004', name: 'James Wilson', initials: 'JW', room: '203', bed: 'B', doctor: 'Dr. Ahmed Hassan', status: 'critical', gender: 'male' as const, age: 62, condition: 'Cardiac monitoring', admitDate: '2024-01-12' },
-  { id: 'P002', name: 'Ahmed Al-Rashid', initials: 'AR', room: '205', bed: 'A', doctor: 'Dr. Sara Al-Mansouri', status: 'warning', gender: 'male' as const, age: 38, condition: 'Post-surgical wound care', admitDate: '2024-01-18' },
-  { id: 'P008', name: 'Mohammed Al-Farsi', initials: 'MF', room: '207', bed: 'C', doctor: 'Dr. Emily Carter', status: 'warning', gender: 'male' as const, age: 55, condition: 'Diabetes management', admitDate: '2024-01-20' },
-  { id: 'P010', name: 'Fatima Khalid', initials: 'FK', room: '210', bed: 'A', doctor: 'Dr. Ahmed Hassan', status: 'stable', gender: 'female' as const, age: 30, condition: 'Prenatal monitoring', admitDate: '2024-01-22' },
-  { id: 'P012', name: 'David Chen', initials: 'DC', room: '212', bed: 'B', doctor: 'Dr. Sara Al-Mansouri', status: 'stable', gender: 'male' as const, age: 48, condition: 'Respiratory therapy', admitDate: '2024-01-19' },
-  { id: 'P015', name: 'Noor Al-Sayed', initials: 'NA', room: '215', bed: 'A', doctor: 'Dr. Emily Carter', status: 'warning', gender: 'female' as const, age: 67, condition: 'Post-fracture rehab', admitDate: '2024-01-10' },
-  { id: 'P018', name: 'Robert Martinez', initials: 'RM', room: '218', bed: 'C', doctor: 'Dr. Ahmed Hassan', status: 'stable', gender: 'male' as const, age: 73, condition: 'Cardiac observation', admitDate: '2024-01-21' },
-]
-
 const kanbanColumns = [
   {
     id: 'todo' as const,
@@ -378,18 +363,16 @@ function CriticalAlertPanel({ isAr }: { isAr: boolean }) {
 function PatientAssignmentCards({ isAr }: { isAr: boolean }) {
   const { data: apiAdmissions = [] } = useAdmissions({ status: 'admitted' })
 
-  const patientsList = apiAdmissions.length > 0
-    ? apiAdmissions.map(a => ({
-        id: a.uuid,
-        name: a.patient_name || 'Patient',
-        initials: (a.patient_name || 'P').split(' ').map(n => n[0]).join('').slice(0, 2),
-        room: a.active_bed_assignment?.bed?.room_name || 'Room',
-        bed: a.active_bed_assignment?.bed?.code || 'Bed',
-        doctor: a.doctor_name || 'Attending Doctor',
-        status: 'stable',
-        condition: a.reason || 'Admitted patient',
-      }))
-    : assignedPatients
+  const patientsList = apiAdmissions.map(a => ({
+    id: a.uuid,
+    name: a.patient_name || 'Patient',
+    initials: (a.patient_name || 'P').split(' ').map(n => n[0]).join('').slice(0, 2),
+    room: a.active_bed_assignment?.bed?.room_name || 'Room',
+    bed: a.active_bed_assignment?.bed?.code || 'Bed',
+    doctor: a.doctor_name || 'Attending Doctor',
+    status: 'stable',
+    condition: a.reason || 'Admitted patient',
+  }))
 
   return (
     <Card className="medical-card">
@@ -902,14 +885,16 @@ export function NursingPage() {
   const { language } = useAppStore()
   const isAr = language === 'ar'
 
+  const { data: apiAdmissions = [] } = useAdmissions({ status: 'admitted' })
+
   // KPI calculations
   const pendingMeds = medicationSchedule.reduce((acc, m) => acc + m.timeSlots.filter(s => s.status === 'pending').length, 0)
   const completedMeds = medicationSchedule.reduce((acc, m) => acc + m.timeSlots.filter(s => s.status === 'given').length, 0)
   const overdueTasks = kanbanTasks.filter(t => t.column === 'overdue').length
   const completedTasks = kanbanTasks.filter(t => t.column === 'completed').length
   const inProgressTasks = kanbanTasks.filter(t => t.column === 'in-progress').length
-  const criticalPatients = assignedPatients.filter(p => p.status === 'critical').length
-  const warningPatients = assignedPatients.filter(p => p.status === 'warning').length
+  const criticalPatients = apiAdmissions.filter(a => a.priority === 'urgent').length
+  const warningPatients = apiAdmissions.filter(a => a.priority === 'routine').length
 
   const kpiCards = [
     { label: isAr ? 'الأدوية المعلقة' : 'Pending Meds', value: pendingMeds, icon: Pill, color: 'text-amber-600', bg: 'bg-amber-500/10', sub: isAr ? `${completedMeds} تم إعطاؤها` : `${completedMeds} given today` },

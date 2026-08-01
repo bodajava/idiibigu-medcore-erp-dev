@@ -28,7 +28,7 @@ class AssignBedAction
                 throw new AdmissionNotActiveException;
             }
 
-            if ($bed->company_id !== $companyId) {
+            if ($bed->company_id !== $companyId || ($branchId !== null && $bed->branch_id !== null && $bed->branch_id !== $branchId)) {
                 throw new BedCrossTenantException;
             }
 

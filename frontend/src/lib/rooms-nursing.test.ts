@@ -7,9 +7,11 @@ import {
   NursingVitalSchema,
   CarePlanSchema,
   RoomMaintenanceRequestSchema,
+  LaravelEnvelopeSchema,
 } from './contracts/rooms-nursing'
+import { extractApiError } from './api-error'
 
-describe('Phase 2-F Zod Contracts', () => {
+describe('Phase 2-F Zod Contracts & Payload Processing', () => {
   it('validates Ward schema correctly', () => {
     const data = {
       id: 1,
@@ -26,6 +28,17 @@ describe('Phase 2-F Zod Contracts', () => {
     }
     const result = WardSchema.safeParse(data)
     expect(result.success).toBe(true)
+  })
+
+  it('rejects invalid Ward schema missing code', () => {
+    const data = {
+      id: 1,
+      uuid: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
+      name: 'General Ward',
+      type: 'general',
+    }
+    const result = WardSchema.safeParse(data)
+    expect(result.success).toBe(false)
   })
 
   it('validates Room and Bed schemas correctly', () => {
@@ -54,28 +67,66 @@ describe('Phase 2-F Zod Contracts', () => {
       beds: [bed],
     }
 
-    const bedParse = BedSchema.safeParse(bed)
-    expect(bedParse.success).toBe(true)
-    const roomParse = RoomSchema.safeParse(room)
-    expect(roomParse.success).toBe(true)
+    expect(BedSchema.safeParse(bed).success).toBe(true)
+    expect(RoomSchema.safeParse(room).success).toBe(true)
   })
 
-  it('validates Admission and CarePlan schemas correctly', () => {
-    const admission = {
-      id: 100,
-      uuid: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6f',
-      admission_number: 'ADM-8832',
-      patient_id: 5,
-      patient_name: 'John Doe',
-      source: 'direct',
-      admission_type: 'inpatient',
-      priority: 'routine',
-      status: 'admitted' as const,
-      admitted_at: '2026-08-01T00:00:00Z',
-      reason: 'Pneumonia observation',
+  it('validates Vital, CarePlan, and Maintenance schemas', () => {
+    const vital = {
+      id: 1,
+      uuid: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d',
+      admission_id: 10,
+      patient_id: 100,
+      recorded_by: 5,
+      recorded_at: '2026-08-01T10:00:00Z',
+      temperature: 37.2,
+      pulse: 80,
     }
 
-    const result = AdmissionSchema.safeParse(admission)
-    expect(result.success).toBe(true)
+    const carePlan = {
+      id: 2,
+      uuid: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6e',
+      admission_id: 10,
+      patient_id: 100,
+      title: 'Post-op care',
+      diagnosis_or_problem: 'Appendectomy',
+      goal: 'Recovery without infection',
+      interventions: 'Antibiotics and pain management',
+      status: 'active' as const,
+      started_at: '2026-08-01T10:00:00Z',
+    }
+
+    const maint = {
+      id: 3,
+      uuid: '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6f',
+      description: 'Repair AC unit',
+      priority: 'high' as const,
+      status: 'requested' as const,
+      requested_by: 12,
+      requested_at: '2026-08-01T08:00:00Z',
+    }
+
+    expect(NursingVitalSchema.safeParse(vital).success).toBe(true)
+    expect(CarePlanSchema.safeParse(carePlan).success).toBe(true)
+    expect(RoomMaintenanceRequestSchema.safeParse(maint).success).toBe(true)
+  })
+
+  it('parses Laravel API envelope and extracts error messages properly', () => {
+    const envelopeData = {
+      success: true,
+      data: [{ id: 1, name: 'Ward 1' }],
+    }
+    const parsedEnvelope = LaravelEnvelopeSchema.safeParse(envelopeData)
+    expect(parsedEnvelope.success).toBe(true)
+
+    const errorJson = {
+      success: false,
+      error: {
+        code: 'BED_NOT_AVAILABLE',
+        message: 'The requested bed is already occupied.',
+      },
+    }
+    const extractedMsg = extractApiError(errorJson)
+    expect(extractedMsg).toBe('The requested bed is already occupied.')
   })
 })

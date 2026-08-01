@@ -156,3 +156,12 @@ export const RoomMaintenanceRequestSchema = z.object({
   completion_notes: z.string().nullable().optional(),
 })
 export type RoomMaintenanceRequest = z.infer<typeof RoomMaintenanceRequestSchema>
+
+export const LaravelEnvelopeSchema = z.object({
+  success: z.boolean(),
+  data: z.unknown().optional(),
+  error: z.object({
+    code: z.string().optional(),
+    message: z.string().optional(),
+  }).optional(),
+})

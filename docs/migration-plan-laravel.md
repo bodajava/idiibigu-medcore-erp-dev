@@ -14,10 +14,13 @@
 - MariaDB/Redis/MinIO setup
 - Health APIs
 
-### Phase 2: Data Layer
-- Create Laravel migrations for core tables
-- Implement service/repository pattern
-- Set up Prisma → Laravel data bridge
+### Phase 2: Core Domain Implementation
+- Phase 2-A: Auth, Companies, Branches & RBAC ✅
+- Phase 2-B: Patients, Medical Records & Appointments ✅
+- Phase 2-C: Pharmacy & Inventory ✅
+- Phase 2-D: Billing, Invoicing & Financial Core ✅
+- Phase 2-E: CRM, Telemedicine & Call Center ✅
+- Phase 2-F: Admissions, Rooms, Beds & Nursing Core ✅
 
 ### Phase 3: API Migration
 - Move end-user APIs from Next.js to Laravel

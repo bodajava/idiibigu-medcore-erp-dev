@@ -29,7 +29,7 @@ class TransferPatientAction
                 throw new AdmissionNotActiveException;
             }
 
-            if ($newBed->company_id !== $companyId) {
+            if ($newBed->company_id !== $companyId || ($branchId !== null && $newBed->branch_id !== null && $newBed->branch_id !== $branchId)) {
                 throw new BedCrossTenantException;
             }
 
