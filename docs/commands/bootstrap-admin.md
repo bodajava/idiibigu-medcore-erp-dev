@@ -10,7 +10,7 @@ php artisan medcore:bootstrap-admin
 Run with options:
 ```bash
 php artisan medcore:bootstrap-admin \
-  --email=admin@medcore.local \
+  --email=admin@example.com \
   --name="Admin User" \
   --company="MedCore Hospital" \
   --branch="Main Branch"

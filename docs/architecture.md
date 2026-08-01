@@ -94,6 +94,21 @@ Nginx Same-Origin Gateway (:8080)
 - No global scopes (explicit query scoping)
 - Cross-tenant isolation enforced at application layer
 
+## Testing Isolation
+
+- Tests run exclusively against in-memory SQLite
+  (`APP_ENV=testing`, `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`).
+- A fail-fast guard (`Tests\Support\TestIsolationGuard`) aborts the suite in
+  `TestCase::createApplication()` before `RefreshDatabase` can act if the
+  resolved configuration is not the isolated context. Cached application
+  configuration (`bootstrap/cache/config.php`) is deleted at test startup so it
+  cannot redirect the suite to the development MariaDB.
+- `composer test` uses `tests/run-isolated-tests.php`, which spawns PHPUnit in
+  a dedicated child process with the isolation environment. **Never run
+  `php artisan test` directly against a container with cached configuration** —
+  `RefreshDatabase` is destructive to whichever database Laravel actually
+  resolved. See `docs/testing.md`.
+
 ## Session Configuration
 
 | Setting | Value |

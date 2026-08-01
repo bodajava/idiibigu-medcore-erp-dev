@@ -313,7 +313,7 @@ export function LoginPage() {
                 <Input
                   id="login-email"
                   type="email"
-                  placeholder="admin@medcore.com"
+                  placeholder="admin@example.com"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value)

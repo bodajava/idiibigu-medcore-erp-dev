@@ -26,7 +26,7 @@ class AppointmentConflictService
         }
         $conflicting = [self::CONFLICTING_STATUSES[0], self::CONFLICTING_STATUSES[1], self::CONFLICTING_STATUSES[2], self::CONFLICTING_STATUSES[3]];
         $query = Appointment::query()
-            ->where('appointment_date', $date)
+            ->whereDate('appointment_date', $date)
             ->whereIn('status', $conflicting);
         if ($excludeId !== null) {
             $query->where('id', '!=', $excludeId);

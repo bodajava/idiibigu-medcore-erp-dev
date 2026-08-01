@@ -1350,7 +1350,7 @@ Work Log:
   - Login gradient styles
   - Table row hover styles
   - Safe area padding for mobile
-- Seeded database with default users (admin@medcore.com/admin123, doctor@medcore.com/doctor123, etc.)
+- Seeded database with default demo users (credentials later rotated and removed from the repository)
 
 Stage Summary:
 - Full authentication system: Login, Registration, Logout, User Management, Role Management
@@ -1366,10 +1366,7 @@ Stage Summary:
 - Settings page now has 7 tabs: General, Users & Roles, Appearance, Notifications, Security, Integration, About
 
 Test Credentials:
-- Admin: admin@medcore.com / admin123
-- Doctor: doctor@medcore.com / doctor123
-- Nurse: nurse@medcore.com / nurse123
-- Receptionist: reception@medcore.com / reception123
+- Removed from repository: demo credentials rotated; default accounts no longer exist
 
 ---
 Task ID: QA-1
@@ -1516,10 +1513,7 @@ Stage Summary:
 - Browser QA verified: dashboard renders all widgets, settings tabs work, PWA tab functional, sidebar scrolls properly
 
 Test Credentials (unchanged):
-- Admin: admin@medcore.com / admin123
-- Doctor: doctor@medcore.com / doctor123
-- Nurse: nurse@medcore.com / nurse123
-- Receptionist: reception@medcore.com / reception123
+- Removed from repository: demo credentials rotated; default accounts no longer exist
 
 Known Environment Limitation:
 - Sandbox has 4GB RAM. Running Next.js 16 Turbopack dev server + Chrome browser simultaneously causes OOM kills. Dev server is stable when accessed via curl/preview panel. Agent-browser interactions may cause server to die due to Chrome memory pressure. This is an environment issue, not a code issue - all code compiles cleanly and lint passes.

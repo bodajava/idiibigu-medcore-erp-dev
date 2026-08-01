@@ -1350,7 +1350,7 @@
   1350→  - Login gradient styles
   1351→  - Table row hover styles
   1352→  - Safe area padding for mobile
-  1353→- Seeded database with default users (admin@medcore.com/admin123, doctor@medcore.com/doctor123, etc.)
+  1353→- Seeded database with default users (admin@example.com/<rotated>, doctor@example.com/<rotated>, etc.)
   1354→
   1355→Stage Summary:
   1356→- Full authentication system: Login, Registration, Logout, User Management, Role Management
@@ -1366,10 +1366,10 @@
   1366→- Settings page now has 7 tabs: General, Users & Roles, Appearance, Notifications, Security, Integration, About
   1367→
   1368→Test Credentials:
-  1369→- Admin: admin@medcore.com / admin123
-  1370→- Doctor: doctor@medcore.com / doctor123
-  1371→- Nurse: nurse@medcore.com / nurse123
-  1372→- Receptionist: reception@medcore.com / reception123
+  1369→- Admin: admin@example.com / <rotated>
+  1370→- Doctor: doctor@example.com / <rotated>
+  1371→- Nurse: nurse@example.com / <rotated>
+  1372→- Receptionist: reception@example.com / <rotated>
   1373→
   1374→---
   1375→Task ID: QA-1
@@ -1516,10 +1516,10 @@
   1516→- Browser QA verified: dashboard renders all widgets, settings tabs work, PWA tab functional, sidebar scrolls properly
   1517→
   1518→Test Credentials (unchanged):
-  1519→- Admin: admin@medcore.com / admin123
-  1520→- Doctor: doctor@medcore.com / doctor123
-  1521→- Nurse: nurse@medcore.com / nurse123
-  1522→- Receptionist: reception@medcore.com / reception123
+  1519→- Admin: admin@example.com / <rotated>
+  1520→- Doctor: doctor@example.com / <rotated>
+  1521→- Nurse: nurse@example.com / <rotated>
+  1522→- Receptionist: reception@example.com / <rotated>
   1523→
   1524→Known Environment Limitation:
   1525→- Sandbox has 4GB RAM. Running Next.js 16 Turbopack dev server + Chrome browser simultaneously causes OOM kills. Dev server is stable when accessed via curl/preview panel. Agent-browser interactions may cause server to die due to Chrome memory pressure. This is an environment issue, not a code issue - all code compiles cleanly and lint passes.

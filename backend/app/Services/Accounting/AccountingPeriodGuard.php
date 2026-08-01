@@ -19,8 +19,8 @@ class AccountingPeriodGuard
     {
         $blockingPeriod = AccountingPeriod::query()
             ->where('company_id', $company->id)
-            ->where('starts_at', '<=', $entryDate)
-            ->where('ends_at', '>=', $entryDate)
+            ->whereDate('starts_at', '<=', $entryDate)
+            ->whereDate('ends_at', '>=', $entryDate)
             ->whereIn('status', [AccountingPeriodStatus::Closed, AccountingPeriodStatus::Locked])
             ->exists();
 
