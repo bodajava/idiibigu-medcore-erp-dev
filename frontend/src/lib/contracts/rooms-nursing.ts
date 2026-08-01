@@ -140,16 +140,16 @@ export const RoomMaintenanceRequestSchema = z.object({
   id: z.number(),
   uuid: z.string().uuid(),
   room_id: z.number().nullable().optional(),
-  room_name: z.string().optional(),
+  room_name: z.string().nullable().optional(),
   bed_id: z.number().nullable().optional(),
-  bed_code: z.string().optional(),
+  bed_code: z.string().nullable().optional(),
   description: z.string(),
   priority: z.enum(['low', 'medium', 'high', 'urgent']),
   status: z.enum(['requested', 'in_progress', 'completed', 'cancelled']),
   requested_by: z.number(),
   requester_name: z.string().optional(),
   assigned_to: z.number().nullable().optional(),
-  assignee_name: z.string().optional(),
+  assignee_name: z.string().nullable().optional(),
   requested_at: z.string(),
   scheduled_at: z.string().nullable().optional(),
   completed_at: z.string().nullable().optional(),
@@ -165,3 +165,77 @@ export const LaravelEnvelopeSchema = z.object({
     message: z.string().optional(),
   }).optional(),
 })
+
+// ─── Input Validation Schemas for UI Dialogs ─────────────────────────────
+
+export const AdmitPatientInputSchema = z.object({
+  patient_id: z.number().min(1, 'Patient is required'),
+  bed_id: z.number().optional(),
+  attending_doctor_id: z.number().optional(),
+  source: z.string().default('direct'),
+  admission_type: z.string().default('inpatient'),
+  priority: z.string().default('routine'),
+  reason: z.string().min(1, 'Reason for admission is required'),
+  diagnosis: z.string().optional(),
+  notes: z.string().optional(),
+})
+export type AdmitPatientInput = z.infer<typeof AdmitPatientInputSchema>
+
+export const AssignBedInputSchema = z.object({
+  admissionUuid: z.string().uuid('Invalid admission'),
+  bedId: z.number().min(1, 'Bed selection is required'),
+  reason: z.string().optional(),
+})
+export type AssignBedInput = z.infer<typeof AssignBedInputSchema>
+
+export const TransferPatientInputSchema = z.object({
+  admissionUuid: z.string().uuid('Invalid admission'),
+  bedId: z.number().min(1, 'Target bed selection is required'),
+  reason: z.string().optional(),
+})
+export type TransferPatientInput = z.infer<typeof TransferPatientInputSchema>
+
+export const DischargePatientInputSchema = z.object({
+  admissionUuid: z.string().uuid('Invalid admission'),
+  notes: z.string().optional(),
+})
+export type DischargePatientInput = z.infer<typeof DischargePatientInputSchema>
+
+export const RecordVitalsInputSchema = z.object({
+  admissionUuid: z.string().uuid('Invalid admission'),
+  temperature: z.number().min(30).max(45).optional(),
+  pulse: z.number().min(20).max(250).optional(),
+  respiratory_rate: z.number().min(5).max(60).optional(),
+  systolic_bp: z.number().min(40).max(250).optional(),
+  diastolic_bp: z.number().min(20).max(150).optional(),
+  oxygen_saturation: z.number().min(50).max(100).optional(),
+  blood_glucose: z.number().min(20).max(800).optional(),
+  pain_score: z.number().min(0).max(10).optional(),
+  notes: z.string().optional(),
+})
+export type RecordVitalsInput = z.infer<typeof RecordVitalsInputSchema>
+
+export const CreateNursingNoteInputSchema = z.object({
+  admissionUuid: z.string().uuid('Invalid admission'),
+  note_type: z.string().min(1, 'Note type is required'),
+  content: z.string().min(1, 'Note content is required'),
+})
+export type CreateNursingNoteInput = z.infer<typeof CreateNursingNoteInputSchema>
+
+export const CreateCarePlanInputSchema = z.object({
+  admissionUuid: z.string().uuid('Invalid admission'),
+  title: z.string().min(1, 'Title is required'),
+  diagnosis_or_problem: z.string().min(1, 'Diagnosis/Problem is required'),
+  goal: z.string().min(1, 'Goal is required'),
+  interventions: z.string().min(1, 'Interventions are required'),
+})
+export type CreateCarePlanInput = z.infer<typeof CreateCarePlanInputSchema>
+
+export const CreateMaintenanceRequestInputSchema = z.object({
+  room_id: z.number().nullable().optional(),
+  bed_id: z.number().nullable().optional(),
+  description: z.string().min(1, 'Description is required'),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).default('medium'),
+})
+export type CreateMaintenanceRequestInput = z.infer<typeof CreateMaintenanceRequestInputSchema>
+

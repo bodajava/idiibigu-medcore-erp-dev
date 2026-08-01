@@ -1,19 +1,45 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation } from '@tanstack/react-query'
 import { LaravelEnvelopeSchema, ApiContractError } from '@/lib/contracts/shared'
 import {
   WardSchema,
   RoomSchema,
   BedSchema,
   AdmissionSchema,
-  BedAssignmentSchema,
   NursingVitalSchema,
   NursingNoteSchema,
   CarePlanSchema,
   RoomMaintenanceRequestSchema,
 } from '@/lib/contracts/rooms-nursing'
-import { extractApiError } from '@/lib/api-error'
-import { toast } from 'sonner'
+import {
+  admitPatientRequest,
+  assignBedRequest,
+  transferPatientRequest,
+  dischargePatientRequest,
+  recordVitalsRequest,
+  createNursingNoteRequest,
+  createCarePlanRequest,
+  completeCarePlanRequest,
+  createMaintenanceRequest,
+  startMaintenanceRequest,
+  completeMaintenanceRequest,
+  type AssignBedVariables,
+  type DischargeVariables,
+  type RecordVitalsVariables,
+  type CreateNursingNoteVariables,
+  type CreateCarePlanVariables,
+  type CompleteCarePlanVariables,
+  type CompleteMaintenanceVariables,
+  type MaintenanceUuidVariables,
+} from '@/lib/rooms-nursing-api'
+import {
+  invalidateAdmissionWorkflow,
+  invalidateVitals,
+  invalidateNursingNotes,
+  invalidateCarePlans,
+  invalidateMaintenance,
+} from '@/lib/query-keys'
 import { z } from 'zod'
+import { useQueryClient } from '@tanstack/react-query'
 
 export function useWards(params?: { status?: string }) {
   return useQuery({
@@ -98,39 +124,9 @@ export function useAdmissions(params?: { status?: string; patient_id?: number })
 export function useAdmitPatient() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (payload: {
-      patient_id: number
-      attending_doctor_id?: number | null
-      bed_id?: number | null
-      source?: string
-      admission_type?: string
-      priority?: string
-      reason: string
-      diagnosis?: string | null
-      notes?: string | null
-    }) => {
-      const res = await fetch('/api/admissions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const errMsg = extractApiError(json) || "An error occurred"
-        toast.error(errMsg)
-        throw new Error(errMsg)
-      }
-      const envelope = LaravelEnvelopeSchema(AdmissionSchema)
-      const parsed = envelope.safeParse(json)
-      if (!parsed.success) {
-        throw new ApiContractError('Invalid admit response', parsed.error.issues)
-      }
-      return parsed.data.data
-    },
+    mutationFn: admitPatientRequest,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admissions'] })
-      queryClient.invalidateQueries({ queryKey: ['rooms'] })
-      queryClient.invalidateQueries({ queryKey: ['beds'] })
+      invalidateAdmissionWorkflow(queryClient)
     },
   })
 }
@@ -138,29 +134,9 @@ export function useAdmitPatient() {
 export function useAssignBed() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ admissionUuid, bedId, reason }: { admissionUuid: string; bedId: number; reason?: string }) => {
-      const res = await fetch(`/api/admissions/${admissionUuid}/assign-bed`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bed_id: bedId, reason }),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const errMsg = extractApiError(json) || "An error occurred"
-        toast.error(errMsg)
-        throw new Error(errMsg)
-      }
-      const envelope = LaravelEnvelopeSchema(BedAssignmentSchema)
-      const parsed = envelope.safeParse(json)
-      if (!parsed.success) {
-        throw new ApiContractError('Invalid assign-bed response', parsed.error.issues)
-      }
-      return parsed.data.data
-    },
+    mutationFn: (variables: AssignBedVariables) => assignBedRequest(variables),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admissions'] })
-      queryClient.invalidateQueries({ queryKey: ['rooms'] })
-      queryClient.invalidateQueries({ queryKey: ['beds'] })
+      invalidateAdmissionWorkflow(queryClient)
     },
   })
 }
@@ -168,29 +144,9 @@ export function useAssignBed() {
 export function useTransferPatient() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ admissionUuid, bedId, reason }: { admissionUuid: string; bedId: number; reason?: string }) => {
-      const res = await fetch(`/api/admissions/${admissionUuid}/transfer`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bed_id: bedId, reason }),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const errMsg = extractApiError(json) || "An error occurred"
-        toast.error(errMsg)
-        throw new Error(errMsg)
-      }
-      const envelope = LaravelEnvelopeSchema(BedAssignmentSchema)
-      const parsed = envelope.safeParse(json)
-      if (!parsed.success) {
-        throw new ApiContractError('Invalid transfer response', parsed.error.issues)
-      }
-      return parsed.data.data
-    },
+    mutationFn: (variables: AssignBedVariables) => transferPatientRequest(variables),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admissions'] })
-      queryClient.invalidateQueries({ queryKey: ['rooms'] })
-      queryClient.invalidateQueries({ queryKey: ['beds'] })
+      invalidateAdmissionWorkflow(queryClient)
     },
   })
 }
@@ -198,29 +154,9 @@ export function useTransferPatient() {
 export function useDischargePatient() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ admissionUuid, notes }: { admissionUuid: string; notes?: string }) => {
-      const res = await fetch(`/api/admissions/${admissionUuid}/discharge`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notes }),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const errMsg = extractApiError(json) || "An error occurred"
-        toast.error(errMsg)
-        throw new Error(errMsg)
-      }
-      const envelope = LaravelEnvelopeSchema(AdmissionSchema)
-      const parsed = envelope.safeParse(json)
-      if (!parsed.success) {
-        throw new ApiContractError('Invalid discharge response', parsed.error.issues)
-      }
-      return parsed.data.data
-    },
+    mutationFn: (variables: DischargeVariables) => dischargePatientRequest(variables),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admissions'] })
-      queryClient.invalidateQueries({ queryKey: ['rooms'] })
-      queryClient.invalidateQueries({ queryKey: ['beds'] })
+      invalidateAdmissionWorkflow(queryClient)
     },
   })
 }
@@ -246,28 +182,9 @@ export function useVitals(admissionUuid?: string) {
 export function useRecordVitals() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ admissionUuid, vitals }: { admissionUuid: string; vitals: { temperature?: number; pulse?: number; respiratory_rate?: number; systolic_bp?: number; diastolic_bp?: number; oxygen_saturation?: number; blood_glucose?: number; pain_score?: number; notes?: string } }) => {
-      const res = await fetch(`/api/admissions/${admissionUuid}/vitals`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(vitals),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const errMsg = extractApiError(json) || "An error occurred"
-        toast.error(errMsg)
-        throw new Error(errMsg)
-      }
-      const envelope = LaravelEnvelopeSchema(NursingVitalSchema)
-      const parsed = envelope.safeParse(json)
-      if (!parsed.success) {
-        throw new ApiContractError('Invalid vitals record response', parsed.error.issues)
-      }
-      return parsed.data.data
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['vitals', variables.admissionUuid] })
-      queryClient.invalidateQueries({ queryKey: ['admissions'] })
+    mutationFn: (variables: RecordVitalsVariables) => recordVitalsRequest(variables),
+    onSuccess: (_data, variables) => {
+      invalidateVitals(queryClient, variables.admissionUuid)
     },
   })
 }
@@ -293,27 +210,9 @@ export function useNursingNotes(admissionUuid?: string) {
 export function useCreateNursingNote() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ admissionUuid, note_type, content }: { admissionUuid: string; note_type: string; content: string }) => {
-      const res = await fetch(`/api/admissions/${admissionUuid}/nursing-notes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ note_type, content }),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const errMsg = extractApiError(json) || "An error occurred"
-        toast.error(errMsg)
-        throw new Error(errMsg)
-      }
-      const envelope = LaravelEnvelopeSchema(NursingNoteSchema)
-      const parsed = envelope.safeParse(json)
-      if (!parsed.success) {
-        throw new ApiContractError('Invalid nursing note response', parsed.error.issues)
-      }
-      return parsed.data.data
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['nursing-notes', variables.admissionUuid] })
+    mutationFn: (variables: CreateNursingNoteVariables) => createNursingNoteRequest(variables),
+    onSuccess: (_data, variables) => {
+      invalidateNursingNotes(queryClient, variables.admissionUuid)
     },
   })
 }
@@ -339,27 +238,9 @@ export function useCarePlans(admissionUuid?: string) {
 export function useCreateCarePlan() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ admissionUuid, title, diagnosis_or_problem, goal, interventions }: { admissionUuid: string; title: string; diagnosis_or_problem: string; goal: string; interventions: string }) => {
-      const res = await fetch(`/api/admissions/${admissionUuid}/care-plans`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, diagnosis_or_problem, goal, interventions }),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const errMsg = extractApiError(json) || "An error occurred"
-        toast.error(errMsg)
-        throw new Error(errMsg)
-      }
-      const envelope = LaravelEnvelopeSchema(CarePlanSchema)
-      const parsed = envelope.safeParse(json)
-      if (!parsed.success) {
-        throw new ApiContractError('Invalid care plan creation response', parsed.error.issues)
-      }
-      return parsed.data.data
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['care-plans', variables.admissionUuid] })
+    mutationFn: (variables: CreateCarePlanVariables) => createCarePlanRequest(variables),
+    onSuccess: (_data, variables) => {
+      invalidateCarePlans(queryClient, variables.admissionUuid)
     },
   })
 }
@@ -367,27 +248,9 @@ export function useCreateCarePlan() {
 export function useCompleteCarePlan() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ carePlanUuid }: { carePlanUuid: string }) => {
-      const res = await fetch(`/api/care-plans/${carePlanUuid}/complete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const errMsg = extractApiError(json) || "An error occurred"
-        toast.error(errMsg)
-        throw new Error(errMsg)
-      }
-      const envelope = LaravelEnvelopeSchema(CarePlanSchema)
-      const parsed = envelope.safeParse(json)
-      if (!parsed.success) {
-        throw new ApiContractError('Invalid care plan completion response', parsed.error.issues)
-      }
-      return parsed.data.data
-    },
+    mutationFn: (variables: CompleteCarePlanVariables) => completeCarePlanRequest(variables),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['care-plans'] })
+      invalidateCarePlans(queryClient)
     },
   })
 }
@@ -414,29 +277,9 @@ export function useMaintenanceRequests(params?: { status?: string }) {
 export function useCreateMaintenanceRequest() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (payload: { room_id?: number | null; bed_id?: number | null; description: string; priority?: string }) => {
-      const res = await fetch('/api/maintenance-requests', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const errMsg = extractApiError(json) || "An error occurred"
-        toast.error(errMsg)
-        throw new Error(errMsg)
-      }
-      const envelope = LaravelEnvelopeSchema(RoomMaintenanceRequestSchema)
-      const parsed = envelope.safeParse(json)
-      if (!parsed.success) {
-        throw new ApiContractError('Invalid maintenance request creation response', parsed.error.issues)
-      }
-      return parsed.data.data
-    },
+    mutationFn: createMaintenanceRequest,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['maintenance-requests'] })
-      queryClient.invalidateQueries({ queryKey: ['rooms'] })
-      queryClient.invalidateQueries({ queryKey: ['beds'] })
+      invalidateMaintenance(queryClient)
     },
   })
 }
@@ -444,29 +287,9 @@ export function useCreateMaintenanceRequest() {
 export function useStartMaintenance() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ uuid }: { uuid: string }) => {
-      const res = await fetch(`/api/maintenance-requests/${uuid}/start`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const errMsg = extractApiError(json) || "An error occurred"
-        toast.error(errMsg)
-        throw new Error(errMsg)
-      }
-      const envelope = LaravelEnvelopeSchema(RoomMaintenanceRequestSchema)
-      const parsed = envelope.safeParse(json)
-      if (!parsed.success) {
-        throw new ApiContractError('Invalid maintenance start response', parsed.error.issues)
-      }
-      return parsed.data.data
-    },
+    mutationFn: (variables: MaintenanceUuidVariables) => startMaintenanceRequest(variables),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['maintenance-requests'] })
-      queryClient.invalidateQueries({ queryKey: ['rooms'] })
-      queryClient.invalidateQueries({ queryKey: ['beds'] })
+      invalidateMaintenance(queryClient)
     },
   })
 }
@@ -474,29 +297,9 @@ export function useStartMaintenance() {
 export function useCompleteMaintenance() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ uuid, completion_notes }: { uuid: string; completion_notes?: string }) => {
-      const res = await fetch(`/api/maintenance-requests/${uuid}/complete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ completion_notes }),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const errMsg = extractApiError(json) || "An error occurred"
-        toast.error(errMsg)
-        throw new Error(errMsg)
-      }
-      const envelope = LaravelEnvelopeSchema(RoomMaintenanceRequestSchema)
-      const parsed = envelope.safeParse(json)
-      if (!parsed.success) {
-        throw new ApiContractError('Invalid maintenance complete response', parsed.error.issues)
-      }
-      return parsed.data.data
-    },
+    mutationFn: (variables: CompleteMaintenanceVariables) => completeMaintenanceRequest(variables),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['maintenance-requests'] })
-      queryClient.invalidateQueries({ queryKey: ['rooms'] })
-      queryClient.invalidateQueries({ queryKey: ['beds'] })
+      invalidateMaintenance(queryClient)
     },
   })
 }

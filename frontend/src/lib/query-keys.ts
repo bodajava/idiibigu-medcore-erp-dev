@@ -40,3 +40,39 @@ export function invalidateClinical(qc: QueryClient): void {
   invalidateQuery(qc, patientKeys.all)
   invalidateQuery(qc, doctorKeys.all)
 }
+
+export const roomsNursingKeys = {
+  wards: ['wards'] as const,
+  rooms: ['rooms'] as const,
+  beds: ['beds'] as const,
+  admissions: ['admissions'] as const,
+  vitals: (admissionUuid: string) => ['vitals', admissionUuid] as const,
+  nursingNotes: (admissionUuid: string) => ['nursing-notes', admissionUuid] as const,
+  carePlans: (admissionUuid?: string) => (admissionUuid ? (['care-plans', admissionUuid] as const) : (['care-plans'] as const)),
+  maintenanceRequests: ['maintenance-requests'] as const,
+}
+
+export function invalidateAdmissionWorkflow(qc: QueryClient): void {
+  invalidateQuery(qc, roomsNursingKeys.admissions)
+  invalidateQuery(qc, roomsNursingKeys.rooms)
+  invalidateQuery(qc, roomsNursingKeys.beds)
+}
+
+export function invalidateVitals(qc: QueryClient, admissionUuid: string): void {
+  invalidateQuery(qc, roomsNursingKeys.vitals(admissionUuid))
+  invalidateQuery(qc, roomsNursingKeys.admissions)
+}
+
+export function invalidateNursingNotes(qc: QueryClient, admissionUuid: string): void {
+  invalidateQuery(qc, roomsNursingKeys.nursingNotes(admissionUuid))
+}
+
+export function invalidateCarePlans(qc: QueryClient, admissionUuid?: string): void {
+  invalidateQuery(qc, roomsNursingKeys.carePlans(admissionUuid))
+}
+
+export function invalidateMaintenance(qc: QueryClient): void {
+  invalidateQuery(qc, roomsNursingKeys.maintenanceRequests)
+  invalidateQuery(qc, roomsNursingKeys.rooms)
+  invalidateQuery(qc, roomsNursingKeys.beds)
+}

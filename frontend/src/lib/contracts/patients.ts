@@ -24,6 +24,7 @@ export type PatientContact = z.infer<typeof patientContactSchema>
 
 // Raw Schema matching Laravel API response
 export const rawPatientReadSchema = z.object({
+  id: z.number().optional(),
   uuid: z.string(),
   medical_record_number: z.string().nullable().optional(),
   name: z.string(),
@@ -65,6 +66,8 @@ export const rawPatientsListResponseSchema = z.object({
 
 export interface PatientReadDto {
   id: string
+  rawId?: number | undefined
+  mrn?: string | undefined
   name: string
   nameAr?: string
   nationalId: string
@@ -139,6 +142,8 @@ export interface UpdatePatientInput extends Partial<CreatePatientInput> {
 export function mapRawPatientToDto(raw: RawPatientReadDto): PatientReadDto {
   const dto: PatientReadDto = {
     id: raw.uuid,
+    rawId: raw.id,
+    mrn: raw.medical_record_number ?? undefined,
     name: raw.name,
     nationalId: raw.national_id ?? '',
     phone: raw.phone,

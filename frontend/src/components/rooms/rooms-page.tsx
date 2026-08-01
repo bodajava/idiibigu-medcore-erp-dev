@@ -8,15 +8,31 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription
+} from '@/components/ui/dialog'
+import {
   BedDouble, DoorOpen, Wrench, Sparkles, Building2, Plus, Search, LayoutGrid, List,
   ChevronRight, Activity, ThermometerSun, Users, Clock, CheckCircle2, AlertTriangle,
   CalendarDays, Stethoscope, ArrowRight, ArrowLeft, Filter, MapPin, BedSingle,
-  Hammer, Droplets, Eye
+  Hammer, Droplets, Eye, ArrowRightLeft, LogOut
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState, useMemo } from 'react'
 
-import { useWards, useRooms, useBeds, useAdmissions, useMaintenanceRequests, useAdmitPatient, useTransferPatient, useDischargePatient, useCreateMaintenanceRequest } from '@/hooks/use-rooms-nursing-api'
+import {
+  useWards, useRooms, useBeds, useAdmissions, useMaintenanceRequests,
+  useAdmitPatient, useAssignBed, useTransferPatient, useDischargePatient,
+  useCreateMaintenanceRequest, useStartMaintenance, useCompleteMaintenance
+} from '@/hooks/use-rooms-nursing-api'
+import { usePatients } from '@/hooks/use-api'
+import {
+  buildAdmitPayload,
+  buildAssignBedPayload,
+  buildTransferPayload,
+  buildDischargePayload,
+  buildMaintenancePayload,
+} from '@/lib/rooms-nursing-forms'
+import { toast } from 'sonner'
 
 type BedStatus = 'available' | 'occupied' | 'maintenance' | 'cleaning' | 'blocked'
 type RoomType = 'ipd' | 'icu' | 'operation' | 'recovery' | 'emergency' | 'consultation'
@@ -24,15 +40,19 @@ type MaintStatus = 'completed' | 'in-progress' | 'scheduled' | 'requested'
 
 interface Bed {
   id: string
+  rawId: number
   bedNumber: string
   status: BedStatus
-  patientName?: string
-  patientInitials?: string
-  admissionDate?: string
+  patientName?: string | undefined
+  patientInitials?: string | undefined
+  admissionDate?: string | undefined
+  admissionUuid?: string | undefined
+  roomName?: string | undefined
 }
 
 interface RoomData {
   id: string
+  rawId: number
   name: string
   type: RoomType
   floor: number
@@ -42,10 +62,12 @@ interface RoomData {
 
 interface AdmittedPatient {
   id: string
+  admissionUuid: string
   name: string
   initials: string
   roomName: string
   bedNumber: string
+  bedRawId?: number | undefined
   doctor: string
   admitDate: string
   expectedDischarge: string
@@ -54,6 +76,7 @@ interface AdmittedPatient {
 
 interface MaintenanceEntry {
   id: string
+  uuid: string
   roomName: string
   description: string
   status: MaintStatus
@@ -153,7 +176,6 @@ function getHeatColor(percent: number): string {
   return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
 }
 
-// ─── Floor occupancy calculation ──────────────────────────────────────────
 function calcFloorOccupancy(rooms: RoomData[], floor: number) {
   const floorRooms = rooms.filter(r => r.floor === floor)
   const totalBeds = floorRooms.reduce((sum, r) => sum + r.beds.length, 0)
@@ -161,14 +183,35 @@ function calcFloorOccupancy(rooms: RoomData[], floor: number) {
   return totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0
 }
 
+// ─── Occupied Bed Actions Component ──────────────────────────────────────────
+function OccupiedBedActions({ admissionUuid, isAr, onTransfer, onDischarge }: {
+  admissionUuid: string
+  isAr: boolean
+  onTransfer: (uuid: string) => void
+  onDischarge: (uuid: string) => void
+}) {
+  return (
+    <>
+      <Button variant="outline" className="w-full" onClick={() => onTransfer(admissionUuid)}>
+        <ArrowRightLeft className="w-4 h-4 me-1" />
+        {isAr ? 'نقل المريض' : 'Transfer'}
+      </Button>
+      <Button variant="destructive" className="w-full" onClick={() => onDischarge(admissionUuid)}>
+        <LogOut className="w-4 h-4 me-1" />
+        {isAr ? 'تسجيل خروج' : 'Discharge'}
+      </Button>
+    </>
+  )
+}
+
 // ─── Bed Cell Component ──────────────────────────────────────────────────────
-function BedCell({ bed, typeInfo, isAr, index }: {
+function BedCell({ bed, typeInfo, isAr, index, onSelect }: {
   bed: Bed
   typeInfo: ReturnType<typeof getTypeLabel>
   isAr: boolean
   index: number
-}) {
-  const [hovered, setHovered] = useState(false)
+  onSelect: (bed: Bed) => void
+}) {  const [hovered, setHovered] = useState(false)
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.9 }}
@@ -176,9 +219,9 @@ function BedCell({ bed, typeInfo, isAr, index }: {
       transition={{ delay: index * 0.02, duration: 0.2 }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      onClick={() => onSelect(bed)}
       className={`relative rounded-xl border-2 p-3 cursor-pointer transition-all duration-200 min-h-[110px] flex flex-col justify-between ${getBedStatusBg(bed.status)} ${hovered ? 'shadow-md ring-2 ring-offset-1 ring-[#038387]/20 dark:ring-offset-gray-900' : ''}`}
     >
-      {/* Status dot */}
       <div className="flex items-center justify-between">
         <span className={`w-2.5 h-2.5 rounded-full ${getBedStatusColor(bed.status)}`} />
         <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full border ${typeInfo.color}`}>
@@ -186,14 +229,12 @@ function BedCell({ bed, typeInfo, isAr, index }: {
         </span>
       </div>
 
-      {/* Bed number */}
       <div className="mt-1.5">
         <p className={`text-xs font-bold ${getBedStatusTextColor(bed.status)}`}>
           {isAr ? 'سرير' : 'Bed'} {bed.bedNumber}
         </p>
       </div>
 
-      {/* Patient info (if occupied) */}
       <AnimatePresence>
         {bed.status === 'occupied' && bed.patientName && (
           <motion.div
@@ -211,12 +252,10 @@ function BedCell({ bed, typeInfo, isAr, index }: {
         )}
       </AnimatePresence>
 
-      {/* Status label */}
       <p className={`text-[9px] font-medium mt-1 ${getBedStatusTextColor(bed.status)}`}>
         {getBedStatusLabel(bed.status, isAr)}
       </p>
 
-      {/* Occupied pulse indicator */}
       {bed.status === 'occupied' && (
         <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
@@ -236,44 +275,78 @@ export function RoomsPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeSection, setActiveSection] = useState<'grid' | 'heatmap' | 'patients' | 'maintenance'>('grid')
   const [selectedBed, setSelectedBed] = useState<Bed | null>(null)
-  const [selectedRoom, setSelectedRoom] = useState<RoomData | null>(null)
 
-  const { data: apiRooms = [] } = useRooms()
-  const { data: apiAdmissions = [] } = useAdmissions()
-  const { data: apiMaintenance = [] } = useMaintenanceRequests()
+  // Dialog States
+  const [isAdmitOpen, setIsAdmitOpen] = useState(false)
+  const [isAssignOpen, setIsAssignOpen] = useState(false)
+  const [isTransferOpen, setIsTransferOpen] = useState(false)
+  const [isDischargeOpen, setIsDischargeOpen] = useState(false)
+  const [isMaintCreateOpen, setIsMaintCreateOpen] = useState(false)
+
+  // Form States
+  const [admitForm, setAdmitForm] = useState({ patient_id: 0, bed_id: 0, reason: '', diagnosis: '', priority: 'routine' })
+  const [assignForm, setAssignForm] = useState({ admissionUuid: '', bedId: 0, reason: '' })
+  const [transferForm, setTransferForm] = useState({ admissionUuid: '', bedId: 0, reason: '' })
+  const [dischargeForm, setDischargeForm] = useState({ admissionUuid: '', notes: '' })
+  const [maintCreateForm, setMaintCreateForm] = useState({ bed_id: 0, description: '', priority: 'medium' as const })
+
+  // Hooks
+  const { data: apiRooms = [], isLoading: isLoadingRooms, isError: isErrorRooms } = useRooms()
+  const { data: apiAdmissions = [], isLoading: isLoadingAdmitted } = useAdmissions()
+  const { data: apiMaintenance = [], isLoading: isLoadingMaint } = useMaintenanceRequests()
+  const { data: apiPatients = [] } = usePatients()
+
+  const admitPatient = useAdmitPatient()
+  const assignBed = useAssignBed()
+  const transferPatient = useTransferPatient()
+  const dischargePatient = useDischargePatient()
+  const createMaintenance = useCreateMaintenanceRequest()
+  const startMaintenance = useStartMaintenance()
+  const completeMaintenance = useCompleteMaintenance()
 
   const roomsData: RoomData[] = useMemo(() => {
     if (apiRooms.length === 0) return []
     return apiRooms.map((r) => ({
       id: r.uuid,
+      rawId: r.id,
       name: r.name,
       type: r.room_type,
       floor: r.floor,
       rate: r.daily_rate,
       beds: (r.beds || []).map((b) => {
-        const patientName = b.notes || undefined
+        const admission = apiAdmissions.find(a => a.active_bed_assignment?.bed_id === b.id && (a.status === 'admitted' || a.status === 'transferred'))
+        const patientName = admission?.patient_name || b.notes || undefined
         return {
           id: b.uuid,
+          rawId: b.id,
           bedNumber: b.code,
           status: b.status,
+          admissionUuid: admission?.uuid,
+          roomName: r.name,
           ...(patientName ? { patientName } : {}),
           ...(patientName ? { patientInitials: patientName.split(' ').map((n: string) => n[0]).join('').slice(0, 2) } : {}),
         }
       }),
     }))
-  }, [apiRooms])
+  }, [apiRooms, apiAdmissions])
+
+  const availableBedsList = useMemo(() => {
+    return roomsData.flatMap(r => r.beds).filter(b => b.status === 'available')
+  }, [roomsData])
 
   const admittedPatients: AdmittedPatient[] = useMemo(() => {
     return apiAdmissions
       .filter((a) => a.status === 'admitted' || a.status === 'transferred')
       .map((a) => ({
         id: a.uuid,
+        admissionUuid: a.uuid,
         name: a.patient_name || 'Patient',
         initials: (a.patient_name || 'P').split(' ').map((n: string) => n[0]).join('').slice(0, 2),
         roomName: a.active_bed_assignment?.bed?.room_name || 'Room',
         bedNumber: a.active_bed_assignment?.bed?.code || 'Bed',
+        bedRawId: a.active_bed_assignment?.bed_id,
         doctor: a.doctor_name || 'Attending Doctor',
-        admitDate: a.admitted_at.split('T')[0] || '',
+        admitDate: a.admitted_at ? a.admitted_at.split('T')[0] || '' : '',
         expectedDischarge: a.expected_discharge_at ? a.expected_discharge_at.split('T')[0] || '' : '',
         condition: 'stable' as const,
       }))
@@ -283,20 +356,18 @@ export function RoomsPage() {
     return apiMaintenance.map((m) => {
       const entry: MaintenanceEntry = {
         id: m.uuid,
-        roomName: m.room_name || m.bed_code || 'Room/Bed',
+        uuid: m.uuid,
+        roomName: m.room_name || m.bed_code || 'Facility',
         description: m.description,
-        status: m.status === 'in_progress' ? 'in-progress' : m.status === 'completed' ? 'completed' : 'scheduled',
+        status: m.status === 'in_progress' ? 'in-progress' : (m.status as MaintStatus),
         requestedBy: m.requester_name || 'Staff',
-        date: m.requested_at.split('T')[0] || '',
-      }
-      if (m.completed_at) {
-        entry.completedDate = m.completed_at.split('T')[0]
+        date: m.requested_at ? m.requested_at.split('T')[0] || '' : '',
+        completedDate: m.completed_at ? m.completed_at.split('T')[0] || undefined : undefined,
       }
       return entry
     })
   }, [apiMaintenance])
 
-  // ─── Computed values ──────────────────────────────────────────────────────
   const allBeds = useMemo(() => roomsData.flatMap(r => r.beds), [roomsData])
   const totalRooms = roomsData.length
   const totalBeds = allBeds.length
@@ -310,7 +381,6 @@ export function RoomsPage() {
   const floorOccupancy = useMemo(() =>
     floors.map(f => ({ floor: f, occupancy: calcFloorOccupancy(roomsData, f) })), [floors, roomsData])
 
-  // Filtered rooms
   const filteredRooms = useMemo(() => {
     return roomsData.filter(r => {
       if (selectedFloor !== 'all' && r.floor !== selectedFloor) return false
@@ -323,9 +393,8 @@ export function RoomsPage() {
       }
       return true
     })
-  }, [selectedFloor, selectedType, searchQuery])
+  }, [selectedFloor, selectedType, searchQuery, roomsData])
 
-  // Room type counts
   const roomTypeCounts = useMemo(() => {
     const counts: Record<string, number> = {}
     roomsData.forEach(r => { counts[r.type] = (counts[r.type] || 0) + 1 })
@@ -349,7 +418,103 @@ export function RoomsPage() {
     { value: 'consultation', en: 'Consultation', ar: 'استشاري' },
   ]
 
-  // ─── Render ───────────────────────────────────────────────────────────────
+  // Handlers with Zod Client Validation
+  const handleAdmitSubmit = () => {
+    const result = buildAdmitPayload({
+      patientId: admitForm.patient_id,
+      bedId: admitForm.bed_id,
+      reason: admitForm.reason,
+      diagnosis: admitForm.diagnosis,
+      priority: admitForm.priority,
+    })
+    if (!result.success) {
+      toast.error(result.message)
+      return
+    }
+    admitPatient.mutate(result.data, {
+      onSuccess: () => {
+        setIsAdmitOpen(false)
+        setAdmitForm({ patient_id: 0, bed_id: 0, reason: '', diagnosis: '', priority: 'routine' })
+        toast.success(isAr ? 'تم تنويم المريض بنجاح' : 'Patient admitted successfully')
+      }
+    })
+  }
+
+  const handleAssignBedSubmit = () => {
+    const result = buildAssignBedPayload({
+      admissionUuid: assignForm.admissionUuid,
+      bedId: assignForm.bedId,
+      reason: assignForm.reason,
+    })
+    if (!result.success) {
+      toast.error(result.message)
+      return
+    }
+    assignBed.mutate(result.data, {
+      onSuccess: () => {
+        setIsAssignOpen(false)
+        setAssignForm({ admissionUuid: '', bedId: 0, reason: '' })
+        toast.success(isAr ? 'تم تعيين السرير بنجاح' : 'Bed assigned successfully')
+      }
+    })
+  }
+
+  const handleTransferSubmit = () => {
+    const result = buildTransferPayload({
+      admissionUuid: transferForm.admissionUuid,
+      bedId: transferForm.bedId,
+      reason: transferForm.reason,
+    })
+    if (!result.success) {
+      toast.error(result.message)
+      return
+    }
+    transferPatient.mutate(result.data, {
+      onSuccess: () => {
+        setIsTransferOpen(false)
+        setTransferForm({ admissionUuid: '', bedId: 0, reason: '' })
+        toast.success(isAr ? 'تم نقل المريض بنجاح' : 'Patient transferred successfully')
+      }
+    })
+  }
+
+  const handleDischargeSubmit = () => {
+    const result = buildDischargePayload({
+      admissionUuid: dischargeForm.admissionUuid,
+      notes: dischargeForm.notes,
+    })
+    if (!result.success) {
+      toast.error(result.message)
+      return
+    }
+    dischargePatient.mutate(result.data, {
+      onSuccess: () => {
+        setIsDischargeOpen(false)
+        setDischargeForm({ admissionUuid: '', notes: '' })
+        toast.success(isAr ? 'تم تسجيل خروج المريض بنجاح' : 'Patient discharged successfully')
+      }
+    })
+  }
+
+  const handleMaintCreateSubmit = () => {
+    const result = buildMaintenancePayload({
+      bedId: maintCreateForm.bed_id,
+      description: maintCreateForm.description,
+      priority: maintCreateForm.priority,
+    })
+    if (!result.success) {
+      toast.error(result.message)
+      return
+    }
+    createMaintenance.mutate(result.data, {
+      onSuccess: () => {
+        setIsMaintCreateOpen(false)
+        setMaintCreateForm({ bed_id: 0, description: '', priority: 'medium' })
+        toast.success(isAr ? 'تم إنشاء طلب الصيانة بنجاح' : 'Maintenance request created successfully')
+      }
+    })
+  }
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -367,9 +532,13 @@ export function RoomsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button size="sm" className="bg-[#038387] hover:bg-[#038387]/90 text-white">
+          <Button size="sm" className="bg-[#038387] hover:bg-[#038387]/90 text-white" onClick={() => setIsAdmitOpen(true)}>
             <Plus className="w-4 h-4 me-2" />
-            {isAr ? 'إضافة غرفة' : 'Add Room'}
+            {isAr ? 'تنويم مريض' : 'Admit Patient'}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setIsMaintCreateOpen(true)}>
+            <Hammer className="w-4 h-4 me-2 text-amber-600" />
+            {isAr ? 'طلب صيانة' : 'Request Maintenance'}
           </Button>
         </div>
       </motion.div>
@@ -379,12 +548,7 @@ export function RoomsPage() {
         {kpiCards.map((kpi, index) => {
           const Icon = kpi.icon
           return (
-            <motion.div
-              key={kpi.label}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.06 }}
-            >
+            <motion.div key={kpi.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.06 }}>
               <Card className="kpi-card cursor-pointer hover-elevate">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
@@ -405,11 +569,7 @@ export function RoomsPage() {
       </div>
 
       {/* Overall Occupancy */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.25 }}
-      >
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
@@ -451,11 +611,7 @@ export function RoomsPage() {
       </motion.div>
 
       {/* Section Navigation Tabs */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.3 }}
-      >
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
         <Tabs value={activeSection} onValueChange={(v) => setActiveSection(v as typeof activeSection)}>
           <TabsList className="grid w-full grid-cols-4 h-auto gap-1 p-1 bg-muted/50">
             <TabsTrigger value="grid" className="text-xs sm:text-sm py-2 gap-1.5 data-[state=active]:bg-[#038387] data-[state=active]:text-white">
@@ -485,7 +641,6 @@ export function RoomsPage() {
                   <Card>
                     <CardContent className="p-3">
                       <div className="flex flex-col sm:flex-row gap-3">
-                        {/* Search */}
                         <div className="relative flex-1">
                           <Search className="absolute top-1/2 -translate-y-1/2 start-3 w-4 h-4 text-muted-foreground" />
                           <input
@@ -497,7 +652,6 @@ export function RoomsPage() {
                           />
                         </div>
 
-                        {/* Floor Selector */}
                         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                           <Building2 className="w-4 h-4 text-muted-foreground shrink-0" />
                           {(['all', ...floors] as const).map(f => (
@@ -513,7 +667,6 @@ export function RoomsPage() {
                           ))}
                         </div>
 
-                        {/* Room Type Filter */}
                         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                           <Filter className="w-4 h-4 text-muted-foreground shrink-0" />
                           <ScrollArea className="w-auto">
@@ -539,29 +692,12 @@ export function RoomsPage() {
                     </CardContent>
                   </Card>
 
-                  {/* Legend */}
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground px-1">
-                    <span className="font-medium">{isAr ? 'دليل الألوان:' : 'Legend:'}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-3 h-3 rounded-sm bg-emerald-500" />
-                      {isAr ? 'متاح' : 'Available'}
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-3 h-3 rounded-sm bg-amber-500" />
-                      {isAr ? 'مشغول' : 'Occupied'}
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-3 h-3 rounded-sm bg-rose-500" />
-                      {isAr ? 'صيانة' : 'Maintenance'}
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-3 h-3 rounded-sm bg-blue-500" />
-                      {isAr ? 'تنظيف' : 'Cleaning'}
-                    </div>
-                  </div>
-
-                  {/* Floor Map - Beds Grid */}
-                  {filteredRooms.length === 0 ? (
+                  {/* Beds Grid for each floor */}
+                  {isLoadingRooms ? (
+                    <Card><CardContent className="p-8 text-center text-sm text-muted-foreground">{isAr ? 'جاري تحميل الغرف...' : 'Loading rooms...'}</CardContent></Card>
+                  ) : isErrorRooms ? (
+                    <Card><CardContent className="p-8 text-center text-sm text-rose-500">{isAr ? 'حدث خطأ أثناء تحميل الغرف' : 'Error loading rooms data'}</CardContent></Card>
+                  ) : filteredRooms.length === 0 ? (
                     <Card className="medical-card">
                       <CardContent className="p-8 text-center">
                         <Search className="w-8 h-8 mx-auto text-muted-foreground/50 mb-2" />
@@ -575,7 +711,6 @@ export function RoomsPage() {
                       const floorOcc = calcFloorOccupancy(roomsData, floor)
                       return (
                         <motion.div key={floor} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: floor * 0.1 }}>
-                          {/* Floor Header */}
                           <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2">
                               <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
@@ -595,7 +730,6 @@ export function RoomsPage() {
                             </Badge>
                           </div>
 
-                          {/* Beds Grid for this floor */}
                           <div className="space-y-3">
                             {floorRooms.map(room => {
                               const typeInfo = getTypeLabel(room.type, isAr)
@@ -622,6 +756,7 @@ export function RoomsPage() {
                                           typeInfo={typeInfo}
                                           isAr={isAr}
                                           index={bedIdx}
+                                          onSelect={(b) => setSelectedBed(b)}
                                         />
                                       ))}
                                     </div>
@@ -637,15 +772,14 @@ export function RoomsPage() {
                 </motion.div>
               )}
 
-              {/* ═══════════════ HEAT MAP VIEW ═══════════════ */}
+              {/* ═══════════════ HEATMAP VIEW ═══════════════ */}
               {activeSection === 'heatmap' && (
-                <motion.div key="heatmap" initial={{ opacity: 0, x: isAr ? 20 : -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: isAr ? -20 : 20 }} className="space-y-6">
-                  {/* Floor Heat Map */}
+                <motion.div key="heatmap" initial={{ opacity: 0, x: isAr ? 20 : -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: isAr ? -20 : 20 }} className="space-y-4">
                   <Card>
                     <CardHeader className="pb-3">
                       <CardTitle className="text-base font-semibold flex items-center gap-2">
                         <ThermometerSun className="w-4 h-4 text-[#038387]" />
-                        {isAr ? 'خريطة حرارية لنسبة الإشغال' : 'Occupancy Heat Map by Floor'}
+                        {isAr ? 'الخريطة الحرارية للإشغال حسب الطابق' : 'Occupancy Heat Map by Floor'}
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -655,91 +789,24 @@ export function RoomsPage() {
                           const totalBedsF = floorRooms.reduce((s, r) => s + r.beds.length, 0)
                           const occBedsF = floorRooms.reduce((s, r) => s + r.beds.filter(b => b.status === 'occupied').length, 0)
                           return (
-                            <div key={floor} className="space-y-2">
+                            <div key={floor} className="p-4 rounded-xl border bg-card space-y-2">
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${getHeatColor(occupancy)}`}>
-                                    {isAr ? 'ط' : 'F'}{floor}
-                                  </div>
-                                  <span className="text-sm font-medium">
-                                    {isAr ? 'الطابق' : 'Floor'} {floor}
-                                  </span>
-                                  <span className="text-xs text-muted-foreground">
-                                    ({floorRooms.length} {isAr ? 'غرفة' : 'rooms'}, {totalBedsF} {isAr ? 'سرير' : 'beds'})
-                                  </span>
+                                  <Building2 className="w-4 h-4 text-[#038387]" />
+                                  <span className="text-sm font-bold">{isAr ? 'الطابق' : 'Floor'} {floor}</span>
+                                  <span className="text-xs text-muted-foreground">({occBedsF}/{totalBedsF} {isAr ? 'أسرة' : 'beds'})</span>
                                 </div>
-                                <Badge className={`text-xs font-bold px-2.5 py-1 ${getHeatColor(occupancy)}`}>
-                                  {occBedsF}/{totalBedsF} ({occupancy}%)
+                                <Badge className={`text-xs font-bold px-2.5 py-0.5 ${getHeatColor(occupancy)}`}>
+                                  {occupancy}%
                                 </Badge>
                               </div>
-                              <Progress value={occupancy} className="h-3" />
+                              <Progress value={occupancy} className="h-2.5" />
                             </div>
                           )
                         })}
                       </div>
                     </CardContent>
                   </Card>
-
-                  {/* Room-level Heat Map Grid */}
-                  <Card>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-base font-semibold flex items-center gap-2">
-                        <Eye className="w-4 h-4 text-[#038387]" />
-                        {isAr ? 'خريطة الغرف التفصيلية' : 'Detailed Room Heat Map'}
-                      </CardTitle>
-                      <CardDescription className="text-xs">
-                        {isAr ? 'كل خلية تمثل غرفة — حجم ولون الخلية يعكس نسبة الإشغال' : 'Each cell represents a room — size and color reflect occupancy'}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-4">
-                        {floors.map(floor => {
-                          const floorRooms = roomsData.filter(r => r.floor === floor)
-                          return (
-                            <div key={floor}>
-                              <p className="text-xs font-semibold text-muted-foreground mb-2">
-                                {isAr ? 'الطابق' : 'Floor'} {floor}
-                              </p>
-                              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
-                                {floorRooms.map(room => {
-                                  const occ = room.beds.length > 0
-                                    ? Math.round((room.beds.filter(b => b.status === 'occupied').length / room.beds.length) * 100)
-                                    : 0
-                                  const typeInfo = getTypeLabel(room.type, isAr)
-                                  return (
-                                    <motion.div
-                                      key={room.id}
-                                      whileHover={{ scale: 1.05 }}
-                                      whileTap={{ scale: 0.98 }}
-                                      className={`rounded-xl p-3 text-center border cursor-pointer transition-colors ${getHeatColor(occ)}`}
-                                    >
-                                      <p className="text-xs font-bold">{room.name.replace(/^(Ward|ICU|OR|ER|Recovery|Consult)-?/, '')}</p>
-                                      <p className="text-[9px] opacity-80 mt-0.5">{typeInfo[isAr ? 'ar' : 'en']}</p>
-                                      <p className="text-lg font-extrabold mt-1">{occ}%</p>
-                                      <p className="text-[9px] opacity-70">
-                                        {room.beds.filter(b => b.status === 'occupied').length}/{room.beds.length}
-                                      </p>
-                                    </motion.div>
-                                  )
-                                })}
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Heat scale legend */}
-                  <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                    <span>{isAr ? 'منخفض' : 'Low'}</span>
-                    <div className="flex gap-0.5">
-                      {[10, 25, 40, 55, 70, 85, 95].map(v => (
-                        <div key={v} className={`w-8 h-4 rounded-sm ${getHeatColor(v)}`} />
-                      ))}
-                    </div>
-                    <span>{isAr ? 'مرتفع' : 'High'}</span>
-                  </div>
                 </motion.div>
               )}
 
@@ -766,18 +833,12 @@ export function RoomsPage() {
                               <th className="text-start p-3 font-medium hidden md:table-cell">{isAr ? 'الطبيب' : 'Doctor'}</th>
                               <th className="text-start p-3 font-medium hidden sm:table-cell">{isAr ? 'الحالة' : 'Condition'}</th>
                               <th className="text-start p-3 font-medium hidden lg:table-cell">{isAr ? 'تاريخ الدخول' : 'Admit Date'}</th>
-                              <th className={`text-end p-3 font-medium ${isAr ? 'text-start' : 'text-end'}`}>{isAr ? 'موعد الخروج' : 'Discharge'}</th>
+                              <th className={`text-end p-3 font-medium ${isAr ? 'text-start' : 'text-end'}`}>{isAr ? 'إجراءات' : 'Actions'}</th>
                             </tr>
                           </thead>
                           <tbody>
                             {admittedPatients.map((p, i) => (
-                              <motion.tr
-                                key={p.id}
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: i * 0.03 }}
-                                className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer"
-                              >
+                              <motion.tr key={p.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                                 <td className="p-3">
                                   <div className="flex items-center gap-2.5">
                                     <div className="w-8 h-8 rounded-full bg-[#038387] text-white flex items-center justify-center text-xs font-bold shrink-0">
@@ -794,10 +855,7 @@ export function RoomsPage() {
                                   </div>
                                 </td>
                                 <td className="p-3 hidden md:table-cell">
-                                  <div className="flex items-center gap-1.5">
-                                    <Stethoscope className="w-3 h-3 text-muted-foreground" />
-                                    <span className="text-xs">{p.doctor}</span>
-                                  </div>
+                                  <span className="text-xs">{p.doctor}</span>
                                 </td>
                                 <td className="p-3 hidden sm:table-cell">
                                   <Badge className={`text-[10px] px-2 py-0.5 border-0 ${getConditionColor(p.condition)}`}>
@@ -808,10 +866,16 @@ export function RoomsPage() {
                                   <span className="text-xs text-muted-foreground">{p.admitDate}</span>
                                 </td>
                                 <td className={`p-3 ${isAr ? 'text-start' : 'text-end'}`}>
-                                  <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-medium">
-                                    <CalendarDays className="w-3 h-3 me-1" />
-                                    {p.expectedDischarge}
-                                  </Badge>
+                                  <div className="flex items-center justify-end gap-1.5">
+                                    <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={() => { setTransferForm({ admissionUuid: p.admissionUuid, bedId: 0, reason: '' }); setIsTransferOpen(true); }}>
+                                      <ArrowRightLeft className="w-3 h-3" />
+                                      {isAr ? 'نقل' : 'Transfer'}
+                                    </Button>
+                                    <Button size="sm" variant="destructive" className="h-7 text-xs gap-1" onClick={() => { setDischargeForm({ admissionUuid: p.admissionUuid, notes: '' }); setIsDischargeOpen(true); }}>
+                                      <LogOut className="w-3 h-3" />
+                                      {isAr ? 'خروج' : 'Discharge'}
+                                    </Button>
+                                  </div>
                                 </td>
                               </motion.tr>
                             ))}
@@ -834,7 +898,7 @@ export function RoomsPage() {
                           {isAr ? 'سجل أنشطة الصيانة' : 'Room Maintenance Log'}
                         </CardTitle>
                         <Badge variant="outline" className="text-xs font-bold">
-                          {maintenanceLog.filter(m => m.status === 'in-progress').length} {isAr ? 'نشط' : 'active'}
+                          {maintenanceLog.filter(m => m.status === 'in-progress' || m.status === 'requested').length} {isAr ? 'نشط' : 'active'}
                         </Badge>
                       </div>
                     </CardHeader>
@@ -845,13 +909,7 @@ export function RoomsPage() {
                             const statusInfo = getMaintStatusLabel(entry.status, isAr)
                             const StatusIcon = statusInfo.icon
                             return (
-                              <motion.div
-                                key={entry.id}
-                                initial={{ opacity: 0, x: -10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: i * 0.05 }}
-                                className="p-4 hover:bg-muted/30 transition-colors cursor-pointer group"
-                              >
+                              <motion.div key={entry.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.05 }} className="p-4 hover:bg-muted/30 transition-colors">
                                 <div className="flex items-start gap-3">
                                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${statusInfo.color}`}>
                                     <StatusIcon className="w-4 h-4" />
@@ -861,10 +919,7 @@ export function RoomsPage() {
                                       <div>
                                         <p className="text-sm font-medium">{entry.description}</p>
                                         <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-                                          <span className="flex items-center gap-1">
-                                            <DoorOpen className="w-3 h-3" />
-                                            {entry.roomName}
-                                          </span>
+                                          <span className="flex items-center gap-1"><DoorOpen className="w-3 h-3" />{entry.roomName}</span>
                                           <span>·</span>
                                           <span>{entry.requestedBy}</span>
                                         </div>
@@ -873,20 +928,17 @@ export function RoomsPage() {
                                         <Badge className={`text-[10px] px-2 py-0.5 border-0 ${statusInfo.color}`}>
                                           {statusInfo[isAr ? 'ar' : 'en']}
                                         </Badge>
-                                        {isAr ? <ArrowLeft className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" /> : <ArrowRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />}
+                                        {entry.status === 'requested' && (
+                                          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => startMaintenance.mutate({ uuid: entry.uuid })}>
+                                            {isAr ? 'بدء' : 'Start'}
+                                          </Button>
+                                        )}
+                                        {entry.status === 'in-progress' && (
+                                          <Button size="sm" className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => completeMaintenance.mutate({ uuid: entry.uuid })}>
+                                            {isAr ? 'إكمال' : 'Complete'}
+                                          </Button>
+                                        )}
                                       </div>
-                                    </div>
-                                    <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
-                                      <span className="flex items-center gap-1">
-                                        <CalendarDays className="w-3 h-3" />
-                                        {isAr ? 'تاريخ الطلب:' : 'Requested'}: {entry.date}
-                                      </span>
-                                      {entry.completedDate && (
-                                        <span className="flex items-center gap-1">
-                                          <CheckCircle2 className="w-3 h-3" />
-                                          {isAr ? 'مكتمل:' : 'Completed'}: {entry.completedDate}
-                                        </span>
-                                      )}
                                     </div>
                                   </div>
                                 </div>
@@ -897,43 +949,242 @@ export function RoomsPage() {
                       </div>
                     </CardContent>
                   </Card>
-
-                  {/* Maintenance Summary */}
-                  <div className="grid grid-cols-3 gap-3">
-                    <Card className="medical-card">
-                      <CardContent className="p-4 text-center">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-2">
-                          <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                        </div>
-                        <p className="text-2xl font-extrabold">{maintenanceLog.filter(m => m.status === 'completed').length}</p>
-                        <p className="text-xs text-muted-foreground">{isAr ? 'مكتمل' : 'Completed'}</p>
-                      </CardContent>
-                    </Card>
-                    <Card className="medical-card">
-                      <CardContent className="p-4 text-center">
-                        <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center mx-auto mb-2">
-                          <Clock className="w-5 h-5 text-amber-600" />
-                        </div>
-                        <p className="text-2xl font-extrabold">{maintenanceLog.filter(m => m.status === 'in-progress').length}</p>
-                        <p className="text-xs text-muted-foreground">{isAr ? 'قيد التنفيذ' : 'In Progress'}</p>
-                      </CardContent>
-                    </Card>
-                    <Card className="medical-card">
-                      <CardContent className="p-4 text-center">
-                        <div className="w-10 h-10 rounded-xl bg-sky-500/10 flex items-center justify-center mx-auto mb-2">
-                          <CalendarDays className="w-5 h-5 text-sky-600" />
-                        </div>
-                        <p className="text-2xl font-extrabold">{maintenanceLog.filter(m => m.status === 'scheduled').length}</p>
-                        <p className="text-xs text-muted-foreground">{isAr ? 'مجدول' : 'Scheduled'}</p>
-                      </CardContent>
-                    </Card>
-                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
         </Tabs>
       </motion.div>
+
+      {/* ═══════════════ ADMIT PATIENT DIALOG ═══════════════ */}
+      <Dialog open={isAdmitOpen} onOpenChange={setIsAdmitOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{isAr ? 'تنويم مريض جديد' : 'Admit Patient'}</DialogTitle>
+            <DialogDescription>{isAr ? 'اختر المريض والسرير لتسجيل الدخول' : 'Select a registered patient and an available bed for admission.'}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold">{isAr ? 'المريض' : 'Patient'}</label>
+              <select
+                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                value={admitForm.patient_id}
+                onChange={(e) => setAdmitForm({ ...admitForm, patient_id: Number(e.target.value) })}
+              >
+                <option value={0}>{isAr ? '-- اختر مريض --' : '-- Select Patient --'}</option>
+                {apiPatients.map(p => (
+                  <option key={p.id} value={p.rawId || p.id}>{p.name} ({p.mrn || p.nationalId})</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold">{isAr ? 'السرير المتاح (اختياري)' : 'Available Bed (Optional)'}</label>
+              <select
+                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                value={admitForm.bed_id}
+                onChange={(e) => setAdmitForm({ ...admitForm, bed_id: Number(e.target.value) })}
+              >
+                <option value={0}>{isAr ? '-- بدون سرير حالياً --' : '-- No Bed Assigned Yet --'}</option>
+                {availableBedsList.map(b => (
+                  <option key={b.id} value={b.rawId}>{b.roomName} - {b.bedNumber}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold">{isAr ? 'سبب التنويم' : 'Reason for Admission'}</label>
+              <textarea
+                className="w-full h-20 rounded-md border border-input bg-background p-2 text-sm"
+                placeholder={isAr ? 'اكتب سبب الدخول...' : 'Enter admission reason...'}
+                value={admitForm.reason}
+                onChange={(e) => setAdmitForm({ ...admitForm, reason: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsAdmitOpen(false)}>{isAr ? 'إلغاء' : 'Cancel'}</Button>
+            <Button className="bg-[#038387] hover:bg-[#038387]/90 text-white" disabled={admitPatient.isPending} onClick={handleAdmitSubmit}>
+              {admitPatient.isPending ? (isAr ? 'جاري التنويم...' : 'Admitting...') : (isAr ? 'تأكيد التنويم' : 'Confirm Admission')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ═══════════════ ASSIGN BED DIALOG ═══════════════ */}
+      <Dialog open={isAssignOpen} onOpenChange={setIsAssignOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{isAr ? 'تعيين سرير لمريض' : 'Assign Bed'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold">{isAr ? 'اختر السرير' : 'Select Bed'}</label>
+              <select
+                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                value={assignForm.bedId}
+                onChange={(e) => setAssignForm({ ...assignForm, bedId: Number(e.target.value) })}
+              >
+                <option value={0}>{isAr ? '-- اختر سرير متاح --' : '-- Select Available Bed --'}</option>
+                {availableBedsList.map(b => (
+                  <option key={b.id} value={b.rawId}>{b.roomName} - {b.bedNumber}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsAssignOpen(false)}>{isAr ? 'إلغاء' : 'Cancel'}</Button>
+            <Button className="bg-[#038387] text-white" disabled={assignBed.isPending} onClick={handleAssignBedSubmit}>
+              {assignBed.isPending ? (isAr ? 'جاري التعيين...' : 'Assigning...') : (isAr ? 'تعيين' : 'Assign')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ═══════════════ TRANSFER PATIENT DIALOG ═══════════════ */}
+      <Dialog open={isTransferOpen} onOpenChange={setIsTransferOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{isAr ? 'نقل المريض إلى سرير آخر' : 'Transfer Patient'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold">{isAr ? 'السرير الجديد' : 'New Bed'}</label>
+              <select
+                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                value={transferForm.bedId}
+                onChange={(e) => setTransferForm({ ...transferForm, bedId: Number(e.target.value) })}
+              >
+                <option value={0}>{isAr ? '-- اختر السرير المستهدف --' : '-- Select Target Bed --'}</option>
+                {availableBedsList.map(b => (
+                  <option key={b.id} value={b.rawId}>{b.roomName} - {b.bedNumber}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold">{isAr ? 'سبب النقل' : 'Reason for Transfer'}</label>
+              <input
+                type="text"
+                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                placeholder={isAr ? 'أدخل سبب نقل المريض...' : 'Enter transfer reason...'}
+                value={transferForm.reason}
+                onChange={(e) => setTransferForm({ ...transferForm, reason: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsTransferOpen(false)}>{isAr ? 'إلغاء' : 'Cancel'}</Button>
+            <Button className="bg-[#038387] text-white" disabled={transferPatient.isPending} onClick={handleTransferSubmit}>
+              {transferPatient.isPending ? (isAr ? 'جاري النقل...' : 'Transferring...') : (isAr ? 'تأكيد النقل' : 'Confirm Transfer')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ═══════════════ DISCHARGE PATIENT DIALOG ═══════════════ */}
+      <Dialog open={isDischargeOpen} onOpenChange={setIsDischargeOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{isAr ? 'تسجيل خروج مريض' : 'Discharge Patient'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold">{isAr ? 'ملاحظات الخروج' : 'Discharge Notes'}</label>
+              <textarea
+                className="w-full h-20 rounded-md border border-input bg-background p-2 text-sm"
+                placeholder={isAr ? 'أدخل ملاحظات وتعليمات الخروج...' : 'Enter discharge notes...'}
+                value={dischargeForm.notes}
+                onChange={(e) => setDischargeForm({ ...dischargeForm, notes: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDischargeOpen(false)}>{isAr ? 'إلغاء' : 'Cancel'}</Button>
+            <Button variant="destructive" disabled={dischargePatient.isPending} onClick={handleDischargeSubmit}>
+              {dischargePatient.isPending ? (isAr ? 'جاري الخروج...' : 'Discharging...') : (isAr ? 'تأكيد الخروج' : 'Confirm Discharge')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ═══════════════ CREATE MAINTENANCE DIALOG ═══════════════ */}
+      <Dialog open={isMaintCreateOpen} onOpenChange={setIsMaintCreateOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{isAr ? 'طلب صيانة جديد' : 'New Maintenance Request'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1">
+              <label className="text-xs font-semibold">{isAr ? 'السرير / الغرفة' : 'Bed / Room'}</label>
+              <select
+                className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                value={maintCreateForm.bed_id}
+                onChange={(e) => setMaintCreateForm({ ...maintCreateForm, bed_id: Number(e.target.value) })}
+              >
+                <option value={0}>{isAr ? '-- اختر السرير --' : '-- Select Bed --'}</option>
+                {allBeds.map(b => (
+                  <option key={b.id} value={b.rawId}>{b.roomName} - {b.bedNumber}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-semibold">{isAr ? 'وصف العطل' : 'Problem Description'}</label>
+              <textarea
+                className="w-full h-20 rounded-md border border-input bg-background p-2 text-sm"
+                placeholder={isAr ? 'صف المشكلة المطلوبة للصيانة...' : 'Describe maintenance issue...'}
+                value={maintCreateForm.description}
+                onChange={(e) => setMaintCreateForm({ ...maintCreateForm, description: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsMaintCreateOpen(false)}>{isAr ? 'إلغاء' : 'Cancel'}</Button>
+            <Button className="bg-[#038387] text-white" disabled={createMaintenance.isPending} onClick={handleMaintCreateSubmit}>
+              {createMaintenance.isPending ? (isAr ? 'جاري الإرسال...' : 'Submitting...') : (isAr ? 'إرسال الطلب' : 'Submit Request')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ═══════════════ BED DETAILS MODAL ═══════════════ */}
+      {selectedBed && (
+        <Dialog open={!!selectedBed} onOpenChange={() => setSelectedBed(null)}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <BedDouble className="w-5 h-5 text-[#038387]" />
+                {isAr ? 'تفاصيل السرير' : 'Bed Details'} - {selectedBed.bedNumber}
+              </DialogTitle>
+              <DialogDescription>{selectedBed.roomName}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3 py-2 text-sm">
+              <div className="flex justify-between items-center py-1 border-b">
+                <span className="text-muted-foreground">{isAr ? 'الحالة' : 'Status'}</span>
+                <Badge className={getBedStatusBg(selectedBed.status)}>{getBedStatusLabel(selectedBed.status, isAr)}</Badge>
+              </div>
+              {selectedBed.patientName && (
+                <div className="flex justify-between items-center py-1 border-b">
+                  <span className="text-muted-foreground">{isAr ? 'المريض' : 'Patient'}</span>
+                  <span className="font-semibold">{selectedBed.patientName}</span>
+                </div>
+              )}
+            </div>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              {selectedBed.status === 'available' && (
+                <Button className="bg-[#038387] text-white w-full" onClick={() => { setAdmitForm({ ...admitForm, bed_id: selectedBed.rawId }); setSelectedBed(null); setIsAdmitOpen(true); }}>
+                  {isAr ? 'تنويم مريض في هذا السرير' : 'Admit Patient Here'}
+                </Button>
+              )}
+              {selectedBed.status === 'occupied' && selectedBed.admissionUuid !== undefined && (
+                <OccupiedBedActions
+                  admissionUuid={selectedBed.admissionUuid}
+                  isAr={isAr}
+                  onTransfer={(uuid) => { setTransferForm({ admissionUuid: uuid, bedId: 0, reason: '' }); setSelectedBed(null); setIsTransferOpen(true); }}
+                  onDischarge={(uuid) => { setDischargeForm({ admissionUuid: uuid, notes: '' }); setSelectedBed(null); setIsDischargeOpen(true); }}
+                />
+              )}
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   )
 }

@@ -50,7 +50,7 @@ class MaintenanceController extends Controller
             $request->validated()
         );
 
-        return ApiResponse::success(new RoomMaintenanceRequestResource($maintReq->load(['room', 'bed', 'requester'])), 201);
+        return ApiResponse::success(new RoomMaintenanceRequestResource($maintReq->load(['room', 'bed', 'requester'])), null, 201);
     }
 
     public function start(Request $request, string $uuid, StartMaintenanceAction $action): JsonResponse

@@ -12,6 +12,7 @@ class PatientResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'id' => $this->id,
             'uuid' => $this->uuid,
             'medical_record_number' => $this->medical_record_number,
             'name' => $this->name,
