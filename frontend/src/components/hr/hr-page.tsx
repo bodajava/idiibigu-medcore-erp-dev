@@ -240,7 +240,7 @@ function StarRating({ rating }: { rating: number }) {
 // ─── Custom Tooltip for Charts ───────────────────────────────────────────────
 
 function CustomBarTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; name: string }>; label?: string }) {
-  if (active && payload && payload.length) {
+  if (active && payload && payload.length > 0 && payload[0]) {
     return (
       <div className="bg-background border rounded-lg px-3 py-2 shadow-lg text-xs">
         <p className="font-semibold mb-1">{label}</p>
@@ -252,7 +252,7 @@ function CustomBarTooltip({ active, payload, label }: { active?: boolean; payloa
 }
 
 function CustomPieTooltip({ active, payload }: { active?: boolean; payload?: Array<{ name: string; value: number; payload: { color: string } }> }) {
-  if (active && payload && payload.length) {
+  if (active && payload && payload.length > 0 && payload[0]) {
     return (
       <div className="bg-background border rounded-lg px-3 py-2 shadow-lg text-xs">
         <div className="flex items-center gap-2">
@@ -1030,10 +1030,12 @@ export function HRPage() {
                       <td className="py-3 hidden md:table-cell">
                         <StarRating rating={emp.performance} />
                       </td>
-                      <td className="py-3">
-                        <Badge variant="secondary" className={`text-[10px] px-2 py-0.5 ${statusInfo.color}`}>
-                          {statusInfo.label}
-                        </Badge>
+                      <td className="py-3 font-semibold text-xs">
+                        {statusInfo && (
+                          <Badge variant="secondary" className={`text-[10px] px-2 py-0.5 ${statusInfo.color}`}>
+                            {statusInfo.label}
+                          </Badge>
+                        )}
                       </td>
                       <td className="py-3 hidden md:table-cell text-sm text-muted-foreground">{emp.joinDate}</td>
                       <td className="py-3 text-sm font-medium text-end">${emp.salary.toLocaleString()}</td>

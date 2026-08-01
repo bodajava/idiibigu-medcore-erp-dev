@@ -88,6 +88,8 @@ export interface AppState {
   sessionState: SessionState
   currentUser: CurrentUser | null
   loginPage: boolean
+  activeBranchUuid: string | null
+  branches: Array<{ uuid: string; name: string }>
   // Dialogs
   patientDialogOpen: boolean
   appointmentDialogOpen: boolean
@@ -137,6 +139,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   sessionState: 'loading',
   currentUser: null,
   loginPage: false,
+  activeBranchUuid: null,
+  branches: [],
   // Dialogs
   patientDialogOpen: false,
   appointmentDialogOpen: false,
@@ -189,6 +193,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         sessionState: 'authenticated',
         currentUser: mapAuthUser(envelope),
         loginPage: false,
+        activeBranchUuid: envelope.active_branch?.uuid ?? null,
+        branches: (envelope.branches ?? []).map((b) => ({ uuid: b.uuid, name: b.name })),
       })
     } catch {
       set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })

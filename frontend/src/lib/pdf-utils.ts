@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { generateQrDataUrl, generateBarcodeDataUrl } from '@/lib/codes'
-import type { Invoice, Prescription, LabTest } from '@/lib/mock-data'
+import type { Invoice, Prescription, LabOrder } from '@/lib/contracts/financial-clinical'
 import type { PatientReadDto as Patient } from '@/lib/contracts/patients'
 
 const BRAND = '#038387'
@@ -41,76 +41,85 @@ function getLastAutoTableFinalY(doc: jsPDF, fallbackY: number): number {
   return typeof finalY === 'number' && Number.isFinite(finalY) ? finalY : fallbackY
 }
 
-export async function generateInvoicePdf(invoice: any) {
+function toMoney(value: number | string | null | undefined): string {
+  const n = Number(value)
+  return `$${Number.isFinite(n) ? n.toFixed(2) : '0.00'}`
+}
+
+function labelCase(value: string | null | undefined): string {
+  if (!value) return ''
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
+
+export async function generateInvoicePdf(invoice: Invoice) {
   const doc = new jsPDF()
   addHeader(doc, 'INVOICE')
 
   doc.setTextColor(0, 0, 0)
   doc.setFontSize(11)
   doc.setFont('helvetica', 'bold')
-  doc.text(`Invoice #${invoice.id}`, 14, 40)
+  doc.text(`Invoice #${invoice.invoice_number}`, 14, 40)
   doc.setFont('helvetica', 'normal')
-  doc.text(`Date: ${invoice.date}`, 14, 47)
-  doc.text(`Patient: ${invoice.patientName}`, 14, 54)
-  doc.text(`Payment Method: ${invoice.paymentMethod}`, 14, 61)
-  if (invoice.insuranceProvider) {
-    doc.text(`Insurance: ${invoice.insuranceProvider}`, 14, 68)
-  }
+  doc.text(`Date: ${invoice.created_at || '-'}`, 14, 47)
+  doc.text(`Patient: ${invoice.patient?.name || 'Patient'}`, 14, 54)
+  doc.text(`Payment Method: ${labelCase(invoice.payments?.[0]?.payment_method) || 'Cash'}`, 14, 61)
 
   autoTable(doc, {
-    startY: 76,
+    startY: 70,
     head: [['Description', 'Qty', 'Unit Price', 'Total']],
-    body: invoice.items.map((item) => [
+    body: (invoice.items || []).map((item) => [
       item.description,
-      String(item.qty),
-      `$${item.price.toFixed(2)}`,
-      `$${(item.qty * item.price).toFixed(2)}`,
+      String(item.quantity),
+      toMoney(item.unit_price),
+      toMoney(item.total_amount),
     ]),
     headStyles: { fillColor: [3, 131, 135] },
     theme: 'striped',
   })
 
-  const finalY = getLastAutoTableFinalY(doc, 76) + 10
+  const finalY = getLastAutoTableFinalY(doc, 70) + 10
   doc.setFont('helvetica', 'bold')
-  doc.text(`Total: $${invoice.amount.toFixed(2)}`, 196, finalY, { align: 'right' })
-  doc.text(`Paid: $${invoice.paid.toFixed(2)}`, 196, finalY + 7, { align: 'right' })
+  doc.text(`Total: ${toMoney(invoice.total_amount)}`, 196, finalY, { align: 'right' })
+  doc.text(`Paid: ${toMoney(invoice.paid_amount)}`, 196, finalY + 7, { align: 'right' })
   doc.setTextColor(200, 30, 30)
-  doc.text(`Balance Due: $${(invoice.amount - invoice.paid).toFixed(2)}`, 196, finalY + 14, { align: 'right' })
+  doc.text(`Balance Due: ${toMoney(invoice.balance_amount)}`, 196, finalY + 14, { align: 'right' })
   doc.setTextColor(0, 0, 0)
   doc.setFont('helvetica', 'normal')
   doc.text(`Status: ${invoice.status.toUpperCase()}`, 14, finalY)
 
-  const qr = await generateQrDataUrl(`INVOICE:${invoice.id}`)
+  const qr = await generateQrDataUrl(`INVOICE:${invoice.uuid}`)
   doc.addImage(qr, 'PNG', 14, finalY + 10, 28, 28)
   doc.setFontSize(8)
   doc.text('Scan to verify invoice', 14, finalY + 42)
 
   addFooter(doc)
-  doc.save(`Invoice-${invoice.id}.pdf`)
+  doc.save(`Invoice-${invoice.invoice_number}.pdf`)
 }
 
-export async function generatePrescriptionPdf(prescription: any) {
+export async function generatePrescriptionPdf(prescription: Prescription) {
   const doc = new jsPDF()
   addHeader(doc, 'PRESCRIPTION')
+
+  const ident = prescription.prescription_number || prescription.uuid
 
   doc.setTextColor(0, 0, 0)
   doc.setFontSize(11)
   doc.setFont('helvetica', 'bold')
-  doc.text(`Prescription #${prescription.id || prescription.prescription_number || prescription.uuid}`, 14, 40)
+  doc.text(`Prescription #${ident}`, 14, 40)
   doc.setFont('helvetica', 'normal')
-  doc.text(`Date: ${prescription.date || prescription.prescribed_at || 'Today'}`, 14, 47)
-  doc.text(`Patient: ${prescription.patientName || prescription.patient?.name || 'Patient'}`, 14, 54)
-  doc.text(`Doctor: ${prescription.doctorName || prescription.doctor?.name || 'Doctor'}`, 14, 61)
+  doc.text(`Date: ${prescription.prescribed_at || 'Today'}`, 14, 47)
+  doc.text(`Patient: ${prescription.patient?.name || 'Patient'}`, 14, 54)
+  doc.text(`Doctor: ${prescription.doctor?.name || 'Doctor'}`, 14, 61)
 
   autoTable(doc, {
     startY: 70,
-    head: [['Medication', 'Dosage', 'Frequency', 'Duration', 'Instructions']],
-    body: (prescription.medications || prescription.items || []).map((m: any) => [
-      m.name || m.medication?.generic_name || 'Medication',
+    head: [['Medication', 'Dosage', 'Frequency', 'Duration', 'Quantity']],
+    body: (prescription.items || []).map((m) => [
+      m.medication?.generic_name || m.medication?.trade_name || 'Medication',
       m.dosage || '500mg',
       m.frequency || 'Daily',
       m.duration || '7 days',
-      m.instructions || '-',
+      String(m.quantity ?? '-'),
     ]),
     headStyles: { fillColor: [3, 131, 135] },
     theme: 'striped',
@@ -125,44 +134,48 @@ export async function generatePrescriptionPdf(prescription: any) {
     doc.text(doc.splitTextToSize(prescription.notes, 180), 14, finalY + 6)
   }
 
-  const qr = await generateQrDataUrl(`RX:${prescription.id || prescription.prescription_number || prescription.uuid}`)
+  const qr = await generateQrDataUrl(`RX:${ident}`)
   doc.addImage(qr, 'PNG', 160, finalY, 36, 36)
   doc.setFontSize(8)
   doc.text('QR verification', 160, finalY + 40)
 
   addFooter(doc)
-  doc.save(`Prescription-${prescription.id || prescription.prescription_number || prescription.uuid}.pdf`)
+  doc.save(`Prescription-${ident}.pdf`)
 }
 
-export async function generateLabReportPdf(labTest: any) {
+export async function generateLabReportPdf(labTest: LabOrder) {
   const doc = new jsPDF()
   addHeader(doc, 'LABORATORY REPORT')
 
   doc.setTextColor(0, 0, 0)
   doc.setFontSize(11)
   doc.setFont('helvetica', 'bold')
-  doc.text(`Test: ${labTest.testName}`, 14, 40)
+  doc.text(`Order #${labTest.order_number || labTest.uuid}`, 14, 40)
   doc.setFont('helvetica', 'normal')
-  doc.text(`Order #${labTest.id}`, 14, 47)
-  doc.text(`Patient: ${labTest.patientName}`, 14, 54)
-  doc.text(`Doctor: ${labTest.doctorName}`, 14, 61)
-  doc.text(`Category: ${labTest.category}   Priority: ${labTest.priority.toUpperCase()}`, 14, 68)
-  doc.text(`Ordered: ${labTest.orderedDate}   Completed: ${labTest.completedDate || '-'}`, 14, 75)
+  doc.text(`Patient: ${labTest.patient?.name || 'Patient'}`, 14, 47)
+  doc.text(`Category: ${labTest.items?.[0]?.lab_test?.category || 'General'}   Priority: ${labTest.priority.toUpperCase()}`, 14, 54)
+  doc.text(`Ordered: ${labTest.ordered_at || '-'}   Status: ${labTest.status.toUpperCase()}`, 14, 61)
 
-  autoTable(doc, {
-    startY: 83,
-    head: [['Parameter', 'Value', 'Unit', 'Reference Range', 'Flag']],
-    body: labTest.results.map((r) => [
+  const rows = (labTest.items || []).flatMap((item) =>
+    (item.results || []).map((r) => [
+      item.lab_test?.name || 'Lab Test',
       r.parameter,
       r.value,
-      r.unit,
-      r.reference,
-      r.flag ? r.flag.toUpperCase() : '-',
-    ]),
+      r.unit || '',
+      r.reference_range || '-',
+      (r.flag || '-').toUpperCase(),
+    ])
+  )
+
+  autoTable(doc, {
+    startY: 70,
+    head: [['Test', 'Parameter', 'Value', 'Unit', 'Reference Range', 'Flag']],
+    body: rows,
     headStyles: { fillColor: [3, 131, 135] },
     theme: 'striped',
+    styles: { fontSize: 9 },
     didParseCell: (data) => {
-      if (data.section === 'body' && data.column.index === 4) {
+      if (data.section === 'body' && data.column.index === 5) {
         const flag = data.cell.raw
         if (typeof flag !== 'string') return
         if (flag === 'CRITICAL') data.cell.styles.textColor = [200, 0, 0]
@@ -171,14 +184,14 @@ export async function generateLabReportPdf(labTest: any) {
     },
   })
 
-  const finalY = getLastAutoTableFinalY(doc, 83) + 10
-  const qr = await generateQrDataUrl(`LAB:${labTest.id}`)
+  const finalY = getLastAutoTableFinalY(doc, 70) + 10
+  const qr = await generateQrDataUrl(`LAB:${labTest.uuid}`)
   doc.addImage(qr, 'PNG', 14, finalY, 28, 28)
   doc.setFontSize(8)
   doc.text('Scan to verify result', 14, finalY + 32)
 
   addFooter(doc)
-  doc.save(`Lab-Report-${labTest.id}.pdf`)
+  doc.save(`Lab-Report-${labTest.order_number || labTest.uuid}.pdf`)
 }
 
 export async function generatePatientCardPdf(patient: Patient) {

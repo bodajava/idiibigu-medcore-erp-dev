@@ -204,7 +204,8 @@ export function CRMPage() {
   const [selectedReferral, setSelectedReferral] = useState<string | null>(null)
 
   const totalLeads = kanbanColumns.reduce((sum, col) => sum + col.leads.length, 0)
-  const wonLeads = kanbanColumns[4].leads.filter(l => 'won' in l && l.won).length
+  const wonLeadsCol = kanbanColumns[4]
+  const wonLeads = wonLeadsCol ? wonLeadsCol.leads.filter(l => 'won' in l && l.won).length : 0
   const conversionRate = Math.round((wonLeads / totalLeads) * 100)
   const activeCampaigns = campaigns.filter(c => c.status === 'active').length
   const satisfactionScore = 4.6
@@ -300,7 +301,7 @@ export function CRMPage() {
                 </div>
               </div>
               <Badge variant="secondary" className="text-xs">
-                {isAr ? 'إجمالي' : 'Total'}: {funnelStages[0].count.toLocaleString()} {isAr ? 'مرشح' : 'prospects'}
+                {isAr ? 'إجمالي' : 'Total'}: {(funnelStages[0]?.count ?? 0).toLocaleString()} {isAr ? 'مرشح' : 'prospects'}
               </Badge>
             </div>
           </CardHeader>
@@ -309,8 +310,9 @@ export function CRMPage() {
               {funnelStages.map((stage, i) => {
                 const widthPct = 100 - i * 12
                 const isActive = activeFunnelStage === stage.key
-                const convRate = i > 0
-                  ? Math.round((stage.count / funnelStages[i - 1].count) * 100)
+                const prevStage = funnelStages[i - 1]
+                const convRate = i > 0 && prevStage
+                  ? Math.round((stage.count / prevStage.count) * 100)
                   : null
                 return (
                   <Tooltip key={stage.key}>
@@ -365,11 +367,11 @@ export function CRMPage() {
             <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
               <div className="flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
-                <span>{isAr ? 'إجمالي معدل التحويل' : 'Overall Conversion'}: <strong className="text-foreground">{funnelStages[funnelStages.length - 1].pct}%</strong></span>
+                <span>{isAr ? 'إجمالي معدل التحويل' : 'Overall Conversion'}: <strong className="text-foreground">{funnelStages[funnelStages.length - 1]?.pct ?? 0}%</strong></span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-[#038387]" />
-                <span>{isAr ? 'المرضى المحتجزون' : 'Retained Patients'}: <strong className="text-foreground">{funnelStages[funnelStages.length - 1].count.toLocaleString()}</strong></span>
+                <span>{isAr ? 'المرضى المحتجزون' : 'Retained Patients'}: <strong className="text-foreground">{(funnelStages[funnelStages.length - 1]?.count ?? 0).toLocaleString()}</strong></span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Target className="w-3.5 h-3.5 text-violet-500" />
@@ -744,7 +746,7 @@ export function CRMPage() {
                 <p className="text-xs font-semibold mb-2">{isAr ? 'توزيع التقييمات' : 'Rating Distribution'}</p>
                 <div className="space-y-1.5">
                   {ratingDistribution.map((r) => {
-                    const maxCount = ratingDistribution[0].count
+                    const maxCount = ratingDistribution[0]?.count ?? 1
                     const barWidth = (r.count / maxCount) * 100
                     return (
                       <div key={r.stars} className="flex items-center gap-2">

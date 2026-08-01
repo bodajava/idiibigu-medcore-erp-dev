@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { LaravelEnvelopeSchema, ApiContractError } from '@/lib/contracts/shared'
+import { appointmentKeys, invalidateQuery } from '@/lib/query-keys'
 import {
   rawDoctorReadSchema,
   mapRawDoctorToDto, type DoctorReadDto,
@@ -16,10 +17,12 @@ import {
 import {
   rawAppointmentReadSchema,
   mapRawAppointmentToDto,
+  type RawAppointmentReadDto,
   type AppointmentReadDto,
   type CreateAppointmentInput,
   type UpdateAppointmentInput,
 } from '@/lib/contracts/appointments'
+import { extractApiError } from '@/lib/api-error'
 import {
   type CreateDoctorInput,
   type UpdateDoctorInput,
@@ -171,25 +174,33 @@ export function useAppointments() {
   })
 }
 
+export async function createAppointmentRequest(data: CreateAppointmentInput): Promise<RawAppointmentReadDto> {
+  const res = await fetch('/api/appointments', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  const json = await res.json().catch(() => null)
+  if (!res.ok) {
+    throw new Error(extractApiError(json) ?? 'Failed to schedule appointment')
+  }
+  const parsed = LaravelEnvelopeSchema(rawAppointmentReadSchema).safeParse(json)
+  if (!parsed.success) {
+    throw new ApiContractError('Invalid appointment creation response', parsed.error.issues, json?.meta?.requestId)
+  }
+  return parsed.data.data
+}
+
 export function useCreateAppointment() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (data: CreateAppointmentInput) => {
-      const res = await fetch('/api/appointments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      })
-      if (!res.ok) throw new Error('Failed to create appointment')
-      return res.json()
-    },
+    mutationFn: createAppointmentRequest,
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['appointments'] })
+      invalidateQuery(qc, appointmentKeys.all)
       toast.success('Appointment scheduled successfully')
     },
-    onError: () => {
-      toast.error('Failed to schedule appointment')
-
+    onError: (err: Error) => {
+      toast.error(err.message)
     },
   })
 }
@@ -276,44 +287,5 @@ export function useUpdateDoctor() {
     onError: () => {
       toast.error('Failed to update doctor')
     },
-  })
-}
-
-// Prescriptions
-export function usePrescriptions() {
-  return useQuery({
-    queryKey: ['prescriptions'],
-    queryFn: async () => {
-      const res = await fetch('/api/prescriptions')
-      if (!res.ok) throw new Error('Failed to fetch prescriptions')
-      return res.json()
-    },
-    staleTime: 30 * 1000,
-  })
-}
-
-// Lab Tests
-export function useLabTests() {
-  return useQuery({
-    queryKey: ['labTests'],
-    queryFn: async () => {
-      const res = await fetch('/api/laboratory')
-      if (!res.ok) throw new Error('Failed to fetch lab tests')
-      return res.json()
-    },
-    staleTime: 30 * 1000,
-  })
-}
-
-// Invoices
-export function useInvoices() {
-  return useQuery({
-    queryKey: ['invoices'],
-    queryFn: async () => {
-      const res = await fetch('/api/billing')
-      if (!res.ok) throw new Error('Failed to fetch invoices')
-      return res.json()
-    },
-    staleTime: 30 * 1000,
   })
 }

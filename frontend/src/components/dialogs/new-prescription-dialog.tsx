@@ -14,31 +14,30 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { FileText, Plus, X, Pill, AlertTriangle, Search } from 'lucide-react'
 import { toast } from 'sonner'
-import { mockPatients, mockDoctors } from '@/lib/mock-data'
-import { useMedications } from '@/hooks/use-financial-clinical-api'
-
-interface MedicationEntry {
-  name: string
-  dosage: string
-  frequency: string
-  duration: string
-  instructions: string
-}
+import { usePatients, useDoctors } from '@/hooks/use-api'
+import { useMedications, useCreatePrescription } from '@/hooks/use-financial-clinical-api'
+import { buildPrescriptionPayload, type MedicationEntryUI } from '@/lib/payload-builders'
 
 export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { language } = useAppStore()
   const isAr = language === 'ar'
-  const [submitting, setSubmitting] = useState(false)
+  const { data: patients = [] } = usePatients()
+  const { data: doctors = [] } = useDoctors()
+  const { data: realMedications = [] } = useMedications()
+  const createPrescription = useCreatePrescription()
   const [medicationSearch, setMedicationSearch] = useState('')
-  const [medications, setMedications] = useState<MedicationEntry[]>([
-    { name: '', dosage: '', frequency: 'Twice daily', duration: '30 days', instructions: '' },
+  const [medications, setMedications] = useState<MedicationEntryUI[]>([
+    { name: '', medicationUuid: '', dosage: '', frequency: 'Twice daily', duration: '30 days', quantity: 30, instructions: '' },
   ])
   const [notes, setNotes] = useState('')
   const [patientId, setPatientId] = useState('')
   const [doctorId, setDoctorId] = useState('')
 
   const addMedication = () => {
-    setMedications(prev => [...prev, { name: '', dosage: '', frequency: 'Twice daily', duration: '30 days', instructions: '' }])
+    setMedications(prev => [
+      ...prev,
+      { name: '', medicationUuid: '', dosage: '', frequency: 'Twice daily', duration: '30 days', quantity: 30, instructions: '' },
+    ])
   }
 
   const removeMedication = (index: number) => {
@@ -47,55 +46,34 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
     }
   }
 
-  const updateMedication = (index: number, field: keyof MedicationEntry, value: string) => {
-    setMedications(prev => prev.map((m, i) => i === index ? { ...m, [field]: value } : m))
+  const updateMedication = (index: number, field: keyof MedicationEntryUI, value: string | number) => {
+    setMedications(prev => prev.map((m, i) => (i === index ? { ...m, [field]: value } : m)))
   }
-
-  const { data: realMedications = [] } = useMedications()
 
   const filteredMedicines = realMedications.filter(m =>
     m.generic_name.toLowerCase().includes(medicationSearch.toLowerCase()) ||
     (m.brand_name || '').toLowerCase().includes(medicationSearch.toLowerCase())
   )
 
-  const handleSubmit = async () => {
+  const selectedPatient = patients.find(p => p.id === patientId)
+
+  const handleSubmit = () => {
     if (!patientId || !doctorId) {
       toast.error(isAr ? 'يرجى اختيار المريض والطبيب' : 'Please select patient and doctor')
       return
     }
-    const validMeds = medications.filter(m => m.name.trim())
-    if (validMeds.length === 0) {
-      toast.error(isAr ? 'يرجى إضافة دواء واحد على الأقل' : 'Please add at least one medication')
+    const result = buildPrescriptionPayload({
+      patientId,
+      doctorId,
+      medications,
+      prescribedAt: new Date().toISOString().slice(0, 10),
+      notes,
+    })
+    if (!result.success) {
+      toast.error(result.message)
       return
     }
-    setSubmitting(true)
-    try {
-      const response = await fetch('/api/prescriptions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          patientId,
-          doctorId,
-          date: new Date().toISOString().split('T')[0],
-          medications: validMeds,
-          notes,
-          status: 'active',
-        }),
-      })
-      if (response.ok) {
-        const patient = mockPatients.find(p => p.id === patientId)
-        toast.success(isAr ? 'تم إنشاء الوصفة بنجاح' : 'Prescription created successfully', {
-          description: `${isAr ? 'المريض' : 'Patient'}: ${patient?.name || ''} · ${validMeds.length} ${isAr ? 'أدوية' : 'medications'}`,
-        })
-        onOpenChange(false)
-      } else {
-        toast.error(isAr ? 'فشل إنشاء الوصفة' : 'Failed to create prescription')
-      }
-    } catch {
-      toast.error(isAr ? 'خطأ في الاتصال' : 'Connection error')
-    } finally {
-      setSubmitting(false)
-    }
+    createPrescription.mutate(result.data, { onSuccess: () => onOpenChange(false) })
   }
 
   return (
@@ -121,9 +99,10 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
               <Select value={patientId} onValueChange={setPatientId}>
                 <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر المريض' : 'Select patient'} /></SelectTrigger>
                 <SelectContent>
-                  {mockPatients.map(p => (
+                  {patients.map(p => (
                     <SelectItem key={p.id} value={p.id}>{p.name} <span className="text-muted-foreground text-xs">({p.bloodType})</span></SelectItem>
                   ))}
+                  {patients.length === 0 && <SelectItem value="" disabled>{isAr ? 'لا يوجد مرضى' : 'No patients available'}</SelectItem>}
                 </SelectContent>
               </Select>
             </div>
@@ -132,9 +111,10 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
               <Select value={doctorId} onValueChange={setDoctorId}>
                 <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر الطبيب' : 'Select doctor'} /></SelectTrigger>
                 <SelectContent>
-                  {mockDoctors.map(d => (
+                  {doctors.map(d => (
                     <SelectItem key={d.id} value={d.id}>{d.name} <span className="text-muted-foreground text-xs">({d.specialty})</span></SelectItem>
                   ))}
+                  {doctors.length === 0 && <SelectItem value="" disabled>{isAr ? 'لا يوجد أطباب' : 'No doctors available'}</SelectItem>}
                 </SelectContent>
               </Select>
             </div>
@@ -169,8 +149,10 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
                       key={m.uuid}
                       className="w-full text-left px-3 py-2 text-xs hover:bg-muted/50 flex items-center justify-between border-b last:border-0"
                       onClick={() => {
-                        updateMedication(medications.length - 1, 'name', m.generic_name)
-                        updateMedication(medications.length - 1, 'dosage', m.strength)
+                        const idx = medications.length - 1
+                        updateMedication(idx, 'name', m.generic_name)
+                        updateMedication(idx, 'medicationUuid', m.uuid)
+                        updateMedication(idx, 'dosage', m.strength)
                         setMedicationSearch('')
                       }}
                     >
@@ -190,7 +172,9 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
               {medications.map((med, index) => (
                 <div key={index} className="p-3 rounded-lg border bg-muted/20 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold text-muted-foreground">{isAr ? 'دواء' : 'MEDICINE'} #{index + 1}</span>
+                    <span className="text-[10px] font-semibold text-muted-foreground">
+                      {isAr ? 'دواء' : 'MEDICINE'} #{index + 1}
+                    </span>
                     {medications.length > 1 && (
                       <button onClick={() => removeMedication(index)} className="text-muted-foreground hover:text-destructive">
                         <X className="w-3.5 h-3.5" />
@@ -211,7 +195,7 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
                       onChange={e => updateMedication(index, 'dosage', e.target.value)}
                     />
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <Select value={med.frequency} onValueChange={v => updateMedication(index, 'frequency', v)}>
                       <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -236,6 +220,14 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
                       </SelectContent>
                     </Select>
                     <Input
+                      type="number"
+                      min={1}
+                      placeholder={isAr ? 'الكمية' : 'Qty'}
+                      className="h-8 text-xs"
+                      value={med.quantity}
+                      onChange={e => updateMedication(index, 'quantity', Math.max(1, parseInt(e.target.value) || 1))}
+                    />
+                    <Input
                       placeholder={isAr ? 'ملاحظات' : 'Instructions'}
                       className="h-8 text-xs"
                       value={med.instructions}
@@ -247,7 +239,7 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
             </div>
 
             {/* Allergy Warning */}
-            {patientId && (
+            {selectedPatient && (
               <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/50">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                 <div>
@@ -255,12 +247,9 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
                     {isAr ? 'تحذير الحساسية' : 'Allergy Alert'}
                   </p>
                   <p className="text-[10px] text-amber-600 dark:text-amber-300">
-                    {(() => {
-                      const patient = mockPatients.find(p => p.id === patientId)
-                      return patient?.allergies.length
-                        ? `${isAr ? 'الحساسية المسجلة' : 'Known allergies'}: ${patient.allergies.join(', ')}`
-                        : isAr ? 'لا توجد حساسية مسجلة' : 'No known allergies'
-                    })()}
+                    {selectedPatient.allergies.length
+                      ? `${isAr ? 'الحساسية المسجلة' : 'Known allergies'}: ${selectedPatient.allergies.join(', ')}`
+                      : (isAr ? 'لا توجد حساسية مسجلة' : 'No known allergies')}
                   </p>
                 </div>
               </div>
@@ -278,9 +267,17 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
           <Button variant="outline" onClick={() => onOpenChange(false)} className="text-sm">
             {isAr ? 'إلغاء' : 'Cancel'}
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting} className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white disabled:opacity-50">
-            {submitting ? <span className="animate-spin mr-2">⏳</span> : <FileText className="w-4 h-4 mr-2" />}
-            {submitting ? (isAr ? 'جارٍ الإنشاء...' : 'Creating...') : (isAr ? 'إنشاء الوصفة' : 'Create Prescription')}
+          <Button
+            onClick={handleSubmit}
+            disabled={createPrescription.isPending}
+            className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white disabled:opacity-50"
+          >
+            {createPrescription.isPending ? (
+              <span className="animate-spin mr-2">⏳</span>
+            ) : (
+              <FileText className="w-4 h-4 mr-2" />
+            )}
+            {createPrescription.isPending ? (isAr ? 'جارٍ الإنشاء...' : 'Creating...') : (isAr ? 'إنشاء الوصفة' : 'Create Prescription')}
           </Button>
         </div>
       </DialogContent>

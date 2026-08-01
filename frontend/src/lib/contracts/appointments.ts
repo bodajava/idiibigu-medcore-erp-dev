@@ -74,18 +74,9 @@ export interface AppointmentReadDto {
 /**
  * Explicit Mapper function converting Raw API Appointment DTO to Normalized UI DTO.
  */
-// Mutation input types
-export interface CreateAppointmentInput {
-  patient_uuid: string
-  doctor_uuid: string
-  appointment_date: string
-  start_at: string
-  end_at?: string
-  type?: string
-  reason?: string
-  notes?: string
-  branch_uuid?: string
-}
+// Mutation input types (schema-driven in @/lib/contracts/requests)
+import type { CreateAppointmentInput } from '@/lib/contracts/requests'
+export type { CreateAppointmentInput }
 
 export interface UpdateAppointmentInput extends Partial<CreateAppointmentInput> {
   uuid: string

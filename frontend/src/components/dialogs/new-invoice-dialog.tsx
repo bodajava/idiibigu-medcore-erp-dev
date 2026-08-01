@@ -15,7 +15,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
 import { Receipt, Plus, X, Trash2, Calculator } from 'lucide-react'
 import { toast } from 'sonner'
-import { mockPatients } from '@/lib/mock-data'
+import { usePatients } from '@/hooks/use-api'
+import { useCreateInvoice } from '@/hooks/use-financial-clinical-api'
+import { buildInvoicePayload } from '@/lib/payload-builders'
 
 interface InvoiceItem {
   name: string
@@ -27,7 +29,8 @@ interface InvoiceItem {
 export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { language } = useAppStore()
   const isAr = language === 'ar'
-  const [submitting, setSubmitting] = useState(false)
+  const { data: patients = [] } = usePatients()
+  const createInvoice = useCreateInvoice()
   const [patientId, setPatientId] = useState('')
   const [items, setItems] = useState<InvoiceItem[]>([
     { name: '', description: '', quantity: 1, unitPrice: 0 },
@@ -55,7 +58,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
     setItems(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item))
   }
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     if (!patientId) {
       toast.error(isAr ? 'يرجى اختيار المريض' : 'Please select a patient')
       return
@@ -65,43 +68,17 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
       toast.error(isAr ? 'يرجى إضافة عنصر واحد على الأقل' : 'Please add at least one item')
       return
     }
-    if (!paymentMethod) {
-      toast.error(isAr ? 'يرجى اختيار طريقة الدفع' : 'Please select a payment method')
+    const result = buildInvoicePayload({ patientId, items: validItems, notes })
+    if (!result.success) {
+      toast.error(result.message)
       return
     }
-    setSubmitting(true)
-    try {
-      const response = await fetch('/api/billing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          patientId,
-          date: new Date().toISOString().split('T')[0],
-          items: validItems,
-          amount: total,
-          paid: 0,
-          tax: taxAmount,
-          discount: discountAmount,
-          paymentMethod,
-          notes,
-          status: 'pending',
-        }),
-      })
-      if (response.ok) {
-        const patient = mockPatients.find(p => p.id === patientId)
-        toast.success(isAr ? 'تم إنشاء الفاتورة بنجاح' : 'Invoice created successfully', {
-          description: `${isAr ? 'المريض' : 'Patient'}: ${patient?.name || ''} · $${total.toFixed(2)}`,
-        })
+    createInvoice.mutate(result.data, {
+      onSuccess: () => {
         resetForm()
         onOpenChange(false)
-      } else {
-        toast.error(isAr ? 'فشل إنشاء الفاتورة' : 'Failed to create invoice')
-      }
-    } catch {
-      toast.error(isAr ? 'خطأ في الاتصال' : 'Connection error')
-    } finally {
-      setSubmitting(false)
-    }
+      },
+    })
   }
 
   const resetForm = () => {
@@ -112,7 +89,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
     setNotes('')
   }
 
-  const selectedPatient = mockPatients.find(p => p.id === patientId)
+  const selectedPatient = patients.find(p => p.id === patientId)
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); onOpenChange(v) }}>
@@ -139,7 +116,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
                 <SelectValue placeholder={isAr ? 'اختر المريض...' : 'Select patient...'} />
               </SelectTrigger>
               <SelectContent>
-                {mockPatients.map(p => (
+                {patients.map(p => (
                   <SelectItem key={p.id} value={p.id}>
                     <span className="flex items-center gap-2">
                       <span>{p.name}</span>
@@ -377,15 +354,15 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={submitting}
+            disabled={createInvoice.isPending}
             className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white disabled:opacity-50"
           >
-            {submitting ? (
+            {createInvoice.isPending ? (
               <span className="animate-spin mr-2">⏳</span>
             ) : (
               <Receipt className="w-4 h-4 mr-2" />
             )}
-            {submitting ? (isAr ? 'جارٍ الإنشاء...' : 'Creating...') : (isAr ? 'إنشاء الفاتورة' : 'Create Invoice')}
+            {createInvoice.isPending ? (isAr ? 'جارٍ الإنشاء...' : 'Creating...') : (isAr ? 'إنشاء الفاتورة' : 'Create Invoice')}
           </Button>
         </div>
       </DialogContent>

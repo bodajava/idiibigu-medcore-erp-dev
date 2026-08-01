@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -13,13 +12,17 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { CalendarPlus, Clock, MapPin, User, Stethoscope } from 'lucide-react'
+import { CalendarPlus, Clock, User, Stethoscope, AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
-import { mockDoctors, mockPatients } from '@/lib/mock-data'
+import { usePatients, useDoctors, useCreateAppointment } from '@/hooks/use-api'
+import { buildAppointmentPayload } from '@/lib/payload-builders'
 
 export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { language } = useAppStore()
+  const { language, activeBranchUuid, branches } = useAppStore()
   const isAr = language === 'ar'
+  const { data: patients = [] } = usePatients()
+  const { data: doctors = [] } = useDoctors()
+  const createAppointment = useCreateAppointment()
   const [formData, setFormData] = useState({
     patientId: '',
     doctorId: '',
@@ -35,37 +38,34 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
     setFormData(prev => ({ ...prev, [field]: value }))
   }
 
-  const [submitting, setSubmitting] = useState(false)
-
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     if (!formData.patientId || !formData.doctorId || !formData.date || !formData.time) {
       toast.error(isAr ? 'يرجى ملء جميع الحقول المطلوبة' : 'Please fill all required fields')
       return
     }
-    setSubmitting(true)
-    try {
-      const response = await fetch('/api/appointments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      })
-      if (response.ok) {
-        const patient = mockPatients.find(p => p.id === formData.patientId)
-        toast.success(isAr ? 'تم جدولة الموعد بنجاح' : 'Appointment scheduled successfully', {
-          description: `${isAr ? 'المريض' : 'Patient'}: ${patient?.name || formData.patientId}`,
-        })
-        onOpenChange(false)
-      } else {
-        toast.error(isAr ? 'فشل جدولة الموعد' : 'Failed to schedule appointment')
-      }
-    } catch {
-      toast.error(isAr ? 'خطأ في الاتصال' : 'Connection error')
-    } finally {
-      setSubmitting(false)
+    const branchUuid = activeBranchUuid ?? branches[0]?.uuid ?? ''
+    if (!branchUuid) {
+      toast.error(isAr ? 'لا يوجد فرع نشط. يرجى تعيين السياق أولاً.' : 'No active branch. Please set your context first.')
+      return
     }
+    const result = buildAppointmentPayload({
+      patientId: formData.patientId,
+      doctorId: formData.doctorId,
+      branchUuid,
+      date: formData.date,
+      time: formData.time,
+      duration: Number(formData.duration),
+      type: formData.type,
+      notes: formData.notes,
+    })
+    if (!result.success) {
+      toast.error(result.message)
+      return
+    }
+    createAppointment.mutate(result.data, { onSuccess: () => onOpenChange(false) })
   }
 
-  const availableDoctors = mockDoctors.filter(d => d.status === 'available')
+  const availableDoctors = doctors.filter(d => d.status === 'available')
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -92,14 +92,17 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
             <Select value={formData.patientId} onValueChange={v => updateField('patientId', v)}>
               <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر المريض' : 'Select patient'} /></SelectTrigger>
               <SelectContent>
-                {mockPatients.map(p => (
+                {patients.map(p => (
                   <SelectItem key={p.id} value={p.id}>
                     <div className="flex items-center gap-2">
                       <span>{p.name}</span>
-                      <span className="text-muted-foreground text-xs">({p.id})</span>
+                      <span className="text-muted-foreground text-xs">({p.nationalId})</span>
                     </div>
                   </SelectItem>
                 ))}
+                {patients.length === 0 && (
+                  <SelectItem value="" disabled>{isAr ? 'لا يوجد مرضى' : 'No patients available'}</SelectItem>
+                )}
               </SelectContent>
             </Select>
           </div>
@@ -121,6 +124,9 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
                     </div>
                   </SelectItem>
                 ))}
+                {availableDoctors.length === 0 && (
+                  <SelectItem value="" disabled>{isAr ? 'لا يوجد أطباب متاحين' : 'No available doctors'}</SelectItem>
+                )}
               </SelectContent>
             </Select>
           </div>
@@ -174,22 +180,17 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
             </div>
           </div>
 
-          {/* Room */}
+          {/* Branch (read-only context) */}
           <div className="space-y-2">
             <Label className="text-xs font-medium flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5" />
-              {isAr ? 'الغرفة' : 'Room'}
+              <AlertCircle className="w-3.5 h-3.5" />
+              {isAr ? 'الفرع' : 'Branch'}
             </Label>
-            <Select value={formData.room} onValueChange={v => updateField('room', v)}>
-              <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر غرفة' : 'Select room'} /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Room 101">Room 101</SelectItem>
-                <SelectItem value="Room 102">Room 102</SelectItem>
-                <SelectItem value="Room 103">Room 103</SelectItem>
-                <SelectItem value="Room 201">Room 201</SelectItem>
-                <SelectItem value="Room 202">Room 202</SelectItem>
-              </SelectContent>
-            </Select>
+            <Input
+              className="h-10 text-xs bg-muted/40"
+              value={activeBranchUuid ?? branches[0]?.name ?? ''}
+              readOnly
+            />
           </div>
 
           {/* Notes */}
@@ -199,13 +200,21 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-6 pb-4">
+        <div className="flex items-center justify-end gap-2 px-6 pb-4 pt-2 border-t">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="text-sm">
             {isAr ? 'إلغاء' : 'Cancel'}
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting} className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white disabled:opacity-50">
-            {submitting ? <span className="animate-spin mr-2">⏳</span> : <CalendarPlus className="w-4 h-4 mr-2" />}
-            {submitting ? (isAr ? 'جارٍ الجدولة...' : 'Scheduling...') : (isAr ? 'جدول الموعد' : 'Schedule')}
+          <Button
+            onClick={handleSubmit}
+            disabled={createAppointment.isPending}
+            className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white disabled:opacity-50"
+          >
+            {createAppointment.isPending ? (
+              <span className="animate-spin mr-2">⏳</span>
+            ) : (
+              <CalendarPlus className="w-4 h-4 mr-2" />
+            )}
+            {createAppointment.isPending ? (isAr ? 'جارٍ الجدولة...' : 'Scheduling...') : (isAr ? 'جدول الموعد' : 'Schedule')}
           </Button>
         </div>
       </DialogContent>

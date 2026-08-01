@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useAppStore } from '@/store/app-store'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -11,40 +11,23 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { FlaskConical, Plus, AlertTriangle, Clock } from 'lucide-react'
+import { AlertTriangle, FlaskConical } from 'lucide-react'
 import { toast } from 'sonner'
-import { mockPatients, mockDoctors } from '@/lib/mock-data'
-
-const labTests = [
-  'Complete Blood Count (CBC)',
-  'Lipid Panel',
-  'HbA1c',
-  'Thyroid Panel (TSH, T3, T4)',
-  'Liver Function Test (LFT)',
-  'Kidney Function Test (KFT)',
-  'Urinalysis',
-  'Basic Metabolic Panel (BMP)',
-  'Comprehensive Metabolic Panel (CMP)',
-  'Blood Glucose Fasting',
-  'CRP (C-Reactive Protein)',
-  'ESR (Erythrocyte Sedimentation Rate)',
-  'Prothrombin Time (PT/INR)',
-  'D-Dimer',
-  'Vitamin D',
-  'Vitamin B12',
-  'Iron Studies',
-  'Uric Acid',
-]
+import { usePatients, useDoctors } from '@/hooks/use-api'
+import { useLabTestCatalog, useCreateLabOrder } from '@/hooks/use-financial-clinical-api'
+import { buildLabOrderPayload } from '@/lib/payload-builders'
 
 export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { language } = useAppStore()
   const isAr = language === 'ar'
-  const [submitting, setSubmitting] = useState(false)
+  const { data: patients = [] } = usePatients()
+  const { data: doctors = [] } = useDoctors()
+  const { data: labTestCatalog = [] } = useLabTestCatalog()
+  const createLabOrder = useCreateLabOrder()
   const [formData, setFormData] = useState({
     patientId: '',
     doctorId: '',
-    testName: '',
-    category: 'Biochemistry',
+    testUuid: '',
     priority: 'routine',
     notes: '',
   })
@@ -53,36 +36,25 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
     setFormData(prev => ({ ...prev, [field]: value }))
   }
 
-  const handleSubmit = async () => {
-    if (!formData.patientId || !formData.doctorId || !formData.testName) {
-      toast.error(isAr ? 'يرجى ملء جميع الحقول المطلوبة' : 'Please fill all required fields')
+  const activeTests = useMemo(() => labTestCatalog.filter(t => t.is_active), [labTestCatalog])
+
+  const handleSubmit = () => {
+    if (!formData.patientId || !formData.testUuid) {
+      toast.error(isAr ? 'يرجى الملء الحقول المطلوبة' : 'Please fill in the required fields')
       return
     }
-    setSubmitting(true)
-    try {
-      const response = await fetch('/api/laboratory', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          orderedDate: new Date().toISOString().split('T')[0],
-          status: 'ordered',
-        }),
-      })
-      if (response.ok) {
-        const patient = mockPatients.find(p => p.id === formData.patientId)
-        toast.success(isAr ? 'تم طلب التحليل بنجاح' : 'Lab test ordered successfully', {
-          description: `${formData.testName} — ${patient?.name || ''}`,
-        })
-        onOpenChange(false)
-      } else {
-        toast.error(isAr ? 'فشل طلب التحليل' : 'Failed to order lab test')
-      }
-    } catch {
-      toast.error(isAr ? 'خطأ في الاتصال' : 'Connection error')
-    } finally {
-      setSubmitting(false)
+    const result = buildLabOrderPayload({
+      patientId: formData.patientId,
+      doctorId: formData.doctorId,
+      testUuid: formData.testUuid,
+      priority: formData.priority,
+      notes: formData.notes,
+    })
+    if (!result.success) {
+      toast.error(result.message)
+      return
     }
+    createLabOrder.mutate(result.data, { onSuccess: () => onOpenChange(false) })
   }
 
   return (
@@ -101,76 +73,92 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         </div>
 
         <div className="px-6 py-4 space-y-4">
+          {/* Patient */}
           <div className="space-y-2">
             <Label className="text-xs font-medium">{isAr ? 'المريض *' : 'Patient *'}</Label>
             <Select value={formData.patientId} onValueChange={v => updateField('patientId', v)}>
               <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر المريض' : 'Select patient'} /></SelectTrigger>
               <SelectContent>
-                {mockPatients.map(p => (
-                  <SelectItem key={p.id} value={p.id}><span>{p.name}</span> <span className="text-muted-foreground text-xs">({p.id})</span></SelectItem>
+                {patients.map(p => (
+                  <SelectItem key={p.id} value={p.id}>
+                    <span className="flex items-center gap-2">
+                      <span>{p.name}</span>
+                      <span className="text-muted-foreground text-xs">({p.nationalId})</span>
+                    </span>
+                  </SelectItem>
                 ))}
+                {patients.length === 0 && (
+                  <SelectItem value="" disabled>{isAr ? 'لا يوجد مرضى' : 'No patients available'}</SelectItem>
+                )}
               </SelectContent>
             </Select>
           </div>
 
+          {/* Ordering Doctor */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'الطبيب الطالب *' : 'Ordering Doctor *'}</Label>
+            <Label className="text-xs font-medium">{isAr ? 'الطبيب الطالب *' : 'Ordering Doctor'}</Label>
             <Select value={formData.doctorId} onValueChange={v => updateField('doctorId', v)}>
               <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر الطبيب' : 'Select doctor'} /></SelectTrigger>
               <SelectContent>
-                {mockDoctors.map(d => (
-                  <SelectItem key={d.id} value={d.id}><span>{d.name}</span> <span className="text-muted-foreground text-xs">({d.specialty})</span></SelectItem>
+                {doctors.map(d => (
+                  <SelectItem key={d.id} value={d.id}>
+                    <span className="flex items-center gap-2">
+                      <span>{d.name}</span>
+                      <span className="text-muted-foreground text-xs">({d.specialty})</span>
+                    </span>
+                  </SelectItem>
                 ))}
+                {doctors.length === 0 && (
+                  <SelectItem value="" disabled>{isAr ? 'لا يوجد أطباب' : 'No doctors available'}</SelectItem>
+                )}
               </SelectContent>
             </Select>
           </div>
 
+          {/* Lab Test */}
           <div className="space-y-2">
             <Label className="text-xs font-medium">{isAr ? 'التحليل *' : 'Test *'}</Label>
-            <Select value={formData.testName} onValueChange={v => updateField('testName', v)}>
+            <Select value={formData.testUuid} onValueChange={v => updateField('testUuid', v)}>
               <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر التحليل' : 'Select test'} /></SelectTrigger>
               <SelectContent>
-                {labTests.map(t => (
-                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                {activeTests.map(t => (
+                  <SelectItem key={t.uuid} value={t.uuid}>
+                    <div className="flex flex-col">
+                      <span>{t.name}</span>
+                      <span className="text-muted-foreground text-xs">{t.category} · ${Number(t.price)}</span>
+                    </div>
+                  </SelectItem>
                 ))}
+                {activeTests.length === 0 && (
+                  <SelectItem value="" disabled>{isAr ? 'لا توجد فحوصات' : 'No tests available'}</SelectItem>
+                )}
               </SelectContent>
             </Select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label className="text-xs font-medium">{isAr ? 'التصنيف' : 'Category'}</Label>
-              <Select value={formData.category} onValueChange={v => updateField('category', v)}>
-                <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Biochemistry">{isAr ? 'الكيمياء الحيوية' : 'Biochemistry'}</SelectItem>
-                  <SelectItem value="Hematology">{isAr ? 'أمراض الدم' : 'Hematology'}</SelectItem>
-                  <SelectItem value="Immunology">{isAr ? 'المناعة' : 'Immunology'}</SelectItem>
-                  <SelectItem value="Microbiology">{isAr ? 'الأحياء الدقيقة' : 'Microbiology'}</SelectItem>
-                  <SelectItem value="Endocrinology">{isAr ? 'الغدد الصماء' : 'Endocrinology'}</SelectItem>
-                  <SelectItem value="Cardiac Markers">{isAr ? 'علامات القلب' : 'Cardiac Markers'}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-medium flex items-center gap-1.5">
-                <AlertTriangle className="w-3 h-3" />
-                {isAr ? 'الأولوية' : 'Priority'}
-              </Label>
-              <Select value={formData.priority} onValueChange={v => updateField('priority', v)}>
-                <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="routine">{isAr ? 'عادي' : 'Routine'}</SelectItem>
-                  <SelectItem value="urgent">{isAr ? 'عاجل' : 'Urgent'}</SelectItem>
-                  <SelectItem value="stat">{isAr ? 'إسعافي' : 'STAT'}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="space-y-2">
+            <Label className="text-xs font-medium flex items-center gap-1.5">
+              <AlertTriangle className="w-3 h-3" />
+              {isAr ? 'الأولوية' : 'Priority'}
+            </Label>
+            <Select value={formData.priority} onValueChange={v => updateField('priority', v)}>
+              <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="routine">{isAr ? 'عادي' : 'Routine'}</SelectItem>
+                <SelectItem value="urgent">{isAr ? 'عاجل' : 'Urgent'}</SelectItem>
+                <SelectItem value="stat">{isAr ? 'إسعافي' : 'STAT'}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'ملاحظات' : 'Notes'}</Label>
-            <Textarea placeholder={isAr ? 'ملاحظات إضافية...' : 'Additional notes...'} rows={2} value={formData.notes} onChange={e => updateField('notes', e.target.value)} />
+            <Label className="text-xs font-medium">{isAr ? 'ملاحظات سريرية' : 'Clinical Notes'}</Label>
+            <Textarea
+              placeholder={isAr ? 'ملاحظات إضافية...' : 'Additional notes...'}
+              rows={2}
+              value={formData.notes}
+              onChange={e => updateField('notes', e.target.value)}
+            />
           </div>
         </div>
 
@@ -178,9 +166,17 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <Button variant="outline" onClick={() => onOpenChange(false)} className="text-sm">
             {isAr ? 'إلغاء' : 'Cancel'}
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting} className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white disabled:opacity-50">
-            {submitting ? <span className="animate-spin mr-2">⏳</span> : <FlaskConical className="w-4 h-4 mr-2" />}
-            {submitting ? (isAr ? 'جارٍ الطلب...' : 'Ordering...') : (isAr ? 'طلب التحليل' : 'Order Test')}
+          <Button
+            onClick={handleSubmit}
+            disabled={createLabOrder.isPending}
+            className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white disabled:opacity-50"
+          >
+            {createLabOrder.isPending ? (
+              <span className="animate-spin mr-2">⏳</span>
+            ) : (
+              <FlaskConical className="w-4 h-4 mr-2" />
+            )}
+            {createLabOrder.isPending ? (isAr ? 'جارٍ الطلب...' : 'Ordering...') : (isAr ? 'طلب التحليل' : 'Order Test')}
           </Button>
         </div>
       </DialogContent>

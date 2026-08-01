@@ -22,6 +22,14 @@ import { useAccounts, useJournalEntries } from '@/hooks/use-financial-clinical-a
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState, useMemo } from 'react'
 
+function DemoBadge({ isAr }: { isAr: boolean }) {
+  return (
+    <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+      {isAr ? 'بيانات توضيحية' : 'Demo analytics'}
+    </Badge>
+  )
+}
+
 // ───────────────────────────────────────
 // Existing Data
 // ───────────────────────────────────────
@@ -38,20 +46,6 @@ const monthlyFinancials = [
   { month: 'Oct', revenue: 242000, expenses: 118000, profit: 124000, receivable: 64000, payable: 31000 },
   { month: 'Nov', revenue: 255000, expenses: 125000, profit: 130000, receivable: 68000, payable: 33000 },
   { month: 'Dec', revenue: 268000, expenses: 130000, profit: 138000, receivable: 72000, payable: 35000 },
-]
-
-const chartOfAccounts = [
-  { code: '1000', name: 'Cash & Bank', nameAr: 'النقد والبنك', balance: 245000, type: 'Asset' },
-  { code: '1100', name: 'Accounts Receivable', nameAr: 'الذمم المدينة', balance: 125800, type: 'Asset' },
-  { code: '1200', name: 'Inventory (Medicine)', nameAr: 'مخزون (أدوية)', balance: 89000, type: 'Asset' },
-  { code: '2000', name: 'Accounts Payable', nameAr: 'الذمم الدائنة', balance: 67000, type: 'Liability' },
-  { code: '2100', name: 'Accrued Expenses', nameAr: 'مصروفات مستحقة', balance: 34000, type: 'Liability' },
-  { code: '3000', name: 'Owner Equity', nameAr: 'حقوق الملكية', balance: 500000, type: 'Equity' },
-  { code: '4000', name: 'Service Revenue', nameAr: 'إيرادات الخدمات', balance: 268000, type: 'Revenue' },
-  { code: '4100', name: 'Insurance Revenue', nameAr: 'إيرادات التأمين', balance: 95000, type: 'Revenue' },
-  { code: '5000', name: 'Staff Salaries', nameAr: 'رواتب الموظفين', balance: 180000, type: 'Expense' },
-  { code: '5100', name: 'Medical Supplies', nameAr: 'المستلزمات الطبية', balance: 45000, type: 'Expense' },
-  { code: '5200', name: 'Utilities & Rent', nameAr: 'المرافق والإيجار', balance: 28000, type: 'Expense' },
 ]
 
 const recentTransactions = [
@@ -105,20 +99,6 @@ const revenueBreakdown = [
   { name: 'Pharmacy', nameAr: 'الصيدلية', value: 72000, color: '#14B8A6' },
   { name: 'Procedures', nameAr: 'الإجراءات', value: 64000, color: '#F97316' },
   { name: 'Insurance Claims', nameAr: 'مطالبات التأمين', value: 95000, color: '#10B981' },
-]
-
-// ───────────────────────────────────────
-// New Data: Journal Entries
-// ───────────────────────────────────────
-const journalEntries = [
-  { id: 'JE-2025-001', date: '2025-01-15', description: 'Patient service revenue', descriptionAr: 'إيرادات خدمات المرضى', debitAccount: 'Accounts Receivable', creditAccount: 'Service Revenue', amount: 4250, status: 'Posted' as const, ref: 'INV-1024' },
-  { id: 'JE-2025-002', date: '2025-01-15', description: 'Monthly payroll disbursement', descriptionAr: 'صرف الرواتب الشهرية', debitAccount: 'Staff Salaries', creditAccount: 'Cash & Bank', amount: 45000, status: 'Posted' as const, ref: 'PAY-JAN' },
-  { id: 'JE-2025-003', date: '2025-01-14', description: 'Pharmacy inventory purchase', descriptionAr: 'شراء مخزون الصيدلية', debitAccount: 'Inventory (Medicine)', creditAccount: 'Accounts Payable', amount: 12800, status: 'Draft' as const, ref: 'PO-3891' },
-  { id: 'JE-2025-004', date: '2025-01-14', description: 'Insurance claim received', descriptionAr: 'استلام مطالبة التأمين', debitAccount: 'Cash & Bank', creditAccount: 'Insurance Revenue', amount: 8500, status: 'Posted' as const, ref: 'CLM-7721' },
-  { id: 'JE-2025-005', date: '2025-01-13', description: 'Lab equipment depreciation', descriptionAr: 'استهلاك معدات المختبر', debitAccount: 'Depreciation Expense', creditAccount: 'Accumulated Depreciation', amount: 3200, status: 'Pending Review' as const, ref: 'DEP-Q1' },
-  { id: 'JE-2025-006', date: '2025-01-13', description: 'Utility bill payment', descriptionAr: 'دفع فاتورة المرافق', debitAccount: 'Utilities & Rent', creditAccount: 'Cash & Bank', amount: 6500, status: 'Posted' as const, ref: 'UTL-JAN' },
-  { id: 'JE-2025-007', date: '2025-01-12', description: 'Patient refund processing', descriptionAr: 'معالجة استرداد المريض', debitAccount: 'Service Revenue', creditAccount: 'Cash & Bank', amount: 1200, status: 'Pending Review' as const, ref: 'REF-0342' },
-  { id: 'JE-2025-008', date: '2025-01-12', description: 'Medical supplies received', descriptionAr: 'استلام المستلزمات الطبية', debitAccount: 'Medical Supplies', creditAccount: 'Accounts Payable', amount: 8900, status: 'Draft' as const, ref: 'PO-3895' },
 ]
 
 // ───────────────────────────────────────
@@ -236,19 +216,17 @@ export function AccountingPage() {
   const totalExpenses = monthlyFinancials.reduce((sum, m) => sum + m.expenses, 0)
   const totalProfit = totalRevenue - totalExpenses
 
-  const accountsReceivable = realAccounts.find(a => a.code === '1100')?.balance
-    ? Number(realAccounts.find(a => a.code === '1100')?.balance)
-    : 125800
-  const accountsPayable = realAccounts.find(a => a.code === '2000')?.balance
-    ? Number(realAccounts.find(a => a.code === '2000')?.balance)
-    : 67000
+  const arAccount = realAccounts.find(a => a.code === '1100')
+  const apAccount = realAccounts.find(a => a.code === '2000')
+  const accountsReceivable = arAccount?.balance != null ? Number(arAccount.balance) : null
+  const accountsPayable = apAccount?.balance != null ? Number(apAccount.balance) : null
 
   const kpiCards = [
-    { label: isAr ? 'الإيرادات' : 'Revenue', value: `$${(totalRevenue / 1000).toFixed(0)}K`, icon: DollarSign, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+12.5%', up: true },
-    { label: isAr ? 'المصروفات' : 'Expenses', value: `$${(totalExpenses / 1000).toFixed(0)}K`, icon: Receipt, color: 'text-rose-600', bg: 'bg-rose-500/10', change: '+8.3%', up: true },
-    { label: isAr ? 'صافي الربح' : 'Net Profit', value: `$${(totalProfit / 1000).toFixed(0)}K`, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: '+15.2%', up: true },
-    { label: isAr ? 'الذمم المدينة' : 'Accounts Receivable', value: `$${(accountsReceivable / 1000).toFixed(1)}K`, icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '-5%', up: false },
-    { label: isAr ? 'الذمم الدائنة' : 'Accounts Payable', value: `$${(accountsPayable / 1000).toFixed(1)}K`, icon: CreditCard, color: 'text-violet-600', bg: 'bg-violet-500/10', change: '-2%', up: false },
+    { label: isAr ? 'الإيرادات' : 'Revenue', value: `$${(totalRevenue / 1000).toFixed(0)}K`, icon: DollarSign, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+12.5%', up: true, demo: true },
+    { label: isAr ? 'المصروفات' : 'Expenses', value: `$${(totalExpenses / 1000).toFixed(0)}K`, icon: Receipt, color: 'text-rose-600', bg: 'bg-rose-500/10', change: '+8.3%', up: true, demo: true },
+    { label: isAr ? 'صافي الربح' : 'Net Profit', value: `$${(totalProfit / 1000).toFixed(0)}K`, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: '+15.2%', up: true, demo: true },
+    { label: isAr ? 'الذمم المدينة' : 'Accounts Receivable', value: accountsReceivable != null ? `$${(accountsReceivable / 1000).toFixed(1)}K` : '—', icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '-5%', up: false, demo: false },
+    { label: isAr ? 'الذمم الدائنة' : 'Accounts Payable', value: accountsPayable != null ? `$${(accountsPayable / 1000).toFixed(1)}K` : '—', icon: CreditCard, color: 'text-violet-600', bg: 'bg-violet-500/10', change: '-2%', up: false, demo: false },
   ]
 
   const quickActions = [
@@ -339,9 +317,16 @@ export function AccountingPage() {
           <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'المحاسبة المالية' : 'Financial Accounting'}</h1>
           <p className="text-muted-foreground text-sm mt-1">
             {isAr ? 'إدارة الحسابات المالية والإيرادات والمصروفات والتقارير' : 'Revenue tracking, expenses, cash flow, and financial reports'}
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            </p>
+          </div>
+          <div className="mt-2">
+            <Badge variant="secondary" className="text-[10px]">
+              {isAr
+                ? 'بعض الرسوم البيانية بيانات توضيحية (الإيرادات، التدفق النقدي، الميزانية، أعمال الذمم المدينة) — الحسابات والقيود لحظيّة'
+                : 'Demo analytics: Revenue, Cash Flow, Budget & AR Aging charts are sample data — Accounts & Journal are live'}
+            </Badge>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm">
             <Download className="w-4 h-4 me-2" />
             {isAr ? 'تصدير' : 'Export'}
@@ -396,7 +381,10 @@ export function AccountingPage() {
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div className="space-y-1.5">
-                      <p className="text-xs text-muted-foreground font-medium">{kpi.label}</p>
+                      <p className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
+                        {kpi.label}
+                        {kpi.demo && <DemoBadge isAr={isAr} />}
+                      </p>
                       <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">{kpi.value}</p>
                       <div className="flex items-center gap-1">
                         {kpi.up ? (
@@ -993,7 +981,7 @@ export function AccountingPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="secondary" className="text-xs">{journalEntries.length} {isAr ? 'قيود' : 'entries'}</Badge>
+                    <Badge variant="secondary" className="text-xs">{realJournalEntries.length} {isAr ? 'قيود' : 'entries'}</Badge>
                   </div>
                 </div>
               </CardHeader>
