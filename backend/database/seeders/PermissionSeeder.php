@@ -76,6 +76,25 @@ class PermissionSeeder extends Seeder
 
             ['code' => 'settings.view', 'name' => 'View Settings', 'module' => 'settings', 'description' => 'View system settings'],
             ['code' => 'settings.edit', 'name' => 'Edit Settings', 'module' => 'settings', 'description' => 'Modify system settings'],
+
+            ['code' => 'admissions.view', 'name' => 'View Admissions', 'module' => 'admissions', 'description' => 'View inpatient admissions and bed assignments'],
+            ['code' => 'admissions.create', 'name' => 'Create Admissions', 'module' => 'admissions', 'description' => 'Admit patients'],
+            ['code' => 'admissions.transfer', 'name' => 'Transfer Patients', 'module' => 'admissions', 'description' => 'Transfer patients between beds and wards'],
+            ['code' => 'admissions.discharge', 'name' => 'Discharge Patients', 'module' => 'admissions', 'description' => 'Discharge admitted patients'],
+
+            ['code' => 'rooms.view', 'name' => 'View Wards and Rooms', 'module' => 'rooms', 'description' => 'View wards, rooms, and bed statuses'],
+            ['code' => 'rooms.manage', 'name' => 'Manage Wards and Rooms', 'module' => 'rooms', 'description' => 'Create and modify wards, rooms, and beds'],
+            ['code' => 'beds.assign', 'name' => 'Assign Beds', 'module' => 'rooms', 'description' => 'Assign available beds to admitted patients'],
+
+            ['code' => 'nursing.vitals.view', 'name' => 'View Nursing Vitals', 'module' => 'nursing', 'description' => 'View recorded patient vitals'],
+            ['code' => 'nursing.vitals.create', 'name' => 'Record Nursing Vitals', 'module' => 'nursing', 'description' => 'Record new patient vitals'],
+            ['code' => 'nursing.notes.view', 'name' => 'View Nursing Notes', 'module' => 'nursing', 'description' => 'View nursing notes and shift handovers'],
+            ['code' => 'nursing.notes.create', 'name' => 'Create Nursing Notes', 'module' => 'nursing', 'description' => 'Add new nursing notes'],
+            ['code' => 'nursing.care-plans.view', 'name' => 'View Care Plans', 'module' => 'nursing', 'description' => 'View patient nursing care plans'],
+            ['code' => 'nursing.care-plans.manage', 'name' => 'Manage Care Plans', 'module' => 'nursing', 'description' => 'Create and complete nursing care plans'],
+
+            ['code' => 'maintenance.view', 'name' => 'View Maintenance Requests', 'module' => 'maintenance', 'description' => 'View room and bed maintenance logs'],
+            ['code' => 'maintenance.manage', 'name' => 'Manage Maintenance', 'module' => 'maintenance', 'description' => 'Create, start, and complete maintenance requests'],
         ];
 
         Permission::insertOrIgnore($permissions);

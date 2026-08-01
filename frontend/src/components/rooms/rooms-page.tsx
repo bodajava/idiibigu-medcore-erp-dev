@@ -16,10 +16,11 @@ import {
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState, useMemo } from 'react'
 
-// ─── Types ──────────────────────────────────────────────────────────────────
-type BedStatus = 'available' | 'occupied' | 'maintenance' | 'cleaning'
+import { useWards, useRooms, useBeds, useAdmissions, useMaintenanceRequests, useAdmitPatient, useTransferPatient, useDischargePatient, useCreateMaintenanceRequest } from '@/hooks/use-rooms-nursing-api'
+
+type BedStatus = 'available' | 'occupied' | 'maintenance' | 'cleaning' | 'blocked'
 type RoomType = 'ipd' | 'icu' | 'operation' | 'recovery' | 'emergency' | 'consultation'
-type MaintStatus = 'completed' | 'in-progress' | 'scheduled'
+type MaintStatus = 'completed' | 'in-progress' | 'scheduled' | 'requested'
 
 interface Bed {
   id: string
@@ -58,7 +59,7 @@ interface MaintenanceEntry {
   status: MaintStatus
   requestedBy: string
   date: string
-  completedDate?: string
+  completedDate?: string | undefined
 }
 
 // ─── Mock Data ───────────────────────────────────────────────────────────────
@@ -217,6 +218,7 @@ function getBedStatusLabel(status: BedStatus, isAr: boolean) {
     occupied: { en: 'Occupied', ar: 'مشغول' },
     maintenance: { en: 'Maintenance', ar: 'صيانة' },
     cleaning: { en: 'Cleaning', ar: 'تنظيف' },
+    blocked: { en: 'Blocked', ar: 'محظور' },
   }
   return map[status]?.[isAr ? 'ar' : 'en'] || status
 }
@@ -256,6 +258,7 @@ function getMaintStatusLabel(status: MaintStatus, isAr: boolean) {
     completed: { en: 'Completed', ar: 'مكتمل', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400', icon: CheckCircle2 },
     'in-progress': { en: 'In Progress', ar: 'قيد التنفيذ', color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400', icon: Clock },
     scheduled: { en: 'Scheduled', ar: 'مجدول', color: 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-400', icon: CalendarDays },
+    requested: { en: 'Requested', ar: 'مطلوب', color: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400', icon: Clock },
   }
   return map[status] || { en: status, ar: status, color: 'bg-gray-100 text-gray-600', icon: AlertTriangle }
 }
@@ -353,9 +356,67 @@ export function RoomsPage() {
   const [selectedBed, setSelectedBed] = useState<Bed | null>(null)
   const [selectedRoom, setSelectedRoom] = useState<RoomData | null>(null)
 
+  const { data: apiRooms = [] } = useRooms()
+  const { data: apiAdmissions = [] } = useAdmissions()
+  const { data: apiMaintenance = [] } = useMaintenanceRequests()
+
+  const roomsData: RoomData[] = useMemo(() => {
+    if (apiRooms.length === 0) return []
+    return apiRooms.map((r) => ({
+      id: r.uuid,
+      name: r.name,
+      type: r.room_type,
+      floor: r.floor,
+      rate: r.daily_rate,
+      beds: (r.beds || []).map((b) => {
+        const patientName = b.notes || undefined
+        return {
+          id: b.uuid,
+          bedNumber: b.code,
+          status: b.status,
+          ...(patientName ? { patientName } : {}),
+          ...(patientName ? { patientInitials: patientName.split(' ').map((n: string) => n[0]).join('').slice(0, 2) } : {}),
+        }
+      }),
+    }))
+  }, [apiRooms])
+
+  const admittedPatients: AdmittedPatient[] = useMemo(() => {
+    return apiAdmissions
+      .filter((a) => a.status === 'admitted' || a.status === 'transferred')
+      .map((a) => ({
+        id: a.uuid,
+        name: a.patient_name || 'Patient',
+        initials: (a.patient_name || 'P').split(' ').map((n: string) => n[0]).join('').slice(0, 2),
+        roomName: a.active_bed_assignment?.bed?.room_name || 'Room',
+        bedNumber: a.active_bed_assignment?.bed?.code || 'Bed',
+        doctor: a.doctor_name || 'Attending Doctor',
+        admitDate: a.admitted_at.split('T')[0] || '',
+        expectedDischarge: a.expected_discharge_at ? a.expected_discharge_at.split('T')[0] || '' : '',
+        condition: 'stable' as const,
+      }))
+  }, [apiAdmissions])
+
+  const maintenanceLog: MaintenanceEntry[] = useMemo(() => {
+    return apiMaintenance.map((m) => {
+      const entry: MaintenanceEntry = {
+        id: m.uuid,
+        roomName: m.room_name || m.bed_code || 'Room/Bed',
+        description: m.description,
+        status: m.status === 'in_progress' ? 'in-progress' : m.status === 'completed' ? 'completed' : 'scheduled',
+        requestedBy: m.requester_name || 'Staff',
+        date: m.requested_at.split('T')[0] || '',
+      }
+      if (m.completed_at) {
+        entry.completedDate = m.completed_at.split('T')[0]
+      }
+      return entry
+    })
+  }, [apiMaintenance])
+
   // ─── Computed values ──────────────────────────────────────────────────────
-  const allBeds = useMemo(() => mockRoomsData.flatMap(r => r.beds), [])
-  const totalRooms = mockRoomsData.length
+  const allBeds = useMemo(() => roomsData.flatMap(r => r.beds), [roomsData])
+  const totalRooms = roomsData.length
   const totalBeds = allBeds.length
   const totalOccupiedBeds = allBeds.filter(b => b.status === 'occupied').length
   const availableBeds = allBeds.filter(b => b.status === 'available').length
@@ -363,13 +424,13 @@ export function RoomsPage() {
   const cleaningBeds = allBeds.filter(b => b.status === 'cleaning').length
   const occupancyRate = totalBeds > 0 ? Math.round((totalOccupiedBeds / totalBeds) * 100) : 0
 
-  const floors = useMemo(() => [...new Set(mockRoomsData.map(r => r.floor))].sort((a, b) => a - b), [])
+  const floors = useMemo(() => [...new Set(roomsData.map(r => r.floor))].sort((a, b) => a - b), [roomsData])
   const floorOccupancy = useMemo(() =>
-    floors.map(f => ({ floor: f, occupancy: calcFloorOccupancy(mockRoomsData, f) })), [floors])
+    floors.map(f => ({ floor: f, occupancy: calcFloorOccupancy(roomsData, f) })), [floors, roomsData])
 
   // Filtered rooms
   const filteredRooms = useMemo(() => {
-    return mockRoomsData.filter(r => {
+    return roomsData.filter(r => {
       if (selectedFloor !== 'all' && r.floor !== selectedFloor) return false
       if (selectedType !== 'all' && r.type !== selectedType) return false
       if (searchQuery) {

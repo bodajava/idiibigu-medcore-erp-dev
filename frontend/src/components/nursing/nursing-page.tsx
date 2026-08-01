@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppStore } from '@/store/app-store'
+import { useAdmissions, useVitals, useRecordVitals, useCreateNursingNote } from '@/hooks/use-rooms-nursing-api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -375,6 +376,21 @@ function CriticalAlertPanel({ isAr }: { isAr: boolean }) {
 }
 
 function PatientAssignmentCards({ isAr }: { isAr: boolean }) {
+  const { data: apiAdmissions = [] } = useAdmissions({ status: 'admitted' })
+
+  const patientsList = apiAdmissions.length > 0
+    ? apiAdmissions.map(a => ({
+        id: a.uuid,
+        name: a.patient_name || 'Patient',
+        initials: (a.patient_name || 'P').split(' ').map(n => n[0]).join('').slice(0, 2),
+        room: a.active_bed_assignment?.bed?.room_name || 'Room',
+        bed: a.active_bed_assignment?.bed?.code || 'Bed',
+        doctor: a.doctor_name || 'Attending Doctor',
+        status: 'stable',
+        condition: a.reason || 'Admitted patient',
+      }))
+    : assignedPatients
+
   return (
     <Card className="medical-card">
       <CardHeader className="pb-3">
@@ -384,14 +400,14 @@ function PatientAssignmentCards({ isAr }: { isAr: boolean }) {
             <CardTitle className="text-base font-semibold">{isAr ? 'المرضى المسندون' : 'Assigned Patients'}</CardTitle>
           </div>
           <Badge variant="secondary" className="text-xs">
-            {assignedPatients.length} {isAr ? 'مريض' : 'patients'}
+            {patientsList.length} {isAr ? 'مريض' : 'patients'}
           </Badge>
         </div>
       </CardHeader>
       <CardContent className="p-0">
         <ScrollArea className="w-full">
           <div className="flex gap-3 p-4 pb-3 min-w-max">
-            {assignedPatients.map((patient, idx) => (
+            {patientsList.map((patient, idx) => (
               <motion.div
                 key={patient.id}
                 initial={{ opacity: 0, x: -20 }}

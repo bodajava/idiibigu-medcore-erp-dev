@@ -8,6 +8,7 @@ use App\Exceptions\Billing\InvalidInvoiceTransitionException;
 use App\Exceptions\Billing\InvalidPaymentRefundException;
 use App\Exceptions\Billing\NonPositiveAmountException;
 use App\Exceptions\Billing\OverpaymentException;
+use App\Exceptions\DomainException;
 use App\Exceptions\Laboratory\InvalidLabTransitionException;
 use App\Exceptions\Laboratory\VerifiedResultImmutableException;
 use App\Exceptions\Pharmacy\ExpiredBatchException;
@@ -62,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $status = match (true) {
+                $e instanceof DomainException => $e->getStatusCode(),
                 $e instanceof ValidationException => 422,
                 $e instanceof NotFoundHttpException => 404,
                 $e instanceof ModelNotFoundException => 404,
@@ -72,6 +74,7 @@ return Application::configure(basePath: dirname(__DIR__))
             };
 
             $code = match (true) {
+                $e instanceof DomainException => $e->getErrorCode(),
                 $e instanceof InvalidInvoiceTransitionException => 'INVOICE_INVALID_TRANSITION',
                 $e instanceof OverpaymentException => 'PAYMENT_OVERPAYMENT',
                 $e instanceof NonPositiveAmountException => 'PAYMENT_NON_POSITIVE_AMOUNT',
@@ -100,6 +103,7 @@ return Application::configure(basePath: dirname(__DIR__))
             };
 
             $message = match (true) {
+                $e instanceof DomainException => $e->getMessage(),
                 $e instanceof NotFoundHttpException && $request->is('api/*') => 'The requested resource was not found.',
                 $e instanceof NotFoundHttpException => 'Not Found.',
                 $e instanceof AuthenticationException => 'Unauthenticated.',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\Accounting\AccountController;
 use App\Http\Controllers\Api\V1\Accounting\AccountingPeriodController;
 use App\Http\Controllers\Api\V1\Accounting\JournalEntryController;
+use App\Http\Controllers\Api\V1\Admissions\AdmissionController;
 use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\AuditController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
@@ -15,10 +16,15 @@ use App\Http\Controllers\Api\V1\DoctorController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\Laboratory\LabOrderController;
 use App\Http\Controllers\Api\V1\Laboratory\LabTestCatalogController;
+use App\Http\Controllers\Api\V1\Maintenance\MaintenanceController;
+use App\Http\Controllers\Api\V1\Nursing\NursingController;
 use App\Http\Controllers\Api\V1\PatientController;
 use App\Http\Controllers\Api\V1\Pharmacy\MedicationController;
 use App\Http\Controllers\Api\V1\Pharmacy\PrescriptionController;
 use App\Http\Controllers\Api\V1\Pharmacy\StockController;
+use App\Http\Controllers\Api\V1\Rooms\BedController;
+use App\Http\Controllers\Api\V1\Rooms\RoomController;
+use App\Http\Controllers\Api\V1\Rooms\WardController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
@@ -281,6 +287,84 @@ Route::name('api.v1.')->prefix('v1')->group(function () {
         Route::prefix('audit-logs')->name('audit-logs.')->group(function () {
             Route::get('/', [AuditController::class, 'index'])->name('index')
                 ->middleware('permission:audit.view');
+        });
+
+        // Wards, Rooms & Beds
+        Route::prefix('wards')->name('wards.')->group(function () {
+            Route::get('/', [WardController::class, 'index'])->name('index')
+                ->middleware('permission:rooms.view');
+            Route::post('/', [WardController::class, 'store'])->name('store')
+                ->middleware('permission:rooms.manage');
+        });
+
+        Route::prefix('rooms')->name('rooms.')->group(function () {
+            Route::get('/', [RoomController::class, 'index'])->name('index')
+                ->middleware('permission:rooms.view');
+            Route::post('/', [RoomController::class, 'store'])->name('store')
+                ->middleware('permission:rooms.manage');
+        });
+
+        Route::prefix('beds')->name('beds.')->group(function () {
+            Route::get('/', [BedController::class, 'index'])->name('index')
+                ->middleware('permission:rooms.view');
+        });
+
+        // Admissions & Bed Assignments
+        Route::prefix('admissions')->name('admissions.')->group(function () {
+            Route::get('/', [AdmissionController::class, 'index'])->name('index')
+                ->middleware('permission:admissions.view');
+            Route::post('/', [AdmissionController::class, 'store'])->name('store')
+                ->middleware('permission:admissions.create');
+            Route::get('{uuid}', [AdmissionController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:admissions.view');
+            Route::post('{uuid}/assign-bed', [AdmissionController::class, 'assignBed'])->name('assign-bed')
+                ->whereUuid('uuid')
+                ->middleware('permission:beds.assign');
+            Route::post('{uuid}/transfer', [AdmissionController::class, 'transfer'])->name('transfer')
+                ->whereUuid('uuid')
+                ->middleware('permission:admissions.transfer');
+            Route::post('{uuid}/discharge', [AdmissionController::class, 'discharge'])->name('discharge')
+                ->whereUuid('uuid')
+                ->middleware('permission:admissions.discharge');
+
+            // Nursing within Admissions
+            Route::get('{uuid}/vitals', [NursingController::class, 'indexVitals'])->name('vitals.index')
+                ->whereUuid('uuid')
+                ->middleware('permission:nursing.vitals.view');
+            Route::post('{uuid}/vitals', [NursingController::class, 'storeVitals'])->name('vitals.store')
+                ->whereUuid('uuid')
+                ->middleware('permission:nursing.vitals.create');
+            Route::get('{uuid}/nursing-notes', [NursingController::class, 'indexNotes'])->name('notes.index')
+                ->whereUuid('uuid')
+                ->middleware('permission:nursing.notes.view');
+            Route::post('{uuid}/nursing-notes', [NursingController::class, 'storeNote'])->name('notes.store')
+                ->whereUuid('uuid')
+                ->middleware('permission:nursing.notes.create');
+            Route::get('{uuid}/care-plans', [NursingController::class, 'indexCarePlans'])->name('care-plans.index')
+                ->whereUuid('uuid')
+                ->middleware('permission:nursing.care-plans.view');
+            Route::post('{uuid}/care-plans', [NursingController::class, 'storeCarePlan'])->name('care-plans.store')
+                ->whereUuid('uuid')
+                ->middleware('permission:nursing.care-plans.manage');
+        });
+
+        Route::post('care-plans/{uuid}/complete', [NursingController::class, 'completeCarePlan'])->name('care-plans.complete')
+            ->whereUuid('uuid')
+            ->middleware('permission:nursing.care-plans.manage');
+
+        // Room & Bed Maintenance
+        Route::prefix('maintenance-requests')->name('maintenance-requests.')->group(function () {
+            Route::get('/', [MaintenanceController::class, 'index'])->name('index')
+                ->middleware('permission:maintenance.view');
+            Route::post('/', [MaintenanceController::class, 'store'])->name('store')
+                ->middleware('permission:maintenance.manage');
+            Route::post('{uuid}/start', [MaintenanceController::class, 'start'])->name('start')
+                ->whereUuid('uuid')
+                ->middleware('permission:maintenance.manage');
+            Route::post('{uuid}/complete', [MaintenanceController::class, 'complete'])->name('complete')
+                ->whereUuid('uuid')
+                ->middleware('permission:maintenance.manage');
         });
     });
 });

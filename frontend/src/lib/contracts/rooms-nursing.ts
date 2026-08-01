@@ -1,0 +1,158 @@
+import { z } from 'zod'
+
+export const WardSchema = z.object({
+  id: z.number(),
+  uuid: z.string().uuid(),
+  code: z.string(),
+  name: z.string(),
+  name_ar: z.string().nullable().optional(),
+  type: z.string(),
+  floor: z.number(),
+  gender_restriction: z.string().nullable().optional(),
+  capacity: z.number(),
+  status: z.string(),
+  rooms_count: z.number().optional(),
+})
+export type Ward = z.infer<typeof WardSchema>
+
+export const BedSchema = z.object({
+  id: z.number(),
+  uuid: z.string().uuid(),
+  code: z.string(),
+  label: z.string(),
+  bed_type: z.string(),
+  status: z.enum(['available', 'occupied', 'maintenance', 'cleaning', 'blocked']),
+  room_id: z.number(),
+  ward_id: z.number(),
+  room_name: z.string().optional(),
+  ward_name: z.string().optional(),
+  notes: z.string().nullable().optional(),
+})
+export type Bed = z.infer<typeof BedSchema>
+
+export const RoomSchema = z.object({
+  id: z.number(),
+  uuid: z.string().uuid(),
+  code: z.string(),
+  name: z.string(),
+  name_ar: z.string().nullable().optional(),
+  room_type: z.enum(['ipd', 'icu', 'operation', 'recovery', 'emergency', 'consultation']),
+  floor: z.number(),
+  capacity: z.number(),
+  status: z.enum(['available', 'occupied', 'maintenance', 'cleaning', 'blocked']),
+  daily_rate: z.number(),
+  ward_id: z.number(),
+  ward: WardSchema.optional(),
+  beds: z.array(BedSchema).optional(),
+  notes: z.string().nullable().optional(),
+})
+export type Room = z.infer<typeof RoomSchema>
+
+export const BedAssignmentSchema = z.object({
+  id: z.number(),
+  uuid: z.string().uuid(),
+  admission_id: z.number(),
+  bed_id: z.number(),
+  bed: BedSchema.optional(),
+  assigned_at: z.string(),
+  released_at: z.string().nullable().optional(),
+  assignment_type: z.string(),
+  reason: z.string().nullable().optional(),
+})
+export type BedAssignment = z.infer<typeof BedAssignmentSchema>
+
+export const AdmissionSchema = z.object({
+  id: z.number(),
+  uuid: z.string().uuid(),
+  admission_number: z.string(),
+  patient_id: z.number(),
+  patient_name: z.string().optional(),
+  patient_name_ar: z.string().nullable().optional(),
+  patient_mrn: z.string().optional(),
+  attending_doctor_id: z.number().nullable().optional(),
+  doctor_name: z.string().nullable().optional(),
+  source: z.string(),
+  admission_type: z.string(),
+  priority: z.string(),
+  status: z.enum(['admitted', 'transferred', 'discharged', 'cancelled']),
+  admitted_at: z.string(),
+  expected_discharge_at: z.string().nullable().optional(),
+  discharged_at: z.string().nullable().optional(),
+  reason: z.string(),
+  diagnosis: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  active_bed_assignment: BedAssignmentSchema.nullable().optional(),
+})
+export type Admission = z.infer<typeof AdmissionSchema>
+
+export const NursingVitalSchema = z.object({
+  id: z.number(),
+  uuid: z.string().uuid(),
+  admission_id: z.number(),
+  patient_id: z.number(),
+  recorded_by: z.number(),
+  recorder_name: z.string().optional(),
+  recorded_at: z.string(),
+  temperature: z.number().nullable().optional(),
+  pulse: z.number().nullable().optional(),
+  respiratory_rate: z.number().nullable().optional(),
+  systolic_bp: z.number().nullable().optional(),
+  diastolic_bp: z.number().nullable().optional(),
+  oxygen_saturation: z.number().nullable().optional(),
+  blood_glucose: z.number().nullable().optional(),
+  weight: z.number().nullable().optional(),
+  height: z.number().nullable().optional(),
+  pain_score: z.number().nullable().optional(),
+  notes: z.string().nullable().optional(),
+})
+export type NursingVital = z.infer<typeof NursingVitalSchema>
+
+export const NursingNoteSchema = z.object({
+  id: z.number(),
+  uuid: z.string().uuid(),
+  admission_id: z.number(),
+  patient_id: z.number(),
+  author_id: z.number(),
+  author_name: z.string().optional(),
+  note_type: z.string(),
+  content: z.string(),
+  recorded_at: z.string(),
+})
+export type NursingNote = z.infer<typeof NursingNoteSchema>
+
+export const CarePlanSchema = z.object({
+  id: z.number(),
+  uuid: z.string().uuid(),
+  admission_id: z.number(),
+  patient_id: z.number(),
+  title: z.string(),
+  diagnosis_or_problem: z.string(),
+  goal: z.string(),
+  interventions: z.string(),
+  status: z.enum(['active', 'completed', 'cancelled']),
+  started_at: z.string(),
+  completed_at: z.string().nullable().optional(),
+  creator_name: z.string().optional(),
+})
+export type CarePlan = z.infer<typeof CarePlanSchema>
+
+export const RoomMaintenanceRequestSchema = z.object({
+  id: z.number(),
+  uuid: z.string().uuid(),
+  room_id: z.number().nullable().optional(),
+  room_name: z.string().optional(),
+  bed_id: z.number().nullable().optional(),
+  bed_code: z.string().optional(),
+  description: z.string(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']),
+  status: z.enum(['requested', 'in_progress', 'completed', 'cancelled']),
+  requested_by: z.number(),
+  requester_name: z.string().optional(),
+  assigned_to: z.number().nullable().optional(),
+  assignee_name: z.string().optional(),
+  requested_at: z.string(),
+  scheduled_at: z.string().nullable().optional(),
+  completed_at: z.string().nullable().optional(),
+  completion_notes: z.string().nullable().optional(),
+})
+export type RoomMaintenanceRequest = z.infer<typeof RoomMaintenanceRequestSchema>
