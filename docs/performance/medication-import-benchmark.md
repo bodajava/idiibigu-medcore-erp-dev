@@ -19,13 +19,29 @@ doubles as a regression check.
 ## Latest results (2026-08-02, MacBook host / Docker Desktop)
 
 - chunk size: 5000 (config `medication_import.chunk_size`)
-- 10k rows (1.4 MB file): total 1.9 s, import phase 1.0 s — **~5.3k rows/sec**
-- 120k rows (16.5 MB file): total 35 s, import phase 21 s — **~3.4k rows/sec**
+- 10k rows (1.4 MB file): total 1.9 s, import phase 1.0 s — **~5.4k rows/sec**
+- 120k rows (16.5 MB file): total 39 s, import phase 23 s — **~3.1k rows/sec**
 - chunks: 2 (10k) / 24 (120k)
 - peak PHP memory, fresh 10k import: ~84 MB (includes framework bootstrap)
 - **memory proof**: re-importing 10k rows against an already 130k-row
   catalog costs only **12 MB** of additional PHP memory — the pipeline's
   working set is bounded by the chunk size, not by file or catalog size.
+
+### Full acceptance numbers (final validated run, exit 0)
+
+| Scenario | Inserted | Updated | Skipped | Failed/error rows | Result |
+| --- | --- | --- | --- | --- | --- |
+| 10k fresh import | 10 000 | 0 | 0 | 0 | status `completed` |
+| 120k fresh import | 120 000 | 0 | 0 | 0 | status `completed` |
+| Re-import (same 10k file) | 0 | 10 000 | 0 | 0 | catalog unchanged (130 000 rows) |
+| Invalid-row file (10k) | 9 990 | 0 | 0 | 10 (recorded as DB errors, never inserted) | status `completed_with_errors` |
+
+- Dry-run (prepare pass): **0 writes** — catalog items and sector
+  assignments untouched until confirm.
+- Retry/re-entry on a completed job: **safe no-op** — no duplicate rows.
+- Harness self-cleans staged source + chunk files after each cycle
+  (jobs live in the ephemeral `:memory:` DB), so repeated runs leave no
+  staging residue on the disk.
 
 ## What the harness verifies
 

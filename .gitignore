@@ -80,3 +80,6 @@ compose.override.yaml
 
 # opencode config (contains local absolute paths)
 opencode.json
+
+# PsySH generated runtime data (interactive shell history, etc.)
+/backend/.config/

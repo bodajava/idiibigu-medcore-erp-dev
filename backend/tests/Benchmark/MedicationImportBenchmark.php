@@ -2,6 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Enums\MedicationImportStatus;
+use App\Models\Company;
+use App\Models\MedicationCatalogItem;
+use App\Models\MedicationCatalogSectorAssignment;
+use App\Models\MedicationImportChunk;
+use App\Models\MedicationImportError;
+use App\Models\User;
+use App\Services\MedicationImport\MedicationImportService;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
+
 /**
  * Medication import scale benchmark (Phase 2-G).
  *
@@ -58,18 +71,6 @@ require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-use App\Enums\MedicationImportStatus;
-use App\Models\Company;
-use App\Models\MedicationCatalogItem;
-use App\Models\MedicationCatalogSectorAssignment;
-use App\Models\MedicationImportChunk;
-use App\Models\MedicationImportError;
-use App\Models\User;
-use App\Services\MedicationImport\MedicationImportService;
-use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Artisan;
-
 $failures = [];
 
 function check(bool $ok, string $label, mixed $detail = null): void
@@ -115,6 +116,12 @@ function runImportCycle(
     echo "  [phase] chain finished ({$label})\n";
 
     $job->refresh();
+
+    // The job row lives in the ephemeral :memory: database, so the staged
+    // source file and chunk files would become orphans on the real disk;
+    // remove them so repeated runs never accumulate staging residue.
+    Storage::disk($job->storage_disk)->delete($job->storage_path);
+    Storage::disk($job->storage_disk)->deleteDirectory($job->options_json['staging'] ?? 'medication-imports/'.$job->uuid);
 
     return [
         'job' => $job,
