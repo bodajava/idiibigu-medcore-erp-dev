@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useMedications } from '@/hooks/use-financial-clinical-api'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
+import { MedicationManagementSection } from '@/components/pharmacy/medication-management-section'
 
 function getStockLevel(stock: number, minStock: number): { percent: number; color: string; barColor: string; label: string; labelAr: string } {
   const percent = Math.min((stock / (minStock * 3)) * 100, 100)
@@ -754,6 +755,8 @@ export function PharmacyPage() {
           </div>
         </CardContent>
       </Card>
+
+      <MedicationManagementSection isAr={isAr} />
     </div>
   )
 }

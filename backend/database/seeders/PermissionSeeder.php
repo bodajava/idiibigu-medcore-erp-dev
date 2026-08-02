@@ -95,6 +95,16 @@ class PermissionSeeder extends Seeder
 
             ['code' => 'maintenance.view', 'name' => 'View Maintenance Requests', 'module' => 'maintenance', 'description' => 'View room and bed maintenance logs'],
             ['code' => 'maintenance.manage', 'name' => 'Manage Maintenance', 'module' => 'maintenance', 'description' => 'Create, start, and complete maintenance requests'],
+
+            ['code' => 'medication-catalog.view', 'name' => 'View Medication Catalog', 'module' => 'pharmacy', 'description' => 'View the global medication master catalog'],
+            ['code' => 'medication-catalog.manage', 'name' => 'Manage Medication Catalog', 'module' => 'pharmacy', 'description' => 'Manage global medication catalog items and sectors'],
+            ['code' => 'medication-imports.view', 'name' => 'View Medication Imports', 'module' => 'pharmacy', 'description' => 'View medication import jobs and progress'],
+            ['code' => 'medication-imports.create', 'name' => 'Create Medication Imports', 'module' => 'pharmacy', 'description' => 'Upload files and create medication import jobs'],
+            ['code' => 'medication-imports.execute', 'name' => 'Execute Medication Imports', 'module' => 'pharmacy', 'description' => 'Confirm and run medication imports'],
+            ['code' => 'medication-imports.cancel', 'name' => 'Cancel Medication Imports', 'module' => 'pharmacy', 'description' => 'Cancel or pause running medication imports'],
+            ['code' => 'medication-imports.download-errors', 'name' => 'Download Import Error Reports', 'module' => 'pharmacy', 'description' => 'Download sanitized import error reports'],
+            ['code' => 'medication-sectors.manage', 'name' => 'Manage Medication Sectors', 'module' => 'pharmacy', 'description' => 'Assign catalog items to pharmacy, clinic and hospital sectors'],
+            ['code' => 'company-medications.manage', 'name' => 'Manage Company Medications', 'module' => 'pharmacy', 'description' => 'Activate catalog items as company medications'],
         ];
 
         Permission::insertOrIgnore($permissions);

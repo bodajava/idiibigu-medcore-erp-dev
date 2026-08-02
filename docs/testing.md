@@ -67,3 +67,34 @@ error message is safe (no migrations or truncations run).
 `Tests\Unit\TestIsolationRuntimeTest` boots the real application and proves the
 resolved connection is in-memory SQLite and that no cached configuration is
 loaded.
+
+## Medication Catalog & Import coverage
+
+`tests/Feature/MedicationImportPipelineTest` (12 tests) covers the full import
+wizard over the HTTP API: upload validation + metadata, dry-run summary and
+chunk staging, confirm → catalog items + sector assignments, re-import
+updates (same file with corrected brand → update, never duplicate), invalid
+rows → `completed_with_errors` + CSV error report download, 409 before
+dry-run, cancel, pause/resume cycle (paused jobs reject chunk processing),
+honest progress totals, tenant 404, 403 without permission, 422 on txt files,
+and queue push assertions.
+
+`tests/Feature/MedicationImportEdgeCasesTest` (9 tests) covers the classifier
+and pipeline semantics directly: in-file duplicates (skip / reject→error),
+identifier conflicts with existing catalog rows, `mode=insert` (existing rows
+skipped, never overwritten), XLSX input via OpenSpout writer, Arabic headers
+and Arabic-Indic digits normalization, chunk re-entry idempotency, and
+`row_start` prefix skipping.
+
+`tests/Feature/MedicationCatalogApiTest` (9 tests) covers the catalog HTTP
+surface: search/sector/status/controlled-substance filters, show with
+sectors, sector distribution stats, sector replacement (dedup, 422 on
+unknown sector), activation as company medications (upsert semantics,
+reorder level, strength composition, status update), 422 on unknown catalog
+ids, and 403 without permission.
+
+Run them with:
+
+```bash
+php tests/run-isolated-tests.php --filter 'MedicationImport|MedicationCatalog'
+```

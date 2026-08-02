@@ -9,7 +9,7 @@ const LARAVEL_FRONTEND_ORIGIN = process.env.LARAVEL_FRONTEND_ORIGIN ?? 'http://l
 
 interface ProxyOptions {
   method?: string
-  body?: Record<string, unknown>
+  body?: BodyInit | Record<string, unknown>
   headers?: Record<string, string>
   cookies?: string
   frontendOrigin?: string
@@ -23,11 +23,15 @@ export interface LaravelProxyResult {
 
 export async function proxyToLaravel(path: string, options: ProxyOptions = {}): Promise<LaravelProxyResult> {
   const url = `${LARAVEL_API}${path}`
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
   const headers: Record<string, string> = {
     'Accept': 'application/json',
-    'Content-Type': 'application/json',
     'Origin': options.frontendOrigin ?? LARAVEL_FRONTEND_ORIGIN,
     ...options.headers,
+  }
+
+  if (!isFormData) {
+    headers['Content-Type'] = 'application/json'
   }
 
   if (options.cookies) {
@@ -39,7 +43,7 @@ export async function proxyToLaravel(path: string, options: ProxyOptions = {}): 
     headers,
   }
   if (options.body !== undefined) {
-    init.body = JSON.stringify(options.body)
+    init.body = isFormData ? (options.body as FormData) : JSON.stringify(options.body)
   }
 
   const response = await fetch(url, init)

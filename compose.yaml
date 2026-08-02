@@ -225,7 +225,7 @@ services:
       - ./backend:/var/www/backend:delegated
     environment:
       <<: *backend-env
-    command: php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600
+    command: php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600 --queue=medication-imports
     depends_on:
       redis:
         condition: service_healthy

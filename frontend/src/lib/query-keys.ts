@@ -23,6 +23,26 @@ export const pharmacyKeys = {
   prescriptions: ['pharmacy', 'prescriptions'] as const,
   medications: ['pharmacy', 'medications'] as const,
 }
+export const medicationCatalogKeys = {
+  all: ['pharmacy', 'catalog'] as const,
+  sectors: ['pharmacy', 'catalog', 'sectors'] as const,
+  imports: ['pharmacy', 'imports'] as const,
+  importDetail: (uuid: string) => [...medicationCatalogKeys.imports, uuid] as const,
+  importProgress: (uuid: string) => ['pharmacy', 'imports', uuid, 'progress'] as const,
+  importErrors: (uuid: string) => ['pharmacy', 'imports', uuid, 'errors'] as const,
+}
+
+export function invalidateCatalog(qc: QueryClient): void {
+  invalidateQuery(qc, medicationCatalogKeys.all)
+  invalidateQuery(qc, medicationCatalogKeys.sectors)
+}
+
+export function invalidateImportJob(qc: QueryClient, uuid: string): void {
+  invalidateQuery(qc, medicationCatalogKeys.imports)
+  invalidateQuery(qc, medicationCatalogKeys.importDetail(uuid))
+  invalidateQuery(qc, medicationCatalogKeys.importProgress(uuid))
+  invalidateQuery(qc, medicationCatalogKeys.importErrors(uuid))
+}
 
 export function invalidateQuery(qc: QueryClient, queryKey: readonly unknown[]): void {
   void qc.invalidateQueries({ queryKey })

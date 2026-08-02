@@ -26,6 +26,8 @@ $env = array_filter(array_merge($_ENV, $_SERVER, [
     'DB_CONNECTION' => 'sqlite',
     'DB_DATABASE' => ':memory:',
     'DB_URL' => '',
+    'QUEUE_CONNECTION' => 'sync',
+    'MEDICATION_IMPORT_DISK' => 'local',
 ]), 'is_scalar');
 
 $command = [

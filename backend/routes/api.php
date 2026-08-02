@@ -20,6 +20,8 @@ use App\Http\Controllers\Api\V1\Maintenance\MaintenanceController;
 use App\Http\Controllers\Api\V1\Nursing\NursingController;
 use App\Http\Controllers\Api\V1\PatientController;
 use App\Http\Controllers\Api\V1\Pharmacy\MedicationController;
+use App\Http\Controllers\Api\V1\Pharmacy\MedicationImportController;
+use App\Http\Controllers\Api\V1\Pharmacy\MedicationCatalogController;
 use App\Http\Controllers\Api\V1\Pharmacy\PrescriptionController;
 use App\Http\Controllers\Api\V1\Pharmacy\StockController;
 use App\Http\Controllers\Api\V1\Rooms\BedController;
@@ -280,6 +282,60 @@ Route::name('api.v1.')->prefix('v1')->group(function () {
                 Route::post('{uuid}/dispense', [PrescriptionController::class, 'dispense'])->name('dispense')
                     ->whereUuid('uuid')
                     ->middleware('permission:pharmacy.dispense');
+            });
+
+            // Medication master catalog (global)
+            Route::prefix('catalog')->name('catalog.')->group(function () {
+                Route::get('/', [MedicationCatalogController::class, 'index'])->name('index')
+                    ->middleware('permission:medication-catalog.view');
+                Route::get('sectors', [MedicationCatalogController::class, 'sectors'])->name('sectors')
+                    ->middleware('permission:medication-catalog.view');
+                Route::get('{id}', [MedicationCatalogController::class, 'show'])->name('show')
+                    ->whereNumber('id')
+                    ->middleware('permission:medication-catalog.view');
+                Route::put('{id}/sectors', [MedicationCatalogController::class, 'updateSectors'])->name('sectors.update')
+                    ->whereNumber('id')
+                    ->middleware('permission:medication-sectors.manage');
+                Route::post('activate', [MedicationCatalogController::class, 'activate'])->name('activate')
+                    ->middleware('permission:company-medications.manage');
+            });
+
+            // Medication import jobs (company-scoped)
+            Route::prefix('medication-imports')->name('medication-imports.')->group(function () {
+                Route::get('/', [MedicationImportController::class, 'index'])->name('index')
+                    ->middleware('permission:medication-imports.view');
+                Route::post('/', [MedicationImportController::class, 'store'])->name('store')
+                    ->middleware('permission:medication-imports.create');
+                Route::get('{uuid}', [MedicationImportController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:medication-imports.view');
+                Route::get('{uuid}/progress', [MedicationImportController::class, 'progress'])->name('progress')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:medication-imports.view');
+                Route::get('{uuid}/errors', [MedicationImportController::class, 'errors'])->name('errors')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:medication-imports.view');
+                Route::get('{uuid}/errors/download', [MedicationImportController::class, 'downloadErrors'])->name('errors.download')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:medication-imports.download-errors');
+                Route::put('{uuid}/mapping', [MedicationImportController::class, 'updateMapping'])->name('mapping')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:medication-imports.create');
+                Route::post('{uuid}/dry-run', [MedicationImportController::class, 'dryRun'])->name('dry-run')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:medication-imports.create');
+                Route::post('{uuid}/confirm', [MedicationImportController::class, 'confirm'])->name('confirm')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:medication-imports.execute');
+                Route::post('{uuid}/pause', [MedicationImportController::class, 'pause'])->name('pause')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:medication-imports.cancel');
+                Route::post('{uuid}/resume', [MedicationImportController::class, 'resume'])->name('resume')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:medication-imports.execute');
+                Route::post('{uuid}/cancel', [MedicationImportController::class, 'cancel'])->name('cancel')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:medication-imports.cancel');
             });
         });
 

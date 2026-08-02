@@ -17,8 +17,8 @@ class Medication extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'uuid', 'company_id', 'sku', 'generic_name', 'brand_name', 'name_ar',
-        'dosage_form', 'strength', 'unit', 'barcode', 'requires_prescription',
+        'uuid', 'company_id', 'catalog_item_id', 'sku', 'generic_name', 'brand_name',
+        'name_ar', 'dosage_form', 'strength', 'unit', 'barcode', 'requires_prescription',
         'controlled_substance', 'reorder_level', 'status',
     ];
 
@@ -45,6 +45,11 @@ class Medication extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function catalogItem(): BelongsTo
+    {
+        return $this->belongsTo(MedicationCatalogItem::class, 'catalog_item_id');
     }
 
     public function batches(): HasMany
