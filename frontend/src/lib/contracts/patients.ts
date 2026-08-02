@@ -106,11 +106,65 @@ function parseStringArray(input: RawStringArrayValue): string[] {
   return []
 }
 
-function extractString(value: unknown): string {
-  if (typeof value === 'string') return value
-  if (value && typeof value === 'object') {
-    if ('address' in value) return String(value.address)
-    return JSON.stringify(value)
+function tryParseJson(input: string): unknown {
+  try {
+    return JSON.parse(input)
+  } catch {
+    return null
+  }
+}
+
+type AddressValue = string | PatientAddress | null | undefined
+type ContactValue = string | PatientContact | null | undefined
+
+function formatAddressObject(address: PatientAddress): string {
+  return [address.street, address.city, address.state, address.postal_code, address.country]
+    .filter((part): part is string => typeof part === 'string' && part.trim() !== '')
+    .join(', ')
+}
+
+function formatContactObject(contact: PatientContact): string {
+  return [contact.name, contact.relationship, contact.phone]
+    .filter((part): part is string => typeof part === 'string' && part.trim() !== '')
+    .join(' · ')
+}
+
+export function formatPatientAddress(value: AddressValue): string {
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (trimmed === '') return ''
+    const parsed = tryParseJson(trimmed)
+    if (parsed !== null) {
+      const result = patientAddressSchema.safeParse(parsed)
+      if (result.success) return formatAddressObject(result.data)
+      if (typeof parsed === 'string') return parsed
+      return ''
+    }
+    return trimmed
+  }
+  if (value !== null && value !== undefined) {
+    const result = patientAddressSchema.safeParse(value)
+    if (result.success) return formatAddressObject(result.data)
+  }
+  return ''
+}
+
+export function formatPatientContact(value: ContactValue): string {
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (trimmed === '') return ''
+    const parsed = tryParseJson(trimmed)
+    if (parsed !== null) {
+      const result = patientContactSchema.safeParse(parsed)
+      if (result.success) return formatContactObject(result.data)
+      if (typeof parsed === 'string') return parsed
+      return ''
+    }
+    return trimmed
+  }
+  if (value !== null && value !== undefined) {
+    const result = patientContactSchema.safeParse(value)
+    if (result.success) return formatContactObject(result.data)
   }
   return ''
 }
@@ -157,8 +211,8 @@ export function mapRawPatientToDto(raw: RawPatientReadDto): PatientReadDto {
     nextAppointment: null,
     allergies: parseStringArray(raw.allergies),
     chronicDiseases: parseStringArray(raw.chronic_diseases),
-    emergencyContact: extractString(raw.emergency_contact),
-    address: extractString(raw.address),
+    emergencyContact: formatPatientContact(raw.emergency_contact),
+    address: formatPatientAddress(raw.address),
     balance: 0,
   }
 
