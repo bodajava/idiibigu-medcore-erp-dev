@@ -23,6 +23,7 @@ use App\Events\Laboratory\LabResultVerified;
 use App\Events\Pharmacy\MedicationDispensed;
 use App\Events\Pharmacy\StockAdjusted;
 use App\Events\UserLoggedIn;
+use App\Contracts\Insurance\InsuranceGatewayContract;
 use App\Listeners\Accounting\AccountingAuditListener;
 use App\Listeners\Accounting\PostInvoiceIssuedJournalEntryListener;
 use App\Listeners\Accounting\PostPaymentJournalEntryListener;
@@ -31,6 +32,7 @@ use App\Listeners\EMR\EmrAuditListener;
 use App\Listeners\Laboratory\LaboratoryAuditListener;
 use App\Listeners\Pharmacy\PharmacyAuditListener;
 use App\Listeners\UpdateLastLoginListener;
+use App\Services\Insurance\ManualInsuranceGateway;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -38,7 +40,10 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->bind(
+            InsuranceGatewayContract::class,
+            ManualInsuranceGateway::class,
+        );
     }
 
     public function boot(): void

@@ -9,6 +9,20 @@ use App\Exceptions\Billing\InvalidPaymentRefundException;
 use App\Exceptions\Billing\NonPositiveAmountException;
 use App\Exceptions\Billing\OverpaymentException;
 use App\Exceptions\DomainException;
+use App\Exceptions\Insurance\ClaimImmutableException;
+use App\Exceptions\Insurance\ClaimLineTotalsException;
+use App\Exceptions\Insurance\ClaimTotalsMismatchException;
+use App\Exceptions\Insurance\CrossTenantInsuranceReferenceException;
+use App\Exceptions\Insurance\DuplicateActiveClaimException;
+use App\Exceptions\Insurance\EligibilityExpiredException;
+use App\Exceptions\Insurance\InsuranceGatewayNotConfiguredException;
+use App\Exceptions\Insurance\InvalidClaimTransitionException;
+use App\Exceptions\Insurance\InvalidPreAuthorizationTransitionException;
+use App\Exceptions\Insurance\InvalidRemittanceTransitionException;
+use App\Exceptions\Insurance\PolicyNotActiveException;
+use App\Exceptions\Insurance\PreAuthorizationUnavailableException;
+use App\Exceptions\Insurance\RemittanceAlreadyAppliedException;
+use App\Exceptions\Insurance\RemittanceOverapplicationException;
 use App\Exceptions\Laboratory\InvalidLabTransitionException;
 use App\Exceptions\Laboratory\VerifiedResultImmutableException;
 use App\Exceptions\Pharmacy\ExpiredBatchException;
@@ -93,6 +107,20 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e instanceof BranchAccessDeniedException => 'BRANCH_ACCESS_DENIED',
                 $e instanceof TenantContextRequiredException => 'TENANT_CONTEXT_REQUIRED',
                 $e instanceof CrossTenantRoleAssignmentException => 'CROSS_TENANT_ROLE_ASSIGNMENT',
+                $e instanceof InvalidClaimTransitionException => 'INSURANCE_INVALID_CLAIM_TRANSITION',
+                $e instanceof InvalidPreAuthorizationTransitionException => 'INSURANCE_INVALID_PREAUTH_TRANSITION',
+                $e instanceof InvalidRemittanceTransitionException => 'INSURANCE_INVALID_REMITTANCE_TRANSITION',
+                $e instanceof ClaimImmutableException => 'INSURANCE_CLAIM_IMMUTABLE',
+                $e instanceof ClaimLineTotalsException => 'INSURANCE_CLAIM_LINE_TOTALS',
+                $e instanceof ClaimTotalsMismatchException => 'INSURANCE_CLAIM_TOTALS_MISMATCH',
+                $e instanceof CrossTenantInsuranceReferenceException => 'INSURANCE_CROSS_TENANT_REFERENCE',
+                $e instanceof DuplicateActiveClaimException => 'INSURANCE_DUPLICATE_ACTIVE_CLAIM',
+                $e instanceof EligibilityExpiredException => 'INSURANCE_ELIGIBILITY_EXPIRED',
+                $e instanceof InsuranceGatewayNotConfiguredException => 'INSURANCE_GATEWAY_NOT_CONFIGURED',
+                $e instanceof PolicyNotActiveException => 'INSURANCE_POLICY_NOT_ACTIVE',
+                $e instanceof PreAuthorizationUnavailableException => 'INSURANCE_PREAUTH_UNAVAILABLE',
+                $e instanceof RemittanceAlreadyAppliedException => 'INSURANCE_REMITTANCE_ALREADY_APPLIED',
+                $e instanceof RemittanceOverapplicationException => 'INSURANCE_REMITTANCE_OVERAPPLICATION',
                 $status === 401 => 'UNAUTHENTICATED',
                 $status === 403 => 'FORBIDDEN',
                 $status === 404 => 'NOT_FOUND',

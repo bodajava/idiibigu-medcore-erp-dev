@@ -43,21 +43,8 @@ export const invoiceSchema = z.object({
   created_at: z.string().nullable().optional(),
 })
 
-export const insuranceClaimSchema = z.object({
-  uuid: z.string(),
-  claim_number: z.string(),
-  invoice_uuid: z.string().nullable().optional(),
-  provider_name: z.string(),
-  policy_number: z.string(),
-  claim_amount: z.union([z.number(), z.string()]),
-  approved_amount: z.union([z.number(), z.string()]).nullable().optional(),
-  status: z.string(),
-  submitted_at: z.string().nullable().optional(),
-})
-
 export const invoicesListResponseSchema = LaravelEnvelopeSchema(z.array(invoiceSchema))
 export const invoiceSingleResponseSchema = LaravelEnvelopeSchema(invoiceSchema)
-export const insuranceClaimsListResponseSchema = LaravelEnvelopeSchema(z.array(insuranceClaimSchema))
 
 // --- Accounting Schemas ---
 export const accountSchema = z.object({
@@ -203,6 +190,197 @@ export const medicationsListResponseSchema = LaravelEnvelopeSchema(z.array(medic
 export const prescriptionsListResponseSchema = LaravelEnvelopeSchema(z.array(prescriptionSchema))
 export const prescriptionSingleResponseSchema = LaravelEnvelopeSchema(prescriptionSchema)
 
+// --- Insurance Schemas ---
+export const insurancePayerSchema = z.object({
+  uuid: z.string(),
+  code: z.string(),
+  name: z.string(),
+  name_ar: z.string().nullable().optional(),
+  payer_type: z.string(),
+  contact_email: z.string().nullable().optional(),
+  contact_phone: z.string().nullable().optional(),
+  claims_email: z.string().nullable().optional(),
+  electronic_payer_code: z.string().nullable().optional(),
+  status: z.string(),
+  payment_terms_days: z.union([z.number(), z.string()]).optional(),
+  created_at: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
+})
+
+export const insurancePlanSchema = z.object({
+  uuid: z.string(),
+  code: z.string().optional(),
+  name: z.string(),
+  payer_uuid: z.string().nullable().optional(),
+  payer_name: z.string().nullable().optional(),
+  plan_type: z.string(),
+  coverage_percentage: z.union([z.number(), z.string()]),
+  deductible_amount: z.union([z.number(), z.string()]),
+  copay_amount: z.union([z.number(), z.string()]),
+  annual_limit: z.union([z.number(), z.string()]).nullable().optional(),
+  requires_pre_authorization: z.boolean().optional(),
+  effective_from: z.string().nullable().optional(),
+  effective_to: z.string().nullable().optional(),
+  status: z.string(),
+  created_at: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
+})
+
+export const insurancePolicySchema = z.object({
+  uuid: z.string(),
+  patient_uuid: z.string().nullable().optional(),
+  patient_name: z.string().nullable().optional(),
+  plan_uuid: z.string().nullable().optional(),
+  plan_name: z.string().nullable().optional(),
+  payer_uuid: z.string().nullable().optional(),
+  payer_name: z.string().nullable().optional(),
+  masked_member_number: z.string().nullable().optional(),
+  masked_policy_number: z.string().nullable().optional(),
+  masked_group_number: z.string().nullable().optional(),
+  holder_name: z.string().nullable().optional(),
+  holder_relationship: z.string().nullable().optional(),
+  effective_from: z.string().nullable().optional(),
+  effective_to: z.string().nullable().optional(),
+  is_primary: z.boolean().optional(),
+  status: z.string(),
+  verified_at: z.string().nullable().optional(),
+  created_at: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
+})
+
+export const insurancePreAuthorizationSchema = z.object({
+  uuid: z.string(),
+  pre_authorization_number: z.string(),
+  masked_authorization_number: z.string().nullable().optional(),
+  patient_uuid: z.string().nullable().optional(),
+  patient_name: z.string().nullable().optional(),
+  policy_uuid: z.string().nullable().optional(),
+  encounter_uuid: z.string().nullable().optional(),
+  service_type: z.string().nullable().optional(),
+  requested_amount: z.union([z.number(), z.string()]),
+  approved_amount: z.union([z.number(), z.string()]).nullable().optional(),
+  requested_at: z.string().nullable().optional(),
+  responded_at: z.string().nullable().optional(),
+  valid_from: z.string().nullable().optional(),
+  valid_to: z.string().nullable().optional(),
+  status: z.string(),
+  denial_code: z.string().nullable().optional(),
+  denial_reason: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  created_at: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
+})
+
+export const insuranceClaimLineSchema = z.object({
+  uuid: z.string(),
+  invoice_item_id: z.union([z.number(), z.string()]).nullable().optional(),
+  service_code: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+  quantity: z.union([z.number(), z.string()]),
+  unit_price: z.union([z.number(), z.string()]),
+  claimed_amount: z.union([z.number(), z.string()]),
+  approved_amount: z.union([z.number(), z.string()]).nullable().optional(),
+  denied_amount: z.union([z.number(), z.string()]).nullable().optional(),
+  patient_responsibility: z.union([z.number(), z.string()]).nullable().optional(),
+  status: z.string(),
+  denial_code: z.string().nullable().optional(),
+  denial_reason: z.string().nullable().optional(),
+})
+
+export const insuranceClaimSubmissionSchema = z.object({
+  uuid: z.string(),
+  attempt_number: z.union([z.number(), z.string()]).optional(),
+  submitted_at: z.string().nullable().optional(),
+  submission_channel: z.string().nullable().optional(),
+  payload_checksum: z.string().nullable().optional(),
+  response_status: z.string().nullable().optional(),
+  response_code: z.string().nullable().optional(),
+  response_received_at: z.string().nullable().optional(),
+})
+
+export const insuranceClaimSchema = z.object({
+  uuid: z.string(),
+  claim_number: z.string(),
+  external_claim_number: z.string().nullable().optional(),
+  claim_type: z.string().nullable().optional(),
+  patient_uuid: z.string().nullable().optional(),
+  patient_name: z.string().nullable().optional(),
+  invoice_uuid: z.string().nullable().optional(),
+  invoice_number: z.string().nullable().optional(),
+  payer_uuid: z.string().nullable().optional(),
+  payer_name: z.string().nullable().optional(),
+  plan_uuid: z.string().nullable().optional(),
+  plan_name: z.string().nullable().optional(),
+  policy_uuid: z.string().nullable().optional(),
+  encounter_uuid: z.string().nullable().optional(),
+  pre_authorization_uuid: z.string().nullable().optional(),
+  status: z.string(),
+  total_claimed: z.union([z.number(), z.string()]),
+  total_approved: z.union([z.number(), z.string()]).nullable().optional(),
+  total_denied: z.union([z.number(), z.string()]).nullable().optional(),
+  total_paid: z.union([z.number(), z.string()]).nullable().optional(),
+  patient_responsibility: z.union([z.number(), z.string()]).nullable().optional(),
+  version: z.union([z.number(), z.string()]).optional(),
+  parent_claim_uuid: z.string().nullable().optional(),
+  submitted_at: z.string().nullable().optional(),
+  adjudicated_at: z.string().nullable().optional(),
+  closed_at: z.string().nullable().optional(),
+  created_at: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
+  lines: z.array(insuranceClaimLineSchema).optional(),
+  submissions: z.array(insuranceClaimSubmissionSchema).optional(),
+})
+
+export const insuranceRemittanceLineSchema = z.object({
+  uuid: z.string(),
+  claim_uuid: z.string().nullable().optional(),
+  claim_number: z.string().nullable().optional(),
+  paid_amount: z.union([z.number(), z.string()]),
+  adjustment_amount: z.union([z.number(), z.string()]).optional(),
+  patient_responsibility: z.union([z.number(), z.string()]).optional(),
+  adjustment_code: z.string().nullable().optional(),
+  adjustment_reason: z.string().nullable().optional(),
+})
+
+export const insuranceRemittanceSchema = z.object({
+  uuid: z.string(),
+  remittance_number: z.string(),
+  payer_uuid: z.string().nullable().optional(),
+  payer_name: z.string().nullable().optional(),
+  received_at: z.string().nullable().optional(),
+  total_amount: z.union([z.number(), z.string()]),
+  unapplied_amount: z.union([z.number(), z.string()]),
+  status: z.string(),
+  reference: z.string().nullable().optional(),
+  created_at: z.string().nullable().optional(),
+  lines: z.array(insuranceRemittanceLineSchema).optional(),
+})
+
+export const insuranceDashboardSchema = z.object({
+  outstanding_claims: z.number(),
+  submitted_amount: z.union([z.number(), z.string()]),
+  accepted_amount: z.union([z.number(), z.string()]),
+  denied_amount: z.union([z.number(), z.string()]),
+  paid_amount: z.union([z.number(), z.string()]),
+  denial_rate: z.union([z.number(), z.string()]),
+  average_days_to_adjudication: z.union([z.number(), z.string()]).nullable().optional(),
+  aging: z.object({
+    days_0_30: z.number(),
+    days_31_60: z.number(),
+    days_61_90: z.number(),
+    days_90_plus: z.number(),
+  }),
+})
+
+export const insurancePayersListResponseSchema = LaravelEnvelopeSchema(z.array(insurancePayerSchema))
+export const insurancePlansListResponseSchema = LaravelEnvelopeSchema(z.array(insurancePlanSchema))
+export const insurancePoliciesListResponseSchema = LaravelEnvelopeSchema(z.array(insurancePolicySchema))
+export const insurancePreAuthorizationsListResponseSchema = LaravelEnvelopeSchema(z.array(insurancePreAuthorizationSchema))
+export const insuranceClaimsListResponseSchema = LaravelEnvelopeSchema(z.array(insuranceClaimSchema))
+export const insuranceClaimSingleResponseSchema = LaravelEnvelopeSchema(insuranceClaimSchema)
+export const insuranceRemittancesListResponseSchema = LaravelEnvelopeSchema(z.array(insuranceRemittanceSchema))
+export const insuranceDashboardResponseSchema = LaravelEnvelopeSchema(insuranceDashboardSchema)
+
 // Infer Types from Zod Contracts
 export type Invoice = z.infer<typeof invoiceSchema>
 export type Account = z.infer<typeof accountSchema>
@@ -210,3 +388,12 @@ export type JournalEntry = z.infer<typeof journalEntrySchema>
 export type LabOrder = z.infer<typeof labOrderSchema>
 export type Medication = z.infer<typeof medicationSchema>
 export type Prescription = z.infer<typeof prescriptionSchema>
+export type InsurancePayer = z.infer<typeof insurancePayerSchema>
+export type InsurancePlan = z.infer<typeof insurancePlanSchema>
+export type InsurancePolicy = z.infer<typeof insurancePolicySchema>
+export type InsurancePreAuthorization = z.infer<typeof insurancePreAuthorizationSchema>
+export type InsuranceClaim = z.infer<typeof insuranceClaimSchema>
+export type InsuranceClaimLine = z.infer<typeof insuranceClaimLineSchema>
+export type InsuranceClaimSubmission = z.infer<typeof insuranceClaimSubmissionSchema>
+export type InsuranceRemittance = z.infer<typeof insuranceRemittanceSchema>
+export type InsuranceDashboard = z.infer<typeof insuranceDashboardSchema>

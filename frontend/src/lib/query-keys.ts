@@ -15,6 +15,21 @@ export const appointmentKeys = {
 export const billingKeys = {
   invoices: ['billing', 'invoices'] as const,
 }
+export const insuranceKeys = {
+  dashboard: ['insurance', 'dashboard'] as const,
+  payers: ['insurance', 'payers'] as const,
+  payerDetail: (uuid: string) => [...insuranceKeys.payers, uuid] as const,
+  plans: ['insurance', 'plans'] as const,
+  planDetail: (uuid: string) => [...insuranceKeys.plans, uuid] as const,
+  policies: ['insurance', 'policies'] as const,
+  policyDetail: (uuid: string) => [...insuranceKeys.policies, uuid] as const,
+  preAuthorizations: ['insurance', 'pre-authorizations'] as const,
+  preAuthorizationDetail: (uuid: string) => [...insuranceKeys.preAuthorizations, uuid] as const,
+  claims: ['insurance', 'claims'] as const,
+  claimDetail: (uuid: string) => [...insuranceKeys.claims, uuid] as const,
+  remittances: ['insurance', 'remittances'] as const,
+  remittanceDetail: (uuid: string) => [...insuranceKeys.remittances, uuid] as const,
+}
 export const laboratoryKeys = {
   labOrders: ['laboratory', 'lab-orders'] as const,
   labTests: ['laboratory', 'lab-tests'] as const,
@@ -53,6 +68,29 @@ export function invalidateFinancialClinical(qc: QueryClient): void {
   invalidateQuery(qc, laboratoryKeys.labOrders)
   invalidateQuery(qc, pharmacyKeys.prescriptions)
   invalidateQuery(qc, laboratoryKeys.labTests)
+}
+
+export function invalidateInsurance(qc: QueryClient): void {
+  invalidateQuery(qc, insuranceKeys.dashboard)
+  invalidateQuery(qc, insuranceKeys.payers)
+  invalidateQuery(qc, insuranceKeys.plans)
+  invalidateQuery(qc, insuranceKeys.policies)
+  invalidateQuery(qc, insuranceKeys.preAuthorizations)
+  invalidateQuery(qc, insuranceKeys.claims)
+  invalidateQuery(qc, insuranceKeys.remittances)
+}
+
+export function invalidateInsuranceClaim(qc: QueryClient, uuid: string): void {
+  invalidateQuery(qc, insuranceKeys.claims)
+  invalidateQuery(qc, insuranceKeys.claimDetail(uuid))
+  invalidateQuery(qc, insuranceKeys.dashboard)
+}
+
+export function invalidateInsuranceRemittance(qc: QueryClient, uuid: string): void {
+  invalidateQuery(qc, insuranceKeys.remittances)
+  invalidateQuery(qc, insuranceKeys.remittanceDetail(uuid))
+  invalidateQuery(qc, insuranceKeys.claims)
+  invalidateQuery(qc, insuranceKeys.dashboard)
 }
 
 export function invalidateClinical(qc: QueryClient): void {

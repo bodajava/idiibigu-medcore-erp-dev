@@ -21,6 +21,7 @@ const pageLabels = {
   'laboratory': { en: 'Laboratory', ar: 'المعمل', parent: 'dashboard' },
   'pharmacy': { en: 'Pharmacy', ar: 'الصيدلية', parent: 'dashboard' },
   'billing': { en: 'Billing', ar: 'الفواتير', parent: 'dashboard' },
+  'insurance': { en: 'Insurance', ar: 'التأمين', parent: 'dashboard' },
   'rooms': { en: 'Room Management', ar: 'إدارة الغرف', parent: 'dashboard' },
   'nursing': { en: 'Nursing', ar: 'التمريض', parent: 'dashboard' },
   'hr': { en: 'Human Resources', ar: 'الموارد البشرية', parent: 'dashboard' },

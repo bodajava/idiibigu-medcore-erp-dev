@@ -15,6 +15,7 @@ import { PrescriptionsPage } from '@/components/prescriptions/prescriptions-page
 import { LaboratoryPage } from '@/components/laboratory/laboratory-page'
 import { PharmacyPage } from '@/components/pharmacy/pharmacy-page'
 import { BillingPage } from '@/components/billing/billing-page'
+import { InsurancePage } from '@/components/insurance/insurance-page'
 import { RoomsPage } from '@/components/rooms/rooms-page'
 import { NursingPage } from '@/components/nursing/nursing-page'
 import { HRPage } from '@/components/hr/hr-page'
@@ -48,6 +49,7 @@ const pageComponents: Record<string, React.ComponentType> = {
   'laboratory': LaboratoryPage,
   'pharmacy': PharmacyPage,
   'billing': BillingPage,
+  'insurance': InsurancePage,
   'rooms': RoomsPage,
   'nursing': NursingPage,
   'hr': HRPage,

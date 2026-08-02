@@ -18,6 +18,13 @@ use App\Http\Controllers\Api\V1\EMR\PatientAllergyController;
 use App\Http\Controllers\Api\V1\EMR\PatientChronicConditionController;
 use App\Http\Controllers\Api\V1\EMR\PatientTimelineController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\Insurance\ClaimController;
+use App\Http\Controllers\Api\V1\Insurance\DashboardController;
+use App\Http\Controllers\Api\V1\Insurance\PatientPolicyController;
+use App\Http\Controllers\Api\V1\Insurance\PayerController;
+use App\Http\Controllers\Api\V1\Insurance\PlanController;
+use App\Http\Controllers\Api\V1\Insurance\PreAuthorizationController;
+use App\Http\Controllers\Api\V1\Insurance\RemittanceController;
 use App\Http\Controllers\Api\V1\Laboratory\LabOrderController;
 use App\Http\Controllers\Api\V1\Laboratory\LabTestCatalogController;
 use App\Http\Controllers\Api\V1\Maintenance\MaintenanceController;
@@ -164,6 +171,138 @@ Route::name('api.v1.')->prefix('v1')->group(function () {
                     ->whereUuid('uuid')
                     ->middleware('permission:insurance.manage');
             });
+        });
+
+        // Insurance & Revenue Cycle
+        Route::prefix('insurance')->name('insurance.')->group(function () {
+            Route::prefix('payers')->name('payers.')->group(function () {
+                Route::get('/', [PayerController::class, 'index'])->name('index')
+                    ->middleware('permission:insurance-payers.view');
+                Route::post('/', [PayerController::class, 'store'])->name('store')
+                    ->middleware('permission:insurance-payers.manage');
+                Route::get('{uuid}', [PayerController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-payers.view');
+                Route::put('{uuid}', [PayerController::class, 'update'])->name('update')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-payers.manage');
+            });
+
+            Route::prefix('plans')->name('plans.')->group(function () {
+                Route::get('/', [PlanController::class, 'index'])->name('index')
+                    ->middleware('permission:insurance-plans.view');
+                Route::post('/', [PlanController::class, 'store'])->name('store')
+                    ->middleware('permission:insurance-plans.manage');
+                Route::get('{uuid}', [PlanController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-plans.view');
+                Route::put('{uuid}', [PlanController::class, 'update'])->name('update')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-plans.manage');
+            });
+
+            Route::prefix('policies')->name('policies.')->group(function () {
+                Route::get('{uuid}', [PatientPolicyController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:patient-policies.view');
+                Route::put('{uuid}', [PatientPolicyController::class, 'update'])->name('update')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:patient-policies.manage');
+                Route::post('{uuid}/verify', [PatientPolicyController::class, 'verify'])->name('verify')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:patient-policies.manage');
+                Route::post('{uuid}/deactivate', [PatientPolicyController::class, 'deactivate'])->name('deactivate')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:patient-policies.manage');
+                Route::get('{uuid}/eligibility-checks', [PatientPolicyController::class, 'eligibilityHistory'])->name('eligibility-checks.index')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:patient-policies.view');
+                Route::post('{uuid}/eligibility-checks', [PatientPolicyController::class, 'runEligibilityCheck'])->name('eligibility-checks.store')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:eligibility-checks.create');
+            });
+
+            Route::prefix('patients/{patientUuid}/insurance-policies')->name('patient-policies.')->group(function () {
+                Route::get('/', [PatientPolicyController::class, 'index'])->name('index')
+                    ->whereUuid('patientUuid')
+                    ->middleware('permission:patient-policies.view');
+                Route::post('/', [PatientPolicyController::class, 'store'])->name('store')
+                    ->whereUuid('patientUuid')
+                    ->middleware('permission:patient-policies.manage');
+            });
+
+            Route::prefix('pre-authorizations')->name('pre-authorizations.')->group(function () {
+                Route::get('/', [PreAuthorizationController::class, 'index'])->name('index')
+                    ->middleware('permission:pre-authorizations.view');
+                Route::post('/', [PreAuthorizationController::class, 'store'])->name('store')
+                    ->middleware('permission:pre-authorizations.create');
+                Route::get('{uuid}', [PreAuthorizationController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:pre-authorizations.view');
+                Route::put('{uuid}', [PreAuthorizationController::class, 'update'])->name('update')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:pre-authorizations.create');
+                Route::post('{uuid}/submit', [PreAuthorizationController::class, 'submit'])->name('submit')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:pre-authorizations.create');
+                Route::post('{uuid}/decision', [PreAuthorizationController::class, 'decision'])->name('decision')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:pre-authorizations.decide');
+                Route::post('{uuid}/cancel', [PreAuthorizationController::class, 'cancel'])->name('cancel')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:pre-authorizations.create');
+            });
+
+            Route::prefix('claims')->name('claims.')->group(function () {
+                Route::get('/', [ClaimController::class, 'index'])->name('index')
+                    ->middleware('permission:insurance-claims.view');
+                Route::post('from-invoice/{invoiceUuid}', [ClaimController::class, 'createFromInvoice'])->name('from-invoice')
+                    ->whereUuid('invoiceUuid')
+                    ->middleware('permission:insurance-claims.create');
+                Route::get('{uuid}', [ClaimController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-claims.view');
+                Route::post('{uuid}/validate', [ClaimController::class, 'validateClaim'])->name('validate')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-claims.submit');
+                Route::post('{uuid}/submit', [ClaimController::class, 'submit'])->name('submit')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-claims.submit');
+                Route::post('{uuid}/acknowledge', [ClaimController::class, 'acknowledge'])->name('acknowledge')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-claims.submit');
+                Route::post('{uuid}/adjudicate', [ClaimController::class, 'adjudicate'])->name('adjudicate')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-claims.adjudicate');
+                Route::post('{uuid}/resubmit', [ClaimController::class, 'resubmit'])->name('resubmit')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-claims.resubmit');
+                Route::post('{uuid}/close', [ClaimController::class, 'close'])->name('close')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-claims.adjudicate');
+                Route::post('{uuid}/cancel', [ClaimController::class, 'cancel'])->name('cancel')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-claims.create');
+            });
+
+            Route::prefix('remittances')->name('remittances.')->group(function () {
+                Route::get('/', [RemittanceController::class, 'index'])->name('index')
+                    ->middleware('permission:insurance-remittances.view');
+                Route::post('/', [RemittanceController::class, 'store'])->name('store')
+                    ->middleware('permission:insurance-remittances.manage');
+                Route::get('{uuid}', [RemittanceController::class, 'show'])->name('show')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-remittances.view');
+                Route::post('{uuid}/apply', [RemittanceController::class, 'apply'])->name('apply')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-remittances.manage');
+                Route::post('{uuid}/reverse', [RemittanceController::class, 'reverse'])->name('reverse')
+                    ->whereUuid('uuid')
+                    ->middleware('permission:insurance-remittances.manage');
+            });
+
+            Route::get('dashboard', [DashboardController::class, 'show'])->name('dashboard')
+                ->middleware('permission:insurance-claims.view');
         });
 
         // Accounting

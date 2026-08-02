@@ -9,7 +9,7 @@ import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   LayoutDashboard, Users, CalendarDays, Stethoscope, FileText,
-  FlaskConical, Pill, Receipt, BedDouble, HeartPulse, UserCog,
+  FlaskConical, Pill, Receipt, BedDouble, HeartPulse, UserCog, ShieldCheck,
   Megaphone, Calculator, BarChart3, Brain, Settings, Bell, Video,
   ChevronLeft, ChevronRight, Activity, Building2, X
 } from 'lucide-react'
@@ -33,6 +33,7 @@ const navItems: NavItem[] = [
   { id: 'laboratory', label: 'Laboratory', labelAr: 'المعمل', icon: FlaskConical, badge: 3, group: 'diagnostics' },
   { id: 'pharmacy', label: 'Pharmacy', labelAr: 'الصيدلية', icon: Pill, badge: 2, group: 'diagnostics' },
   { id: 'billing', label: 'Billing', labelAr: 'الفواتير', icon: Receipt, badge: 5, group: 'finance' },
+  { id: 'insurance', label: 'Insurance', labelAr: 'التأمين', icon: ShieldCheck, badge: 3, group: 'finance' },
   { id: 'rooms', label: 'Room Mgmt', labelAr: 'الغرف', icon: BedDouble, group: 'operations' },
   { id: 'nursing', label: 'Nursing', labelAr: 'التمريض', icon: HeartPulse, group: 'operations' },
   { id: 'hr', label: 'HR', labelAr: 'الموارد البشرية', icon: UserCog, group: 'admin' },

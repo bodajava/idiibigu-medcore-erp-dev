@@ -11,6 +11,7 @@ export type PageKey =
   | 'laboratory'
   | 'pharmacy'
   | 'billing'
+  | 'insurance'
   | 'rooms'
   | 'nursing'
   | 'hr'

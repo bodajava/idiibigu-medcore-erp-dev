@@ -104,6 +104,40 @@ Nginx Same-Origin Gateway (:8080)
   metadata limited to non-clinical identifiers — SOAP narrative is never
   logged (see `docs/security/clinical-data-logging.md`).
 
+### Insurance & Revenue Cycle (Phase 2-I)
+- Domain lives under `api/v1/insurance/*` with its own permission set
+  (`insurance-claims.*`, `insurance-payers.*`, `insurance-plans.*`,
+  `insurance-remittances.*`, `insurance.*`, `patient-policies.*`,
+  `eligibility-checks.*`, `pre-authorizations.*`). All insurance tables carry
+  `company_id` and are scoped explicitly per tenant query.
+- State machines drive claim and pre-authorization transitions
+  (`InsuranceClaimStateMachine`, `PreAuthorizationStateMachine`); invalid
+  transitions raise `INSURANCE_INVALID_CLAIM_TRANSITION` /
+  `INSURANCE_INVALID_PREAUTH_TRANSITION` (409). Adjudication, remittance
+  application, and remittance reversal all run inside `DB::transaction` with
+  pessimistic row locks.
+- Sensitive insurance identifiers (member/policy/group numbers,
+  authorization numbers) are masked at the resource layer and stored as
+  ciphertext columns via `SensitiveData`; they are never logged.
+- The manual gateway (`ManualInsuranceGateway` bound to
+  `InsuranceGatewayContract`) simulates payer EDI responses locally;
+  eligibility checks are cached per policy with a configurable TTL
+  (`config/insurance.php: eligibility_ttl_days`).
+- Claim resubmission creates a versioned child claim
+  (`parent_claim_id`, `version`), carrying only the denied/partially accepted
+  line amounts forward. Remittance application records insurance payments
+  (`PaymentMethod::insurance`) tagged with the remittance reference so a
+  reversal refunds them and restores the claim to its pre-payment status.
+- All amounts are stored as DECIMAL strings; the claim resource exposes
+  `total_claimed/total_approved/total_denied/total_paid`,
+  `patient_responsibility`, line-level adjudication decisions, and submission
+  history (attempts, channels, payload checksums).
+- The frontend consumes the domain through BFF routes under
+  `frontend/src/app/api/insurance/*` with Zod contracts in
+  `financial-clinical.ts`; claim lifecycle actions
+  (validate/submit/acknowledge/adjudicate/resubmit/close/cancel) and
+  remittance actions (apply/reverse) are proxied to the Laravel endpoints.
+
 ## Testing Isolation
 
 - Tests run exclusively against in-memory SQLite

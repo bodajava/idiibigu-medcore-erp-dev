@@ -6,6 +6,13 @@ import {
   labOrderSchema,
   medicationSchema,
   prescriptionSchema,
+  insurancePayerSchema,
+  insurancePlanSchema,
+  insurancePolicySchema,
+  insurancePreAuthorizationSchema,
+  insuranceClaimSchema,
+  insuranceRemittanceSchema,
+  insuranceDashboardSchema,
 } from '@/lib/contracts/financial-clinical'
 import { LaravelEnvelopeSchema } from '@/lib/contracts/shared'
 import { z } from 'zod'
@@ -126,4 +133,112 @@ describe('Financial & Clinical UI Hooks & Contracts', () => {
     expect(doctorFiltered).toHaveLength(1)
     expect(doctorFiltered[0]?.uuid).toBe('rx-1')
   })
+
+  it('validates insurance claim contract envelope successfully', () => {
+    const json = {
+      success: true,
+      data: [
+        {
+          uuid: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          claim_number: 'CLM-2026-0001',
+          claim_type: 'professional',
+          patient_uuid: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+          patient_name: 'John Doe',
+          payer_name: 'Acme Health',
+          status: 'submitted',
+          total_claimed: '500.00',
+          total_approved: null,
+          total_denied: null,
+          total_paid: '0.00',
+          patient_responsibility: null,
+          version: 1,
+          submitted_at: '2026-08-01T10:00:00+00:00',
+          lines: [],
+          submissions: [],
+        },
+      ],
+      error: null,
+      meta: { requestId: 'req-200', timestamp: '2026-08-02T12:00:00Z' },
+    }
+    const schema = LaravelEnvelopeSchema(z.array(insuranceClaimSchema))
+    const parsed = schema.safeParse(json)
+    expect(parsed.success).toBe(true)
+  })
+
+  it('validates insurance payer/plan/policy/preauth contracts', () => {
+    const payer = {
+      uuid: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      code: 'ACME',
+      name: 'Acme Health Insurance',
+      payer_type: 'commercial',
+      status: 'active',
+    }
+    const plan = {
+      uuid: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      name: 'Gold Plan',
+      payer_uuid: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      payer_name: 'Acme Health Insurance',
+      plan_type: 'group',
+      coverage_percentage: '90.00',
+      deductible_amount: '100.00',
+      copay_amount: '20.00',
+      annual_limit: null,
+      requires_pre_authorization: true,
+      status: 'active',
+    }
+    const policy = {
+      uuid: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      patient_uuid: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      patient_name: 'John Doe',
+      plan_uuid: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      plan_name: 'Gold Plan',
+      masked_member_number: '****-1234',
+      is_primary: true,
+      status: 'active',
+    }
+    const preAuth = {
+      uuid: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+      pre_authorization_number: 'PA-2026-0001',
+      masked_authorization_number: 'AUTH-****-1234',
+      patient_uuid: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      requested_amount: '1500.00',
+      approved_amount: null,
+      status: 'pending',
+    }
+    expect(LaravelEnvelopeSchema(insurancePayerSchema).safeParse({ ...envelope(), data: payer }).success).toBe(true)
+    expect(LaravelEnvelopeSchema(insurancePlanSchema).safeParse({ ...envelope(), data: plan }).success).toBe(true)
+    expect(LaravelEnvelopeSchema(insurancePolicySchema).safeParse({ ...envelope(), data: policy }).success).toBe(true)
+    expect(LaravelEnvelopeSchema(insurancePreAuthorizationSchema).safeParse({ ...envelope(), data: preAuth }).success).toBe(true)
+  })
+
+  it('validates insurance remittance and dashboard contracts', () => {
+    const remittance = {
+      uuid: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
+      remittance_number: 'REM-2026-0001',
+      payer_uuid: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      payer_name: 'Acme Health Insurance',
+      received_at: '2026-08-02T12:00:00+00:00',
+      total_amount: '500.00',
+      unapplied_amount: '500.00',
+      status: 'received',
+      reference: 'ERA-2026-001',
+      lines: [],
+    }
+    const dashboard = {
+      outstanding_claims: 3,
+      submitted_amount: 1500,
+      accepted_amount: 1200,
+      denied_amount: 300,
+      paid_amount: 500,
+      denial_rate: 20,
+      average_days_to_adjudication: 5,
+      aging: { days_0_30: 2, days_31_60: 1, days_61_90: 0, days_90_plus: 0 },
+    }
+    expect(LaravelEnvelopeSchema(insuranceRemittanceSchema).safeParse({ ...envelope(), data: remittance }).success).toBe(true)
+    expect(LaravelEnvelopeSchema(insuranceDashboardSchema).safeParse({ ...envelope(), data: dashboard }).success).toBe(true)
+  })
 })
+
+function envelope() {
+  return { success: true, error: null, meta: { requestId: 'req-x', timestamp: '2026-08-02T12:00:00Z' } }
+}
