@@ -85,6 +85,7 @@ class MedicationImportClassifier
 
             if ($action === 'skip') {
                 $actions[$index] = $this->result('skip', $isExisting ? 'MODE_INSERT_ONLY' : 'MODE_UPDATE_ONLY', null);
+
                 continue;
             }
 
@@ -122,7 +123,7 @@ class MedicationImportClassifier
      * @param  list<string>  $rowIdentifiers
      * @param  array<string, string>  $claimedInFile
      * @param  array<string, string>  $owners
-     * @return string|null  the conflicting raw identifier value
+     * @return string|null the conflicting raw identifier value
      */
     private function firstIdentifierConflict(array $rowIdentifiers, array $claimedInFile, array $owners, string $fingerprint): ?string
     {

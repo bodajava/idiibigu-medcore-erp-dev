@@ -39,7 +39,7 @@ class CsvMedicationFileReader implements MedicationFileReader
             $reader->open($path);
 
             $sheetIterator = $reader->getSheetIterator();
-            if (!$sheetIterator->valid()) {
+            if (! $sheetIterator->valid()) {
                 $reader->close();
                 throw new MedicationImportFileException('CSV file contains no data.');
             }

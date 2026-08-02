@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\MedicationImport\Readers;
 
+use App\Exceptions\Import\MedicationImportFileException;
+
 /**
  * Streaming reader for medication import files. Implementations must not
  * load the whole file into memory; they yield rows one at a time.
@@ -15,7 +17,7 @@ interface MedicationFileReader
      *
      * @param  array{delimiter?: string, encoding?: string, sheet?: int}  $options
      *
-     * @throws \App\Exceptions\Import\MedicationImportFileException
+     * @throws MedicationImportFileException
      */
     public function open(string $path, array $options = []): void;
 

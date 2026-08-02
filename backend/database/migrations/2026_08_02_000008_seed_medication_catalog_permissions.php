@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Registers the Phase 2-G medication catalog permissions.
@@ -10,9 +12,19 @@ use Illuminate\Support\Facades\DB;
  * the new permission codes if missing and attaches them to any system admin
  * role that already carries the full permission set, so development and
  * existing installations remain functional without running seeders.
+ *
+ * Rollback safety: permission ids actually inserted by this migration are
+ * recorded in a dedicated tracking table (medication_catalog_permission_ids)
+ * so down() only removes rows this migration created. Permissions that
+ * already existed before this migration ran (same codes, inserted by an
+ * earlier migration or seeder) are never deleted, and pivot relations are
+ * detached explicitly before the permission rows are removed, so no orphan
+ * rows remain and tenant/RBAC isolation is preserved.
  */
 return new class extends Migration
 {
+    private const TRACKING_TABLE = 'medication_catalog_permission_ids';
+
     private const PERMISSIONS = [
         ['medication-catalog.view', 'View Medication Catalog', 'رؤية كتالوج الأدوية', 'pharmacy', 'View the global medication master catalog'],
         ['medication-catalog.manage', 'Manage Medication Catalog', 'إدارة كتالوج الأدوية', 'pharmacy', 'Manage global medication catalog items and sectors'],
@@ -27,7 +39,19 @@ return new class extends Migration
 
     public function up(): void
     {
+        if (! Schema::hasTable(self::TRACKING_TABLE)) {
+            Schema::create(self::TRACKING_TABLE, function (Blueprint $table) {
+                $table->unsignedBigInteger('permission_id')->primary();
+                $table->timestamps();
+            });
+        }
+
         $now = now();
+        $codes = array_column(self::PERMISSIONS, 0);
+
+        // Permission ids that already exist before this migration runs are
+        // treated as pre-existing and are never tracked for rollback.
+        $preExisting = DB::table('permissions')->whereIn('code', $codes)->pluck('id');
 
         foreach (self::PERMISSIONS as [$code, $name, $nameAr, $module, $description]) {
             DB::table('permissions')->insertOrIgnore([
@@ -41,9 +65,22 @@ return new class extends Migration
             ]);
         }
 
+        // Record only the ids this migration actually inserted.
+        $inserted = DB::table('permissions')
+            ->whereIn('code', $codes)
+            ->whereNotIn('id', $preExisting)
+            ->pluck('id');
+
+        foreach ($inserted as $permissionId) {
+            DB::table(self::TRACKING_TABLE)->insertOrIgnore([
+                'permission_id' => $permissionId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
         // Attach the new permissions to system admin roles so administrators
         // keep full access without re-running any seeder.
-        $codes = array_column(self::PERMISSIONS, 0);
         $roleIds = DB::table('roles')
             ->where('is_system', true)
             ->where('slug', 'admin')
@@ -67,8 +104,21 @@ return new class extends Migration
 
     public function down(): void
     {
-        $codes = array_column(self::PERMISSIONS, 0);
+        if (! Schema::hasTable(self::TRACKING_TABLE)) {
+            return;
+        }
 
-        DB::table('permissions')->whereIn('code', $codes)->delete();
+        $tracked = DB::table(self::TRACKING_TABLE)->pluck('permission_id');
+
+        if ($tracked->isNotEmpty()) {
+            // Detach pivot relations first so no orphan rows can remain.
+            DB::table('permission_role')->whereIn('permission_id', $tracked)->delete();
+
+            // Delete only the rows this migration created; pre-existing
+            // permissions with the same codes are never touched.
+            DB::table('permissions')->whereIn('id', $tracked)->delete();
+        }
+
+        Schema::dropIfExists(self::TRACKING_TABLE);
     }
 };

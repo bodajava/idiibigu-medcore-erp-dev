@@ -41,8 +41,7 @@ class MedicationImportService
         private readonly MedicationRowValidator $validator,
         private readonly MedicationRowFingerprintService $fingerprints,
         private readonly MedicationImportClassifier $classifier,
-    ) {
-    }
+    ) {}
 
     // ---------------------------------------------------------------------
     // Lifecycle
@@ -150,7 +149,7 @@ class MedicationImportService
      */
     public function saveMapping(MedicationImportJob $job, array $mapping, array $options): void
     {
-        if (!in_array($job->status, [MedicationImportStatus::Uploaded, MedicationImportStatus::Ready], true)) {
+        if (! in_array($job->status, [MedicationImportStatus::Uploaded, MedicationImportStatus::Ready], true)) {
             throw new MedicationImportTransitionException('Mapping can only be saved while the job is awaiting mapping or ready.');
         }
 
@@ -158,16 +157,16 @@ class MedicationImportService
         $policy = $options['duplicate_policy'] ?? 'skip';
         $sectors = array_values(array_unique($options['sectors'] ?? []));
 
-        if (!in_array($mode, ['insert', 'update', 'upsert'], true)) {
+        if (! in_array($mode, ['insert', 'update', 'upsert'], true)) {
             throw new MedicationImportException('Invalid import mode.');
         }
 
-        if (!in_array($policy, ['skip', 'update', 'reject'], true)) {
+        if (! in_array($policy, ['skip', 'update', 'reject'], true)) {
             throw new MedicationImportException('Invalid duplicate policy.');
         }
 
         foreach ($sectors as $sector) {
-            if (!in_array($sector, ['pharmacy', 'clinic', 'hospital'], true)) {
+            if (! in_array($sector, ['pharmacy', 'clinic', 'hospital'], true)) {
                 throw new MedicationImportException("Invalid sector '{$sector}'.");
             }
         }
@@ -198,7 +197,7 @@ class MedicationImportService
      */
     public function prepare(MedicationImportJob $job): void
     {
-        if (!in_array($job->status, [MedicationImportStatus::Uploaded, MedicationImportStatus::Ready], true)) {
+        if (! in_array($job->status, [MedicationImportStatus::Uploaded, MedicationImportStatus::Ready], true)) {
             throw new MedicationImportTransitionException('Dry-run can only run while the job is uploaded or ready.');
         }
 
@@ -269,6 +268,7 @@ class MedicationImportService
                         $summary['invalid_rows']++;
                         $summary['error_rows']++;
                         $this->recordErrors($job, $rowNumber, null, $rowErrors);
+
                         continue;
                     }
 
@@ -377,7 +377,7 @@ class MedicationImportService
      */
     public function finalize(MedicationImportJob $job): void
     {
-        if (!in_array($job->status, [MedicationImportStatus::Processing, MedicationImportStatus::Queued], true)) {
+        if (! in_array($job->status, [MedicationImportStatus::Processing, MedicationImportStatus::Queued], true)) {
             throw new MedicationImportTransitionException('Import job cannot be finalized in its current state.');
         }
 
@@ -717,11 +717,16 @@ class MedicationImportService
      */
     private function applyChunk(MedicationImportJob $job, MedicationImportChunk $chunk, array $rows, MedicationImportMode $mode, MedicationDuplicatePolicy $policy, array $defaults, array $globalSectors): array
     {
-        // Idempotency: drop previously recorded errors for this chunk's row
-        // range before re-recording.
-        MedicationImportError::where('import_job_id', $job->id)
-            ->whereBetween('row_number', [$chunk->start_row, $chunk->end_row])
-            ->delete();
+        // Idempotency: drop previously recorded errors only for the rows
+        // this chunk will re-record. Rows that failed validation at dry-run
+        // time are never staged, so their errors must survive the chunk
+        // pass (the error export and job totals depend on them).
+        $stagedRowNumbers = array_column($rows, 'row_number');
+        if ($stagedRowNumbers !== []) {
+            MedicationImportError::where('import_job_id', $job->id)
+                ->whereIn('row_number', $stagedRowNumbers)
+                ->delete();
+        }
 
         $summary = ['processed' => 0, 'inserted' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0];
 
@@ -759,6 +764,7 @@ class MedicationImportService
                     'error_message' => (string) $message,
                     'row_fingerprint' => $entry['fingerprint'],
                 ];
+
                 continue;
             }
 
@@ -767,7 +773,7 @@ class MedicationImportService
             }
 
             $payload[] = $this->catalogColumns($entry['row'], $entry['fingerprint'], $defaults);
-            if (!empty($entry['row']['sectors'])) {
+            if (! empty($entry['row']['sectors'])) {
                 $sectorMap[$entry['fingerprint']] = $entry['row']['sectors'];
             }
         }
@@ -810,12 +816,13 @@ class MedicationImportService
     {
         $fingerprints = array_column($payload, 'row_fingerprint');
         $items = MedicationCatalogItem::whereIn('row_fingerprint', $fingerprints)
-            ->get(['id', 'row_fingerprint']);
+            ->get(['id', 'row_fingerprint'])
+            ->keyBy('row_fingerprint');
 
         $assignments = [];
 
         foreach ($payload as $row) {
-            $item = $items->firstWhere('row_fingerprint', $row['row_fingerprint']);
+            $item = $items[$row['row_fingerprint']] ?? null;
             if ($item === null) {
                 continue;
             }
@@ -824,7 +831,7 @@ class MedicationImportService
             $sectors = array_values(array_unique(array_filter($sectors)));
 
             foreach ($sectors as $sector) {
-                if (!in_array($sector, ['pharmacy', 'clinic', 'hospital'], true)) {
+                if (! in_array($sector, ['pharmacy', 'clinic', 'hospital'], true)) {
                     continue;
                 }
                 $assignments[] = [
@@ -1027,14 +1034,14 @@ class MedicationImportService
     {
         $disk = app('filesystem')->disk((string) config('medication_import.staging_disk'));
 
-        if (!$disk->exists($path)) {
+        if (! $disk->exists($path)) {
             throw new MedicationImportException("Staged chunk file '{$path}' is missing.");
         }
 
         $rows = [];
         $handle = $disk->readStream($path);
 
-        if (!is_resource($handle)) {
+        if (! is_resource($handle)) {
             throw new MedicationImportException("Unable to read staged chunk file '{$path}'.");
         }
 
@@ -1127,7 +1134,7 @@ class MedicationImportService
      */
     private function assertCanTransition(MedicationImportJob $job, array $allowed): void
     {
-        if (!in_array($job->status, $allowed, true)) {
+        if (! in_array($job->status, $allowed, true)) {
             throw new MedicationImportTransitionException(
                 'Import job cannot transition from "'.$job->status->value.'" to the requested state.'
             );
@@ -1186,8 +1193,8 @@ class MedicationImportService
     private function readerFor(string $fileType): MedicationFileReader
     {
         return $fileType === 'xlsx'
-            ? new XlsxMedicationFileReader()
-            : new CsvMedicationFileReader();
+            ? new XlsxMedicationFileReader
+            : new CsvMedicationFileReader;
     }
 
     /**

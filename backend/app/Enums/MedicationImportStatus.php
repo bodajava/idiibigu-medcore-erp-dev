@@ -40,7 +40,7 @@ enum MedicationImportStatus: string
 
         return array_values(array_filter(
             self::cases(),
-            fn (self $status): bool => !in_array($status->value, $terminal, true),
+            fn (self $status): bool => ! in_array($status->value, $terminal, true),
         ));
     }
 }

@@ -27,7 +27,7 @@ interface CatalogPage {
   total: number
 }
 
-export function useCatalogItems(filters: { search?: string; sector?: string; status?: string; controlled?: string } = {}) {
+export function useCatalogItems(filters: { search?: string | undefined; sector?: string | undefined; status?: string | undefined; controlled?: string | undefined } = {}) {
   return useQuery({
     queryKey: ['pharmacy', 'catalog', 'list', filters],
     queryFn: async () => {

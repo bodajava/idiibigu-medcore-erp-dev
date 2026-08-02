@@ -141,7 +141,7 @@ class XlsxMedicationFileReader implements MedicationFileReader
     {
         $maxDecompressed = (int) config('medication_import.xlsx.max_decompressed_bytes');
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $status = $zip->open($path);
         if ($status !== true) {
             throw new MedicationImportFileException(

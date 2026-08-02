@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\MembershipStatus;
+use App\Actions\RBAC\AssignRoleAction;
 use App\Enums\MedicationImportStatus;
+use App\Enums\MembershipStatus;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\CompanyMembership;
@@ -14,11 +15,14 @@ use App\Models\MedicationImportJob;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\MedicationImport\MedicationImportService;
 use App\Services\Tenant\TenantContext;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Writer;
 use Tests\TestCase;
 
 class MedicationImportEdgeCasesTest extends TestCase
@@ -61,7 +65,7 @@ class MedicationImportEdgeCasesTest extends TestCase
             $permission = Permission::firstOrCreate(['code' => $code], ['name' => $code, 'module' => 'pharmacy', 'description' => $code]);
             $role->permissions()->attach($permission->id);
         }
-        (new \App\Actions\RBAC\AssignRoleAction)->execute($this->user, $membership, $role);
+        (new AssignRoleAction)->execute($this->user, $membership, $role);
 
         $context = app(TenantContext::class);
         $context->setCompany($this->company);
@@ -198,10 +202,10 @@ class MedicationImportEdgeCasesTest extends TestCase
         ];
 
         $path = tempnam(sys_get_temp_dir(), 'imp_').'.xlsx';
-        $writer = new \OpenSpout\Writer\XLSX\Writer();
+        $writer = new Writer;
         $writer->openToFile($path);
         foreach ($rows as $row) {
-            $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues($row));
+            $writer->addRow(Row::fromValues($row));
         }
         $writer->close();
 
@@ -244,7 +248,7 @@ class MedicationImportEdgeCasesTest extends TestCase
     {
         $job = $this->createStagedJob();
 
-        $service = app(\App\Services\MedicationImport\MedicationImportService::class);
+        $service = app(MedicationImportService::class);
         $service->processChunk($job, 1);
         $before = MedicationCatalogItem::count();
 

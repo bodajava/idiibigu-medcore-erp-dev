@@ -18,8 +18,7 @@ class MedicationFileStorageService
 {
     public function __construct(
         private readonly FilesystemManager $filesystem,
-    ) {
-    }
+    ) {}
 
     /**
      * Store an uploaded file under a random object key and return
@@ -34,7 +33,7 @@ class MedicationFileStorageService
         $originalName = $file->getClientOriginalName();
         $extension = mb_strtolower($file->getClientOriginalExtension());
 
-        if (!in_array($extension, config('medication_import.allowed_extensions'), true)) {
+        if (! in_array($extension, config('medication_import.allowed_extensions'), true)) {
             throw new MedicationImportFileException(
                 'Unsupported file type. Only CSV and XLSX files are allowed.'
             );
@@ -53,7 +52,7 @@ class MedicationFileStorageService
 
         try {
             $path = $file->getRealPath();
-            if ($path === false || !is_file($path)) {
+            if ($path === false || ! is_file($path)) {
                 throw new MedicationImportFileException('Unable to read the uploaded file.');
             }
 
@@ -109,7 +108,7 @@ class MedicationFileStorageService
 
         try {
             $stream = $this->filesystem->disk($this->disk())->readStream($key);
-            if (!is_resource($stream)) {
+            if (! is_resource($stream)) {
                 throw new MedicationImportFileException('Stored file is no longer available.');
             }
 
@@ -166,14 +165,14 @@ class MedicationFileStorageService
      */
     public function hashStream($stream): ?string
     {
-        if (!is_resource($stream)) {
+        if (! is_resource($stream)) {
             return null;
         }
 
         $context = hash_init('sha256');
         rewind($stream);
 
-        while (!feof($stream)) {
+        while (! feof($stream)) {
             $chunk = fread($stream, 8192);
             if ($chunk === false) {
                 return null;

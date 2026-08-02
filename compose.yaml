@@ -225,6 +225,22 @@ services:
       - ./backend:/var/www/backend:delegated
     environment:
       <<: *backend-env
+    command: php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600 --queue=default
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  medication-import-worker:
+    image: medcore-medication-import-worker:8.4
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    <<: *common
+    volumes:
+      - ./backend:/var/www/backend:delegated
+    environment:
+      <<: *backend-env
     command: php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600 --queue=medication-imports
     depends_on:
       redis:

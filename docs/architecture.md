@@ -40,6 +40,9 @@ Nginx Same-Origin Gateway (:8080)
 
 ### Queue Worker
 - Processes Redis queue jobs
+- Two workers: `queue-worker` consumes the `default` queue; the dedicated
+  `medication-import-worker` consumes only `medication-imports` (import jobs
+  never share a worker with general jobs).
 
 ### Scheduler
 - Runs scheduled tasks via `php artisan schedule:work`

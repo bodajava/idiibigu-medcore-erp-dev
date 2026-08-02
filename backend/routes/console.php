@@ -10,4 +10,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // Purge expired import files (staging + object storage) for terminal jobs.
-Schedule::job(new CleanupMedicationImportFilesJob())->dailyAt('03:17');
+Schedule::job(new CleanupMedicationImportFilesJob)->dailyAt('03:17');

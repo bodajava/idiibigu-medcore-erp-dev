@@ -60,7 +60,7 @@ class MedicationRowNormalizer
         $positions = [];
 
         foreach ($mapping as $field => $header) {
-            if (!is_string($field) || !is_string($header) || $field === '' || $header === '') {
+            if (! is_string($field) || ! is_string($header) || $field === '' || $header === '') {
                 continue;
             }
 
@@ -87,7 +87,7 @@ class MedicationRowNormalizer
 
         foreach ($positions as $index => $field) {
             $value = $raw[$index] ?? '';
-            if (!is_string($value)) {
+            if (! is_string($value)) {
                 $value = '';
             }
 
@@ -95,7 +95,7 @@ class MedicationRowNormalizer
         }
 
         foreach ($defaults as $field => $value) {
-            if (!array_key_exists($field, $row) || $row[$field] === '' || $row[$field] === null) {
+            if (! array_key_exists($field, $row) || $row[$field] === '' || $row[$field] === null) {
                 $row[$field] = $this->normalizeField((string) $field, $value);
             }
         }
@@ -144,7 +144,7 @@ class MedicationRowNormalizer
         // Accept both comma and dot as the decimal separator, normalizing to dot.
         $normalized = str_replace(',', '.', $normalized);
 
-        if (!is_numeric($normalized)) {
+        if (! is_numeric($normalized)) {
             return '';
         }
 

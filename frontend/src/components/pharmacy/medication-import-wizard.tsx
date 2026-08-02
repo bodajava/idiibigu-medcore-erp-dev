@@ -8,6 +8,7 @@ import {
   AlertTriangle, ArrowRight, ArrowLeft, ChevronRight, ChevronLeft,
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -75,6 +76,7 @@ export function MedicationImportWizard({ open, onOpenChange, isAr }: MedicationI
   const pauseImport = usePauseImport(jobUuid ?? '')
   const resumeImport = useResumeImport(jobUuid ?? '')
   const cancelImport = useCancelImport(jobUuid ?? '')
+  const queryClient = useQueryClient()
   const { data: job } = useImportJob(jobUuid, 3000)
   const { data: progress } = useImportProgress(jobUuid, 3000)
   const { data: errors = [] } = useImportErrors(jobUuid)
@@ -159,6 +161,13 @@ export function MedicationImportWizard({ open, onOpenChange, isAr }: MedicationI
   const dryRunSummary = job?.dry_run
   const failed = job?.failure_reason
   const mappedCount = useMemo(() => Object.values(resolvedMapping).filter((v) => v !== '').length, [resolvedMapping])
+
+  useEffect(() => {
+    if (['completed', 'completed_with_errors', 'failed', 'cancelled'].includes(status)) {
+      queryClient.invalidateQueries({ queryKey: ['pharmacy', 'catalog'] })
+      queryClient.invalidateQueries({ queryKey: ['pharmacy', 'medication-imports'] })
+    }
+  }, [status, queryClient])
 
   function renderStep() {
     switch (step) {

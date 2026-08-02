@@ -71,7 +71,7 @@ class MedicationRowValidator
         $this->validateLength('atc_code', (string) ($row['atc_code'] ?? ''), $errors);
 
         $strengthValue = (string) ($row['strength_value'] ?? '');
-        if ($strengthValue !== '' && !is_numeric($strengthValue)) {
+        if ($strengthValue !== '' && ! is_numeric($strengthValue)) {
             $errors[] = [
                 'field' => 'strength_value',
                 'code' => 'STRENGTH_INVALID',
@@ -80,7 +80,7 @@ class MedicationRowValidator
         }
 
         $packageSize = (string) ($row['package_size'] ?? '');
-        if ($packageSize !== '' && (!is_numeric($packageSize) || (float) $packageSize <= 0)) {
+        if ($packageSize !== '' && (! is_numeric($packageSize) || (float) $packageSize <= 0)) {
             $errors[] = [
                 'field' => 'package_size',
                 'code' => 'PACKAGE_SIZE_INVALID',
@@ -89,7 +89,7 @@ class MedicationRowValidator
         }
 
         $atcCode = (string) ($row['atc_code'] ?? '');
-        if ($atcCode !== '' && !preg_match('/^[A-Za-z0-9]+$/', $atcCode)) {
+        if ($atcCode !== '' && ! preg_match('/^[A-Za-z0-9]+$/', $atcCode)) {
             $errors[] = [
                 'field' => 'atc_code',
                 'code' => 'ATC_INVALID',
@@ -101,7 +101,7 @@ class MedicationRowValidator
         if (is_array($sectors) && $sectors !== []) {
             $allowed = ['pharmacy', 'clinic', 'hospital'];
             foreach ($sectors as $sector) {
-                if (!in_array($sector, $allowed, true)) {
+                if (! in_array($sector, $allowed, true)) {
                     $errors[] = [
                         'field' => 'sectors',
                         'code' => 'SECTOR_INVALID',
@@ -113,7 +113,7 @@ class MedicationRowValidator
         }
 
         $status = (string) ($row['status'] ?? '');
-        if ($status !== '' && !in_array($status, ['active', 'inactive', 'discontinued'], true)) {
+        if ($status !== '' && ! in_array($status, ['active', 'inactive', 'discontinued'], true)) {
             $errors[] = [
                 'field' => 'status',
                 'code' => 'STATUS_INVALID',
@@ -134,13 +134,13 @@ class MedicationRowValidator
         }
 
         if ($field === 'gtin') {
-            if (!preg_match('/^\d+$/', $value)) {
+            if (! preg_match('/^\d+$/', $value)) {
                 $errors[] = [
                     'field' => 'gtin',
                     'code' => 'GTIN_INVALID',
                     'message' => 'GTIN must contain digits only.',
                 ];
-            } elseif (!in_array(strlen($value), [8, 12, 13, 14], true)) {
+            } elseif (! in_array(strlen($value), [8, 12, 13, 14], true)) {
                 $errors[] = [
                     'field' => 'gtin',
                     'code' => 'GTIN_INVALID',

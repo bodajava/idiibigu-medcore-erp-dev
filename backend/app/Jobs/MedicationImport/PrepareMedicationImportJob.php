@@ -16,7 +16,6 @@ class PrepareMedicationImportJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-
     public int $tries = 1;
 
     public int $timeout = 3600;

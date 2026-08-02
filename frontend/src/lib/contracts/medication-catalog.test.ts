@@ -301,7 +301,7 @@ describe('Medication Catalog contracts', () => {
       meta: { requestId: 'req-e', timestamp: '2026-08-02T12:00:00Z' },
     })
     expect(parsed.success).toBe(true)
-    if (parsed.success) expect(parsed.data.data[0].error_code).toBe('INVALID_GTIN')
+    if (parsed.success) expect(parsed.data.data[0]!.error_code).toBe('INVALID_GTIN')
   })
 
   it('parses an activation result', () => {
@@ -320,23 +320,23 @@ describe('Medication Catalog contracts', () => {
   })
 
   it('label maps cover every expected key with bilingual values', () => {
-    expect(IMPORT_MODE_LABELS.insert.en).toBe('Insert only (skip existing)')
-    expect(IMPORT_MODE_LABELS.update.en).toBe('Update only (skip new)')
-    expect(IMPORT_MODE_LABELS.upsert.en).toBe('Insert + update')
+    expect(IMPORT_MODE_LABELS.insert!.en).toBe('Insert only (skip existing)')
+    expect(IMPORT_MODE_LABELS.update!.en).toBe('Update only (skip new)')
+    expect(IMPORT_MODE_LABELS.upsert!.en).toBe('Insert + update')
     expect(Object.values(IMPORT_MODE_LABELS).every((v) => v.en && v.ar)).toBe(true)
 
-    expect(DUPLICATE_POLICY_LABELS.skip.en).toBe('Skip duplicates')
-    expect(DUPLICATE_POLICY_LABELS.update.en).toBe('Update duplicates')
-    expect(DUPLICATE_POLICY_LABELS.reject.en).toBe('Reject duplicates')
+    expect(DUPLICATE_POLICY_LABELS.skip!.en).toBe('Skip duplicates')
+    expect(DUPLICATE_POLICY_LABELS.update!.en).toBe('Update duplicates')
+    expect(DUPLICATE_POLICY_LABELS.reject!.en).toBe('Reject duplicates')
     expect(Object.values(DUPLICATE_POLICY_LABELS).every((v) => v.en && v.ar)).toBe(true)
 
-    expect(SECTOR_LABELS.pharmacy.en).toBe('Pharmacy')
-    expect(SECTOR_LABELS.clinic.en).toBe('Clinic')
-    expect(SECTOR_LABELS.hospital.en).toBe('Hospital')
+    expect(SECTOR_LABELS.pharmacy!.en).toBe('Pharmacy')
+    expect(SECTOR_LABELS.clinic!.en).toBe('Clinic')
+    expect(SECTOR_LABELS.hospital!.en).toBe('Hospital')
     expect(Object.values(SECTOR_LABELS).every((v) => v.en && v.ar)).toBe(true)
 
-    expect(IMPORT_STATUS_LABELS.processing.en).toBe('Processing')
-    expect(IMPORT_STATUS_LABELS.completed_with_errors.en).toBe('Completed with errors')
+    expect(IMPORT_STATUS_LABELS.processing!.en).toBe('Processing')
+    expect(IMPORT_STATUS_LABELS.completed_with_errors!.en).toBe('Completed with errors')
     expect(Object.values(IMPORT_STATUS_LABELS).every((v) => v.en && v.ar)).toBe(true)
   })
 })

@@ -26,6 +26,8 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
 RUN pecl install redis \
     && docker-php-ext-enable redis
 
+COPY docker/php/conf.d/*.ini /usr/local/etc/php/conf.d/
+
 COPY --from=composer:2 --chown=www-data:www-data /usr/bin/composer /usr/bin/composer
 
 RUN addgroup --system --gid 1000 medcore && \

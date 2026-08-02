@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\MembershipStatus;
+use App\Actions\RBAC\AssignRoleAction;
 use App\Enums\MedicationImportStatus;
+use App\Enums\MembershipStatus;
+use App\Jobs\MedicationImport\ValidateMedicationImportJob;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\CompanyMembership;
@@ -17,6 +19,7 @@ use App\Models\MedicationImportJob;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\MedicationImport\MedicationImportService;
 use App\Services\Tenant\TenantContext;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -67,7 +70,7 @@ class MedicationImportPipelineTest extends TestCase
             $permission = Permission::firstOrCreate(['code' => $code], ['name' => $code, 'module' => 'pharmacy', 'description' => $code]);
             $role->permissions()->attach($permission->id);
         }
-        (new \App\Actions\RBAC\AssignRoleAction)->execute($this->user, $membership, $role);
+        (new AssignRoleAction)->execute($this->user, $membership, $role);
 
         $context = app(TenantContext::class);
         $context->setCompany($this->company);
@@ -275,7 +278,7 @@ class MedicationImportPipelineTest extends TestCase
         $job->save();
 
         // A paused job must not process chunks.
-        $service = app(\App\Services\MedicationImport\MedicationImportService::class);
+        $service = app(MedicationImportService::class);
         $this->assertFalse($service->processChunk($job, 1));
 
         $this->actingUser()->post('/api/v1/pharmacy/medication-imports/'.$job->uuid.'/resume')
@@ -324,7 +327,7 @@ class MedicationImportPipelineTest extends TestCase
             $permission = Permission::firstOrCreate(['code' => $code], ['name' => $code, 'module' => 'pharmacy', 'description' => $code]);
             $otherRole->permissions()->attach($permission->id);
         }
-        (new \App\Actions\RBAC\AssignRoleAction)->execute($otherUser, $otherMembership, $otherRole);
+        (new AssignRoleAction)->execute($otherUser, $otherMembership, $otherRole);
 
         $context = app(TenantContext::class);
         $context->setCompany($otherCompany);
@@ -369,6 +372,6 @@ class MedicationImportPipelineTest extends TestCase
         ]);
         $response->assertStatus(202);
 
-        Queue::assertPushed(\App\Jobs\MedicationImport\ValidateMedicationImportJob::class);
+        Queue::assertPushed(ValidateMedicationImportJob::class);
     }
 }

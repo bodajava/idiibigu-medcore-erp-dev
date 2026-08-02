@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Pharmacy;
 
-use App\Exceptions\Import\MedicationImportConflictException;
 use App\Exceptions\Import\MedicationImportException;
 use App\Exceptions\Import\MedicationImportTransitionException;
 use App\Http\Controllers\Controller;

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Enums\MembershipStatus;
+use App\Actions\RBAC\AssignRoleAction;
 use App\Enums\MedicationStatus;
-use App\Enums\MedicationCatalogStatus;
+use App\Enums\MembershipStatus;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\CompanyMembership;
@@ -59,7 +59,7 @@ class MedicationCatalogApiTest extends TestCase
             $permission = Permission::firstOrCreate(['code' => $code], ['name' => $code, 'module' => 'pharmacy', 'description' => $code]);
             $role->permissions()->attach($permission->id);
         }
-        (new \App\Actions\RBAC\AssignRoleAction)->execute($this->user, $membership, $role);
+        (new AssignRoleAction)->execute($this->user, $membership, $role);
 
         $context = app(TenantContext::class);
         $context->setCompany($this->company);
@@ -224,7 +224,7 @@ class MedicationCatalogApiTest extends TestCase
             'status' => MembershipStatus::Active,
             'is_owner' => false,
         ]);
-        (new \App\Actions\RBAC\AssignRoleAction)->execute(
+        (new AssignRoleAction)->execute(
             $forbidden,
             $membership,
             Role::factory()->create(['company_id' => $this->company->id, 'name' => 'No Access'])

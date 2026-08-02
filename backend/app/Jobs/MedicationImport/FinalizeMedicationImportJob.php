@@ -16,7 +16,6 @@ class FinalizeMedicationImportJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-
     public int $tries = 3;
 
     public int $backoff = 10;

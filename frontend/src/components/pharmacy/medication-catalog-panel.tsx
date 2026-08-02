@@ -29,7 +29,12 @@ export function MedicationCatalogPanel({ isAr }: MedicationCatalogPanelProps) {
   const [controlled, setControlled] = useState('all')
   const [selected, setSelected] = useState<number[]>([])
 
-  const { data: items, isLoading, isFetching, refetch } = useCatalogItems({ search: query || undefined, sector: sector === 'all' ? undefined : sector, status: status === 'all' ? undefined : status, controlled: controlled === 'all' ? undefined : controlled })
+  const { data: items, isLoading, isFetching, refetch } = useCatalogItems({
+    search: query || undefined,
+    sector: sector === 'all' ? undefined : sector,
+    status: status === 'all' ? undefined : status,
+    controlled: controlled === 'all' ? undefined : controlled,
+  })
   const { data: sectors } = useCatalogSectors()
   const activate = useActivateCatalogItems()
 

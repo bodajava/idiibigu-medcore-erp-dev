@@ -16,6 +16,7 @@ use App\Services\Tenant\TenantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -140,7 +141,7 @@ class MedicationCatalogController extends Controller
             $payload[] = [
                 'company_id' => $companyId,
                 'catalog_item_id' => $item->id,
-                'uuid' => (string) \Illuminate\Support\Str::uuid(),
+                'uuid' => (string) Str::uuid(),
                 'sku' => $item->sku ?? $item->source_code ?? ('CAT-'.$item->id),
                 'generic_name' => $item->generic_name,
                 'brand_name' => $item->brand_name,
