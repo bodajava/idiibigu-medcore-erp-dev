@@ -96,6 +96,13 @@ Nginx Same-Origin Gateway (:8080)
 - Membership-verified context switching
 - No global scopes (explicit query scoping)
 - Cross-tenant isolation enforced at application layer
+- EMR domain (encounters, allergies, chronic conditions): every query filtered
+  by the tenant-context `company_id`; cross-tenant lookups 404, action-level
+  ownership re-checks raise 403/422. Amendment chains reuse the encounter
+  number with a `version` column (`unique(company_id, encounter_number,
+  version)`). Clinical events (`emr.*`) are recorded in `audit_logs` with
+  metadata limited to non-clinical identifiers — SOAP narrative is never
+  logged (see `docs/security/clinical-data-logging.md`).
 
 ## Testing Isolation
 

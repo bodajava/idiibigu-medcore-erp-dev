@@ -13,6 +13,10 @@ use App\Http\Controllers\Api\V1\Billing\InsuranceClaimController;
 use App\Http\Controllers\Api\V1\Billing\InvoiceController;
 use App\Http\Controllers\Api\V1\Billing\PaymentController;
 use App\Http\Controllers\Api\V1\DoctorController;
+use App\Http\Controllers\Api\V1\EMR\EncounterController;
+use App\Http\Controllers\Api\V1\EMR\PatientAllergyController;
+use App\Http\Controllers\Api\V1\EMR\PatientChronicConditionController;
+use App\Http\Controllers\Api\V1\EMR\PatientTimelineController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\Laboratory\LabOrderController;
 use App\Http\Controllers\Api\V1\Laboratory\LabTestCatalogController;
@@ -421,6 +425,73 @@ Route::name('api.v1.')->prefix('v1')->group(function () {
             Route::post('{uuid}/complete', [MaintenanceController::class, 'complete'])->name('complete')
                 ->whereUuid('uuid')
                 ->middleware('permission:maintenance.manage');
+        });
+
+        // EMR: Clinical Encounters
+        Route::prefix('encounters')->name('encounters.')->group(function () {
+            Route::get('/', [EncounterController::class, 'index'])->name('index')
+                ->middleware('permission:encounters.view');
+            Route::post('/', [EncounterController::class, 'store'])->name('store')
+                ->middleware('permission:encounters.create');
+            Route::get('{uuid}', [EncounterController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:encounters.view');
+            Route::put('{uuid}', [EncounterController::class, 'update'])->name('update')
+                ->whereUuid('uuid')
+                ->middleware('permission:encounters.update');
+            Route::post('{uuid}/sign', [EncounterController::class, 'sign'])->name('sign')
+                ->whereUuid('uuid')
+                ->middleware('permission:encounters.sign');
+            Route::post('{uuid}/amend', [EncounterController::class, 'amend'])->name('amend')
+                ->whereUuid('uuid')
+                ->middleware('permission:encounters.amend');
+            Route::post('{uuid}/cancel', [EncounterController::class, 'cancel'])->name('cancel')
+                ->whereUuid('uuid')
+                ->middleware('permission:encounters.cancel');
+            Route::post('{uuid}/vitals', [EncounterController::class, 'recordVitals'])->name('vitals.store')
+                ->whereUuid('uuid')
+                ->middleware('permission:encounter-vitals.create');
+            Route::post('{uuid}/diagnoses', [EncounterController::class, 'recordDiagnoses'])->name('diagnoses.store')
+                ->whereUuid('uuid')
+                ->middleware('permission:encounter-diagnoses.create');
+            Route::post('{uuid}/procedures', [EncounterController::class, 'recordProcedures'])->name('procedures.store')
+                ->whereUuid('uuid')
+                ->middleware('permission:encounter-procedures.create');
+        });
+
+        // EMR: Patient Allergies
+        Route::prefix('patients/{patientUuid}/allergies')->name('patients.allergies.')->group(function () {
+            Route::get('/', [PatientAllergyController::class, 'index'])->name('index')
+                ->whereUuid('patientUuid')
+                ->middleware('permission:patient-allergies.manage');
+            Route::post('/', [PatientAllergyController::class, 'store'])->name('store')
+                ->whereUuid('patientUuid')
+                ->middleware('permission:patient-allergies.manage');
+            Route::put('{allergyId}', [PatientAllergyController::class, 'update'])->name('update')
+                ->whereUuid('patientUuid')
+                ->whereNumber('allergyId')
+                ->middleware('permission:patient-allergies.manage');
+        });
+
+        // EMR: Patient Chronic Conditions
+        Route::prefix('patients/{patientUuid}/conditions')->name('patients.conditions.')->group(function () {
+            Route::get('/', [PatientChronicConditionController::class, 'index'])->name('index')
+                ->whereUuid('patientUuid')
+                ->middleware('permission:patient-conditions.manage');
+            Route::post('/', [PatientChronicConditionController::class, 'store'])->name('store')
+                ->whereUuid('patientUuid')
+                ->middleware('permission:patient-conditions.manage');
+            Route::put('{conditionId}', [PatientChronicConditionController::class, 'update'])->name('update')
+                ->whereUuid('patientUuid')
+                ->whereNumber('conditionId')
+                ->middleware('permission:patient-conditions.manage');
+        });
+
+        // EMR: Patient Medical Timeline
+        Route::prefix('patients/{patientUuid}/timeline')->name('patients.timeline.')->group(function () {
+            Route::get('/', [PatientTimelineController::class, 'show'])->name('show')
+                ->whereUuid('patientUuid')
+                ->middleware('permission:encounters.view');
         });
     });
 });

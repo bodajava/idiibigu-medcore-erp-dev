@@ -12,6 +12,12 @@ use App\Events\Billing\InvoiceCancelled;
 use App\Events\Billing\InvoiceIssued;
 use App\Events\Billing\PaymentCompleted;
 use App\Events\Billing\PaymentRefunded;
+use App\Events\EMR\EncounterAmended;
+use App\Events\EMR\EncounterCancelled;
+use App\Events\EMR\EncounterCreated;
+use App\Events\EMR\EncounterSigned;
+use App\Events\EMR\PatientAllergyChanged;
+use App\Events\EMR\PatientConditionChanged;
 use App\Events\Laboratory\LabResultAmended;
 use App\Events\Laboratory\LabResultVerified;
 use App\Events\Pharmacy\MedicationDispensed;
@@ -21,6 +27,7 @@ use App\Listeners\Accounting\AccountingAuditListener;
 use App\Listeners\Accounting\PostInvoiceIssuedJournalEntryListener;
 use App\Listeners\Accounting\PostPaymentJournalEntryListener;
 use App\Listeners\Billing\BillingAuditListener;
+use App\Listeners\EMR\EmrAuditListener;
 use App\Listeners\Laboratory\LaboratoryAuditListener;
 use App\Listeners\Pharmacy\PharmacyAuditListener;
 use App\Listeners\UpdateLastLoginListener;
@@ -109,6 +116,36 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(
             StockAdjusted::class,
             PharmacyAuditListener::class.'@onStockAdjusted',
+        );
+
+        Event::listen(
+            EncounterCreated::class,
+            EmrAuditListener::class.'@onEncounterCreated',
+        );
+
+        Event::listen(
+            EncounterSigned::class,
+            EmrAuditListener::class.'@onEncounterSigned',
+        );
+
+        Event::listen(
+            EncounterAmended::class,
+            EmrAuditListener::class.'@onEncounterAmended',
+        );
+
+        Event::listen(
+            EncounterCancelled::class,
+            EmrAuditListener::class.'@onEncounterCancelled',
+        );
+
+        Event::listen(
+            PatientAllergyChanged::class,
+            EmrAuditListener::class.'@onAllergyChanged',
+        );
+
+        Event::listen(
+            PatientConditionChanged::class,
+            EmrAuditListener::class.'@onConditionChanged',
         );
     }
 }

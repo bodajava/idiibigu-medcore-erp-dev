@@ -21,6 +21,8 @@
 - Phase 2-D: Billing, Invoicing & Financial Core ✅
 - Phase 2-E: CRM, Telemedicine & Call Center ✅
 - Phase 2-F: Admissions, Rooms, Beds & Nursing Core ✅
+- Phase 2-G: Pharmacy & Laboratory Enhancements ✅
+- Phase 2-H: EMR Encounters & Patient Timeline ✅
 
 ### Phase 3: API Migration
 - Move end-user APIs from Next.js to Laravel

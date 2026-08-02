@@ -22,6 +22,9 @@ import { motion } from 'framer-motion'
 import { IdCard } from 'lucide-react'
 import { generatePatientCardPdf } from '@/lib/pdf-utils'
 import { toast } from 'sonner'
+import { EncountersTab } from '@/components/emr/encounters-tab'
+import { TimelineTab } from '@/components/emr/timeline-tab'
+import { ScrollText } from 'lucide-react'
 
 const vitalsData = [
   { date: 'Jan 1', systolic: 128, diastolic: 82, heartRate: 76, weight: 72, spo2: 97, temp: 36.5 },
@@ -375,6 +378,14 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
             <TestTubes className="w-3.5 h-3.5" />
             {isAr ? 'التحاليل' : 'Lab Results'} ({patientLabTests.length})
           </TabsTrigger>
+          <TabsTrigger value="encounters" className="gap-1.5 text-xs">
+            <Stethoscope className="w-3.5 h-3.5" />
+            {isAr ? 'الزيارات الطبية' : 'Encounters'}
+          </TabsTrigger>
+          <TabsTrigger value="timeline" className="gap-1.5 text-xs">
+            <ScrollText className="w-3.5 h-3.5" />
+            {isAr ? 'الخط الزمني' : 'Timeline'}
+          </TabsTrigger>
         </TabsList>
 
         {/* Vitals Tab */}
@@ -615,6 +626,16 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Encounters Tab */}
+        <TabsContent value="encounters">
+          <EncountersTab patientUuid={patient.id} patientName={patient.name} />
+        </TabsContent>
+
+        {/* Timeline Tab */}
+        <TabsContent value="timeline">
+          <TimelineTab patientUuid={patient.id} />
         </TabsContent>
       </Tabs>
     </div>
