@@ -11,6 +11,7 @@ use App\Models\PatientInsurancePolicy;
 use App\Models\User;
 use App\Services\Audit\AuditService;
 use App\Services\Insurance\InsurancePatientResponsibilityService;
+use Illuminate\Support\Str;
 
 class VerifyInsuranceEligibilityAction
 {
@@ -33,7 +34,7 @@ class VerifyInsuranceEligibilityAction
             && in_array($plan->status->value, ['active'], true);
 
         $check = InsuranceEligibilityCheck::query()->create([
-            'uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'company_id' => $policy->company_id,
             'branch_id' => $branchId,
             'patient_insurance_policy_id' => $policy->id,

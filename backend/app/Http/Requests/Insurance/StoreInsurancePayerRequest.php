@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Insurance;
 
+use App\Services\Tenant\TenantService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreInsurancePayerRequest extends FormRequest
 {
@@ -16,7 +18,11 @@ class StoreInsurancePayerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:50'],
+            'code' => [
+                'required', 'string', 'max:50',
+                Rule::unique('insurance_payers', 'code')
+                    ->where('company_id', app(TenantService::class)->activeCompanyId()),
+            ],
             'name' => ['required', 'string', 'max:150'],
             'name_ar' => ['nullable', 'string', 'max:150'],
             'payer_type' => ['required', 'in:private,government,corporate,self_funded'],

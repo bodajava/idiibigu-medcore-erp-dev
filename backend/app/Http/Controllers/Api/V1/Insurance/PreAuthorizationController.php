@@ -14,6 +14,7 @@ use App\Http\Requests\Insurance\PreAuthorizationDecisionRequest;
 use App\Http\Requests\Insurance\StorePreAuthorizationRequest;
 use App\Http\Resources\Insurance\PreAuthorizationResource;
 use App\Http\Responses\ApiResponse;
+use App\Models\Branch;
 use App\Models\Encounter;
 use App\Models\InsurancePreAuthorization;
 use App\Models\Patient;
@@ -50,7 +51,7 @@ class PreAuthorizationController extends Controller
                 $q->where('patient_id', $patientId ?? 0);
             })
             ->when($request->has('branch_uuid'), function ($q) use ($request) {
-                $branchId = \App\Models\Branch::query()->where('uuid', $request->string('branch_uuid'))->value('id');
+                $branchId = Branch::query()->where('uuid', $request->string('branch_uuid'))->value('id');
                 $q->where('branch_id', $branchId ?? 0);
             })
             ->orderByDesc('requested_at')

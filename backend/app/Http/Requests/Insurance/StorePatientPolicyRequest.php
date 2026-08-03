@@ -16,7 +16,7 @@ class StorePatientPolicyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'insurance_plan_id' => ['required', 'integer'],
+            'plan_uuid' => ['required', 'uuid'],
             'member_number' => ['required', 'string', 'max:100'],
             'policy_number' => ['required', 'string', 'max:100'],
             'group_number' => ['nullable', 'string', 'max:100'],

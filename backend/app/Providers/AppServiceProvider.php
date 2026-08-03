@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Insurance\InsuranceGatewayContract;
 use App\Events\Accounting\AccountingPeriodClosed;
 use App\Events\Accounting\AccountingPeriodLocked;
 use App\Events\Accounting\JournalPosted;
@@ -23,7 +24,6 @@ use App\Events\Laboratory\LabResultVerified;
 use App\Events\Pharmacy\MedicationDispensed;
 use App\Events\Pharmacy\StockAdjusted;
 use App\Events\UserLoggedIn;
-use App\Contracts\Insurance\InsuranceGatewayContract;
 use App\Listeners\Accounting\AccountingAuditListener;
 use App\Listeners\Accounting\PostInvoiceIssuedJournalEntryListener;
 use App\Listeners\Accounting\PostPaymentJournalEntryListener;

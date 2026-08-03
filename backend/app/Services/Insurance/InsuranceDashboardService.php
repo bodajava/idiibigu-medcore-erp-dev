@@ -6,7 +6,6 @@ namespace App\Services\Insurance;
 
 use App\Enums\InsuranceClaimStatus;
 use App\Models\InsuranceClaim;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Tenant-scoped insurance dashboard aggregates.

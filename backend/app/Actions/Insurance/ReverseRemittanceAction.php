@@ -9,6 +9,7 @@ use App\Enums\InsuranceClaimStatus;
 use App\Enums\RemittanceStatus;
 use App\Exceptions\Insurance\InvalidRemittanceTransitionException;
 use App\Models\InsuranceRemittance;
+use App\Models\Payment;
 use App\Models\User;
 use App\Services\Audit\AuditService;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +54,7 @@ class ReverseRemittanceAction
             }
 
             foreach (array_values($claims) as $claim) {
-                $payments = \App\Models\Payment::query()
+                $payments = Payment::query()
                     ->where('company_id', $locked->company_id)
                     ->where('invoice_id', $claim->invoice_id)
                     ->where('reference', 'REM:'.$locked->remittance_number)

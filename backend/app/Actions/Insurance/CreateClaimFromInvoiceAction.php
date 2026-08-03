@@ -16,6 +16,7 @@ use App\Exceptions\Insurance\PreAuthorizationUnavailableException;
 use App\Models\Encounter;
 use App\Models\InsuranceClaim;
 use App\Models\InsuranceClaimLine;
+use App\Models\InsurancePreAuthorization;
 use App\Models\Invoice;
 use App\Models\PatientInsurancePolicy;
 use App\Models\User;
@@ -44,7 +45,7 @@ class CreateClaimFromInvoiceAction
 
         $claimType = $data['claim_type'] ?? 'professional';
 
-        return DB::transaction(function () use ($invoice, $policy, $encounter, $preAuthorization, $claimType, $data, $user): InsuranceClaim {
+        return DB::transaction(function () use ($invoice, $policy, $encounter, $preAuthorization, $claimType, $user): InsuranceClaim {
             $existing = InsuranceClaim::query()
                 ->where('invoice_id', $invoice->id)
                 ->where('company_id', $invoice->company_id)
@@ -165,12 +166,12 @@ class CreateClaimFromInvoiceAction
         return $encounter;
     }
 
-    private function resolvePreAuthorization(Invoice $invoice, PatientInsurancePolicy $policy, ?string $preAuthorizationUuid): ?\App\Models\InsurancePreAuthorization
+    private function resolvePreAuthorization(Invoice $invoice, PatientInsurancePolicy $policy, ?string $preAuthorizationUuid): ?InsurancePreAuthorization
     {
         $requires = (bool) $policy->plan->requires_pre_authorization;
 
         if ($preAuthorizationUuid !== null) {
-            $preAuthorization = \App\Models\InsurancePreAuthorization::query()
+            $preAuthorization = InsurancePreAuthorization::query()
                 ->where('uuid', $preAuthorizationUuid)
                 ->where('company_id', $invoice->company_id)
                 ->where('patient_id', $invoice->patient_id)

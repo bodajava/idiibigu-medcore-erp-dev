@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\PreAuthorizationStatus;
+use App\Support\SensitiveData;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -85,7 +86,7 @@ class InsurancePreAuthorization extends Model
 
     public function getMaskedAuthorizationNumberAttribute(): ?string
     {
-        return \App\Support\SensitiveData::maskIdentifier($this->authorization_number);
+        return SensitiveData::maskIdentifier($this->authorization_number);
     }
 
     public function isCurrentlyValid(): bool

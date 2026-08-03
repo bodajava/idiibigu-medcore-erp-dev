@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Insurance;
 
 use App\Models\InsuranceClaim;
-use Illuminate\Support\Facades\Hash;
 
 /**
  * Builds the canonical payload checksum for a claim submission.

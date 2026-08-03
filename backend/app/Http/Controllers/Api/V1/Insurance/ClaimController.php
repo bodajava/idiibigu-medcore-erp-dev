@@ -18,7 +18,9 @@ use App\Http\Requests\Insurance\CreateClaimFromInvoiceRequest;
 use App\Http\Resources\Insurance\ClaimResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\InsuranceClaim;
+use App\Models\InsurancePayer;
 use App\Models\Invoice;
+use App\Models\Patient;
 use App\Services\Tenant\TenantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,13 +52,13 @@ class ClaimController extends Controller
             ->where('company_id', $companyId)
             ->when($request->has('status'), fn ($q) => $q->where('status', $request->string('status')))
             ->when($request->has('payer_uuid'), function ($q) use ($request) {
-                $payerId = \App\Models\InsurancePayer::query()
+                $payerId = InsurancePayer::query()
                     ->where('uuid', $request->string('payer_uuid'))
                     ->value('id');
                 $q->where('payer_id', $payerId ?? 0);
             })
             ->when($request->has('patient_uuid'), function ($q) use ($request) {
-                $patientId = \App\Models\Patient::query()
+                $patientId = Patient::query()
                     ->where('uuid', $request->string('patient_uuid'))
                     ->value('id');
                 $q->where('patient_id', $patientId ?? 0);

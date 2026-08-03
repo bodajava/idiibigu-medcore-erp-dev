@@ -17,10 +17,11 @@ class UpdateInsurancePlanAction
     public function execute(InsurancePlan $plan, array $data, User $user): InsurancePlan
     {
         $payer = InsurancePayer::query()
-            ->whereKey((int) $data['insurance_payer_id'])
+            ->where('uuid', $data['payer_uuid'])
+            ->where('company_id', $plan->company_id)
             ->first();
 
-        if ($payer === null || $payer->company_id !== $plan->company_id) {
+        if ($payer === null) {
             throw new CrossTenantInsuranceReferenceException('Insurance payer must belong to the active company.');
         }
 

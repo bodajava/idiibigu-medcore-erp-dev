@@ -40,6 +40,7 @@ use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -78,6 +79,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             $status = match (true) {
                 $e instanceof DomainException => $e->getStatusCode(),
+                $e instanceof UniqueConstraintViolationException => 409,
                 $e instanceof ValidationException => 422,
                 $e instanceof NotFoundHttpException => 404,
                 $e instanceof ModelNotFoundException => 404,

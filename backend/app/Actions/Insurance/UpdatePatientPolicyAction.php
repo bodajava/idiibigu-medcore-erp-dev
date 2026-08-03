@@ -16,9 +16,12 @@ class UpdatePatientPolicyAction
 
     public function execute(PatientInsurancePolicy $policy, array $data, ?User $user = null): PatientInsurancePolicy
     {
-        $plan = InsurancePlan::query()->whereKey((int) $data['insurance_plan_id'])->first();
+        $plan = InsurancePlan::query()
+            ->where('uuid', $data['plan_uuid'])
+            ->where('company_id', $policy->company_id)
+            ->first();
 
-        if ($plan === null || $plan->company_id !== $policy->company_id) {
+        if ($plan === null) {
             throw new CrossTenantInsuranceReferenceException('Insurance plan must belong to the same company as the policy.');
         }
 

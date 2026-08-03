@@ -12,6 +12,7 @@ use App\Http\Requests\Insurance\UpdateInsurancePlanRequest;
 use App\Http\Resources\Insurance\PlanResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Company;
+use App\Models\InsurancePayer;
 use App\Models\InsurancePlan;
 use App\Services\Tenant\TenantService;
 use Illuminate\Http\JsonResponse;
@@ -37,7 +38,7 @@ class PlanController extends Controller
             ->with('payer')
             ->where('company_id', $companyId)
             ->when($request->has('payer_uuid'), function ($q) use ($request) {
-                $payerId = \App\Models\InsurancePayer::query()
+                $payerId = InsurancePayer::query()
                     ->where('uuid', $request->string('payer_uuid'))
                     ->value('id');
                 $q->where('insurance_payer_id', $payerId ?? 0);

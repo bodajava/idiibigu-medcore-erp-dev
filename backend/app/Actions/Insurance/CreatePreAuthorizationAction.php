@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Insurance;
 
-use App\Enums\PatientInsurancePolicyStatus;
 use App\Enums\PreAuthorizationStatus;
 use App\Models\Encounter;
 use App\Models\InsurancePreAuthorization;

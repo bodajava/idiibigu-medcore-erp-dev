@@ -8,13 +8,14 @@ use App\Actions\Billing\RecordPaymentAction;
 use App\Enums\InsuranceClaimLineStatus;
 use App\Enums\InsuranceClaimStatus;
 use App\Enums\RemittanceStatus;
-use App\Exceptions\Accounting\ClosedAccountingPeriodException;
 use App\Exceptions\Insurance\CrossTenantInsuranceReferenceException;
 use App\Exceptions\Insurance\InvalidRemittanceTransitionException;
 use App\Exceptions\Insurance\RemittanceAlreadyAppliedException;
 use App\Exceptions\Insurance\RemittanceOverapplicationException;
 use App\Models\InsuranceClaim;
 use App\Models\InsuranceRemittance;
+use App\Models\InsuranceRemittanceLine;
+use App\Models\Invoice;
 use App\Models\User;
 use App\Services\Accounting\AccountingPeriodGuard;
 use App\Services\Audit\AuditService;
@@ -113,6 +114,7 @@ class ApplyRemittanceAction
     private function resolveLines(InsuranceRemittance $remittance, array $lines): array
     {
         $existingClaims = $remittance->lines()->pluck('insurance_claim_id')->all();
+        $seenClaims = [];
 
         $resolved = [];
 
@@ -126,9 +128,10 @@ class ApplyRemittanceAction
                 throw new CrossTenantInsuranceReferenceException('Claim must belong to the same company as the remittance.');
             }
 
-            if (in_array($claim->id, $existingClaims, true)) {
+            if (in_array($claim->id, $existingClaims, true) || in_array($claim->id, $seenClaims, true)) {
                 throw new RemittanceAlreadyAppliedException('This claim has already been applied within the remittance.');
             }
+            $seenClaims[] = $claim->id;
 
             if (! in_array($claim->status, [
                 InsuranceClaimStatus::Accepted,
@@ -155,7 +158,7 @@ class ApplyRemittanceAction
                 throw new RemittanceOverapplicationException('Total payments exceed the approved claim amount.');
             }
 
-            \App\Models\InsuranceRemittanceLine::query()->create([
+            InsuranceRemittanceLine::query()->create([
                 'remittance_id' => $remittance->id,
                 'insurance_claim_id' => $claim->id,
                 'insurance_claim_line_id' => ! empty($line['claim_line_uuid'])
@@ -207,7 +210,7 @@ class ApplyRemittanceAction
         $payments = [];
 
         foreach ($byInvoice as $invoiceId => $amount) {
-            $invoice = \App\Models\Invoice::query()->whereKey($invoiceId)->first();
+            $invoice = Invoice::query()->whereKey($invoiceId)->first();
             $amount = round($amount, 2);
 
             if ($invoice === null || $amount <= 0) {

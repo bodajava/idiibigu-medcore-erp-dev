@@ -20,9 +20,12 @@ class RegisterPatientPolicyAction
 
     public function execute(Patient $patient, array $data, ?User $user = null): PatientInsurancePolicy
     {
-        $plan = InsurancePlan::query()->whereKey((int) $data['insurance_plan_id'])->first();
+        $plan = InsurancePlan::query()
+            ->where('uuid', $data['plan_uuid'])
+            ->where('company_id', $patient->company_id)
+            ->first();
 
-        if ($plan === null || $plan->company_id !== $patient->company_id) {
+        if ($plan === null) {
             throw new CrossTenantInsuranceReferenceException('Insurance plan must belong to the same company as the patient.');
         }
 

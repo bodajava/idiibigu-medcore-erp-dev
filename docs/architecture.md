@@ -120,9 +120,14 @@ Nginx Same-Origin Gateway (:8080)
   authorization numbers) are masked at the resource layer and stored as
   ciphertext columns via `SensitiveData`; they are never logged.
 - The manual gateway (`ManualInsuranceGateway` bound to
-  `InsuranceGatewayContract`) simulates payer EDI responses locally;
+  `InsuranceGatewayContract`) records submissions as immutable attempts with
+  payload checksums and exposes explicit acknowledge/adjudicate steps;
   eligibility checks are cached per policy with a configurable TTL
-  (`config/insurance.php: eligibility_ttl_days`).
+  (`config/insurance.php: eligibility_ttl_days`). It is a real local
+  provider, not a mock fallback. **EDI/X12 and clearinghouse integrations
+  are explicitly deferred** — no external transport exists; external
+  adapters must throw `InsuranceGatewayNotConfiguredException` (503)
+  instead of faking success.
 - Claim resubmission creates a versioned child claim
   (`parent_claim_id`, `version`), carrying only the denied/partially accepted
   line amounts forward. Remittance application records insurance payments
@@ -132,6 +137,16 @@ Nginx Same-Origin Gateway (:8080)
   `total_claimed/total_approved/total_denied/total_paid`,
   `patient_responsibility`, line-level adjudication decisions, and submission
   history (attempts, channels, payload checksums).
+- Claim immutability: `insurance_claim_submissions` is append-only, each
+  attempt carries a SHA-256 `payload_checksum`, and the state machine allows
+  no backward transitions — claims at `submitted` or later cannot be
+  mutated (`INSURANCE_CLAIM_IMMUTABLE`, 409).
+- Documentation: `docs/database/insurance-revenue-cycle-schema.md`,
+  `docs/api/insurance.md`, `docs/api/insurance-claims.md`,
+  `docs/api/remittances.md`, `docs/workflows/preauthorization-lifecycle.md`,
+  `docs/workflows/insurance-claim-lifecycle.md`,
+  `docs/workflows/remittance-application.md`,
+  `docs/security/insurance-data-protection.md`.
 - The frontend consumes the domain through BFF routes under
   `frontend/src/app/api/insurance/*` with Zod contracts in
   `financial-clinical.ts`; claim lifecycle actions
