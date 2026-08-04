@@ -1,220 +1,53 @@
-import { NextResponse } from 'next/server'
-import { db } from '@/lib/db'
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { attachLaravelCookies, forwardLaravelAuth, proxyToLaravel } from '@/lib/laravel-proxy'
 
-// GET - List all users (with role info, exclude passwords)
-export async function GET() {
-  try {
-    const users = await db.user.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: {
-        roleObj: true,
-      },
-    })
+const apiUserSchema = z.object({
+  uuid: z.string(), name: z.string(), name_ar: z.string().nullable(), email: z.string(),
+  phone: z.string().nullable(), status: z.string(), role: z.string(),
+  last_login_at: z.string().nullable(), created_at: z.string().nullable(),
+})
 
-    // Remove passwords from all users
-    const usersWithoutPasswords = users.map(({ password: _, ...user }) => user)
+const listSchema = z.object({ success: z.boolean(), data: z.array(apiUserSchema) })
 
-    return NextResponse.json({
-      success: true,
-      users: usersWithoutPasswords,
-      total: usersWithoutPasswords.length,
-    })
-  } catch (error) {
-    console.error('List users error:', error)
-    return NextResponse.json(
-      { error: 'Failed to fetch users', details: String(error) },
-      { status: 500 }
-    )
-  }
+function legacyUser(user: z.infer<typeof apiUserSchema>) {
+  return { id: user.uuid, name: user.name, nameAr: user.name_ar, email: user.email, phone: user.phone, role: user.role, status: user.status, lastLogin: user.last_login_at, createdAt: user.created_at }
 }
 
-// POST - Create new user
-export async function POST(request: Request) {
-  try {
-    const body = await request.json()
-    const { email, password, name, nameAr, phone, role, roleId, status } = body
-
-    if (!email || !password || !name) {
-      return NextResponse.json(
-        { error: 'Email, password, and name are required' },
-        { status: 400 }
-      )
-    }
-
-    // Check if email already exists
-    const existingUser = await db.user.findUnique({
-      where: { email: email.toLowerCase() },
-    })
-
-    if (existingUser) {
-      return NextResponse.json(
-        { error: 'A user with this email already exists' },
-        { status: 409 }
-      )
-    }
-
-    // Resolve role - use roleId if provided, otherwise find by role name
-    let resolvedRoleId = roleId
-    if (!resolvedRoleId && role) {
-      const roleRecord = await db.role.findUnique({
-        where: { name: role },
-      })
-      resolvedRoleId = roleRecord?.id
-    }
-
-    const user = await db.user.create({
-      data: {
-        email: email.toLowerCase(),
-        password,
-        name,
-        nameAr: nameAr || null,
-        phone: phone || null,
-        role: role || 'staff',
-        roleId: resolvedRoleId || null,
-        status: status || 'active',
-        preferences: JSON.stringify({ language: 'en', theme: 'light' }),
-      },
-      include: {
-        roleObj: true,
-      },
-    })
-
-    const { password: _, ...userWithoutPassword } = user
-
-    return NextResponse.json(
-      { success: true, user: userWithoutPassword },
-      { status: 201 }
-    )
-  } catch (error) {
-    console.error('Create user error:', error)
-    return NextResponse.json(
-      { error: 'Failed to create user', details: String(error) },
-      { status: 500 }
-    )
-  }
+function mutationUser(data: unknown, fallback: { name: string; email: string; role: string }) {
+  const parsed = z.object({ data: z.object({ uuid: z.string(), name: z.string().optional(), email: z.string().optional(), role: z.string().optional(), status: z.string().optional() }) }).safeParse(data)
+  if (!parsed.success) return null
+  return { id: parsed.data.data.uuid, name: parsed.data.data.name ?? fallback.name, email: parsed.data.data.email ?? fallback.email, role: parsed.data.data.role ?? fallback.role, status: parsed.data.data.status ?? 'active' }
 }
 
-// PUT - Update user
-export async function PUT(request: Request) {
-  try {
-    const body = await request.json()
-    const { id, ...updateData } = body
-
-    if (!id) {
-      return NextResponse.json(
-        { error: 'User id is required' },
-        { status: 400 }
-      )
-    }
-
-    // Check if user exists
-    const existingUser = await db.user.findUnique({
-      where: { id },
-    })
-
-    if (!existingUser) {
-      return NextResponse.json(
-        { error: 'User not found' },
-        { status: 404 }
-      )
-    }
-
-    // If email is being updated, check for uniqueness
-    if (updateData.email && updateData.email !== existingUser.email) {
-      const emailTaken = await db.user.findUnique({
-        where: { email: updateData.email.toLowerCase() },
-      })
-      if (emailTaken) {
-        return NextResponse.json(
-          { error: 'A user with this email already exists' },
-          { status: 409 }
-        )
-      }
-    }
-
-    // If role name is provided, resolve to roleId
-    if (updateData.role && !updateData.roleId) {
-      const roleRecord = await db.role.findUnique({
-        where: { name: updateData.role },
-      })
-      if (roleRecord) {
-        updateData.roleId = roleRecord.id
-      }
-    }
-
-    // Normalize email if present
-    if (updateData.email) {
-      updateData.email = updateData.email.toLowerCase()
-    }
-
-    // Remove undefined fields
-    const cleanData: Record<string, unknown> = {}
-    for (const [key, value] of Object.entries(updateData)) {
-      if (value !== undefined) {
-        cleanData[key] = value
-      }
-    }
-
-    const user = await db.user.update({
-      where: { id },
-      data: cleanData,
-      include: {
-        roleObj: true,
-      },
-    })
-
-    const { password: _, ...userWithoutPassword } = user
-
-    return NextResponse.json({
-      success: true,
-      user: userWithoutPassword,
-    })
-  } catch (error) {
-    console.error('Update user error:', error)
-    return NextResponse.json(
-      { error: 'Failed to update user', details: String(error) },
-      { status: 500 }
-    )
-  }
+export async function GET(request: NextRequest) {
+  const result = await proxyToLaravel('/users', forwardLaravelAuth(request))
+  const parsed = listSchema.safeParse(result.data)
+  const response = parsed.success
+    ? NextResponse.json({ success: true, users: parsed.data.data.map(legacyUser), total: parsed.data.data.length }, { status: result.status })
+    : NextResponse.json(result.data, { status: result.status })
+  return attachLaravelCookies(response, result.setCookies)
 }
 
-// DELETE - Delete user
-export async function DELETE(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url)
-    const userId = searchParams.get('id')
+export async function POST(request: NextRequest) {
+  const raw: unknown = await request.json().catch(() => null)
+  const body = z.object({ name: z.string(), nameAr: z.string().optional(), email: z.string(), phone: z.string().optional(), password: z.string(), role: z.string().optional(), specialty: z.string().optional(), licenseNumber: z.string().optional() }).parse(raw)
+  const result = await proxyToLaravel('/users', { method: 'POST', body: { name: body.name, name_ar: body.nameAr, email: body.email, phone: body.phone, password: body.password, role: body.role ?? 'staff', specialty: body.specialty, license_number: body.licenseNumber }, ...forwardLaravelAuth(request) })
+  const user = mutationUser(result.data, { name: body.name, email: body.email, role: body.role ?? 'staff' })
+  return attachLaravelCookies(NextResponse.json(result.status === 201 && user ? { success: true, user } : result.data, { status: result.status }), result.setCookies)
+}
 
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'User id is required' },
-        { status: 400 }
-      )
-    }
+export async function PUT(request: NextRequest) {
+  const raw: unknown = await request.json().catch(() => null)
+  const body = z.object({ id: z.string(), name: z.string().optional(), nameAr: z.string().optional(), email: z.string().optional(), phone: z.string().optional(), password: z.string().optional(), role: z.string().optional(), specialty: z.string().optional(), licenseNumber: z.string().optional() }).parse(raw)
+  const result = await proxyToLaravel(`/users/${body.id}`, { method: 'PUT', body: { name: body.name, name_ar: body.nameAr, email: body.email, phone: body.phone, password: body.password, role: body.role, specialty: body.specialty, license_number: body.licenseNumber }, ...forwardLaravelAuth(request) })
+  const user = mutationUser(result.data, { name: body.name ?? '', email: body.email ?? '', role: body.role ?? 'staff' })
+  return attachLaravelCookies(NextResponse.json(result.status === 200 && user ? { success: true, user } : result.data, { status: result.status }), result.setCookies)
+}
 
-    const existingUser = await db.user.findUnique({
-      where: { id: userId },
-    })
-
-    if (!existingUser) {
-      return NextResponse.json(
-        { error: 'User not found' },
-        { status: 404 }
-      )
-    }
-
-    await db.user.delete({
-      where: { id: userId },
-    })
-
-    return NextResponse.json({
-      success: true,
-      message: 'User deleted successfully',
-    })
-  } catch (error) {
-    console.error('Delete user error:', error)
-    return NextResponse.json(
-      { error: 'Failed to delete user', details: String(error) },
-      { status: 500 }
-    )
-  }
+export async function DELETE(request: NextRequest) {
+  const id = request.nextUrl.searchParams.get('id')
+  if (!id) return NextResponse.json({ error: 'User id is required' }, { status: 400 })
+  const result = await proxyToLaravel(`/users/${id}`, { method: 'DELETE', ...forwardLaravelAuth(request) })
+  return attachLaravelCookies(NextResponse.json(result.status === 200 ? { success: true, message: 'User deleted' } : result.data, { status: result.status }), result.setCookies)
 }

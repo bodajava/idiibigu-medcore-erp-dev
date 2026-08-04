@@ -470,7 +470,7 @@ export function SettingsPage() {
   // User dialog
   const [userDialogOpen, setUserDialogOpen] = useState(false)
   const [userEditingId, setUserEditingId] = useState<string | null>(null)
-  const [userForm, setUserForm] = useState({ name: '', nameAr: '', email: '', phone: '', password: '', role: 'staff' })
+  const [userForm, setUserForm] = useState({ name: '', nameAr: '', email: '', phone: '', password: '', role: 'staff', specialty: '', licenseNumber: '' })
 
   // Role dialog
   const [roleDialogOpen, setRoleDialogOpen] = useState(false)
@@ -540,7 +540,7 @@ export function SettingsPage() {
   // User CRUD handlers
   const openAddUserDialog = useCallback(() => {
     setUserEditingId(null)
-    setUserForm({ name: '', nameAr: '', email: '', phone: '', password: '', role: 'staff' })
+    setUserForm({ name: '', nameAr: '', email: '', phone: '', password: '', role: 'staff', specialty: '', licenseNumber: '' })
     setUserDialogOpen(true)
   }, [])
 
@@ -553,6 +553,8 @@ export function SettingsPage() {
       phone: user.phone || '',
       password: '',
       role: user.role || 'staff',
+      specialty: '',
+      licenseNumber: '',
     })
     setUserDialogOpen(true)
   }, [])
@@ -560,6 +562,10 @@ export function SettingsPage() {
   const handleSaveUser = useCallback(async () => {
     if (!userForm.name || !userForm.email) {
       toast.error(isAr ? 'الاسم والبريد الإلكتروني مطلوبان' : 'Name and email are required')
+      return
+    }
+    if (userForm.role === 'doctor' && (!userForm.specialty || !userForm.licenseNumber)) {
+      toast.error(isAr ? 'التخصص ورقم الترخيص مطلوبان للطبيب' : 'Specialty and license number are required for doctors')
       return
     }
     try {
@@ -576,6 +582,8 @@ export function SettingsPage() {
         if (userForm.nameAr) rawPayload.nameAr = userForm.nameAr
         if (userForm.phone) rawPayload.phone = userForm.phone
         if (userForm.password) rawPayload.password = userForm.password
+        if (userForm.specialty) rawPayload.specialty = userForm.specialty
+        if (userForm.licenseNumber) rawPayload.licenseNumber = userForm.licenseNumber
 
         const parsed = updateUserRequestSchema.safeParse(rawPayload)
         if (!parsed.success) {
@@ -600,6 +608,8 @@ export function SettingsPage() {
         }
         if (userForm.nameAr) rawPayload.nameAr = userForm.nameAr
         if (userForm.phone) rawPayload.phone = userForm.phone
+        if (userForm.specialty) rawPayload.specialty = userForm.specialty
+        if (userForm.licenseNumber) rawPayload.licenseNumber = userForm.licenseNumber
 
         const parsed = createUserRequestSchema.safeParse(rawPayload)
         if (!parsed.success) {
@@ -1445,14 +1455,20 @@ export function SettingsPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {rolesList.map((r) => (
-                        <SelectItem key={r.id} value={r.name} className="text-xs">
+                      {rolesList.filter((r) => ['doctor', 'staff', 'nurse', 'receptionist'].includes(r.name.toLowerCase())).map((r) => (
+                        <SelectItem key={r.id} value={r.name.toLowerCase()} className="text-xs">
                           {isAr && r.nameAr ? r.nameAr : r.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
+                {userForm.role === 'doctor' && (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5"><Label className="text-xs font-medium">{isAr ? 'التخصص' : 'Specialty'}</Label><Input value={userForm.specialty} onChange={(event) => setUserForm((previous) => ({ ...previous, specialty: event.target.value }))} className="h-9 text-sm" /></div>
+                    <div className="space-y-1.5"><Label className="text-xs font-medium">{isAr ? 'رقم الترخيص' : 'License number'}</Label><Input value={userForm.licenseNumber} onChange={(event) => setUserForm((previous) => ({ ...previous, licenseNumber: event.target.value }))} className="h-9 text-sm" /></div>
+                  </div>
+                )}
               </div>
               <DialogFooter className="gap-2">
                 <Button variant="outline" size="sm" onClick={() => setUserDialogOpen(false)}>

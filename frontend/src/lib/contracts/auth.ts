@@ -109,6 +109,8 @@ export const createUserRequestSchema = z.object({
   role: z.string().optional(),
   roleId: z.string().optional(),
   status: z.string().optional(),
+  specialty: z.string().optional(),
+  licenseNumber: z.string().optional(),
 })
 
 export type CreateUserRequest = z.infer<typeof createUserRequestSchema>
@@ -123,6 +125,8 @@ export const updateUserRequestSchema = z.object({
   role: z.string().optional(),
   roleId: z.string().optional(),
   status: z.string().optional(),
+  specialty: z.string().optional(),
+  licenseNumber: z.string().optional(),
 })
 
 export type UpdateUserRequest = z.infer<typeof updateUserRequestSchema>

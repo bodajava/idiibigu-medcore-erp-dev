@@ -62,8 +62,14 @@ export function LoginPage() {
   const isAr = language === 'ar'
 
   // Login state
+  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [dateOfBirth, setDateOfBirth] = useState('')
+  const [gender, setGender] = useState<'male' | 'female'>('male')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
   const [loginLoading, setLoginLoading] = useState(false)
@@ -123,14 +129,74 @@ export function LoginPage() {
     }
   }, [email, password, t, resolveSession, setLoginPage])
 
+  const handleRegister = useCallback(async () => {
+    setEmailError(null)
+    setPasswordError(null)
+
+    if (!name.trim() || !phone.trim()) {
+      toast.error(t('common.required'))
+      return
+    }
+    if (!validateEmail(email)) {
+      setEmailError(email.trim() ? 'login.emailInvalid' : 'login.emailRequired')
+      return
+    }
+    if (password.length < 10) {
+      setPasswordError('login.passwordShort')
+      return
+    }
+    if (password !== passwordConfirmation) {
+      setPasswordError('login.passwordMismatch')
+      return
+    }
+
+    setLoginLoading(true)
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          password,
+          password_confirmation: passwordConfirmation,
+          gender,
+          locale: language,
+          ...(dateOfBirth ? { date_of_birth: dateOfBirth } : {}),
+        }),
+      })
+      const json: unknown = await response.json().catch(() => null)
+      if (!response.ok) {
+        const message = typeof json === 'object' && json !== null && 'error' in json
+          ? JSON.stringify(json)
+          : t('login.failed')
+        toast.error(message)
+        return
+      }
+
+      await resolveSession()
+      setLoginPage(false)
+      toast.success(t('login.registrationSuccess'))
+    } catch {
+      toast.error(t('login.serverError'))
+    } finally {
+      setLoginLoading(false)
+    }
+  }, [dateOfBirth, email, gender, language, name, password, passwordConfirmation, phone, resolveSession, setLoginPage, t])
+
   // Keyboard submit
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') handleLogin()
+      if (e.key === 'Enter') {
+        if (mode === 'register') void handleRegister()
+        else void handleLogin()
+      }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [handleLogin])
+  }, [handleLogin, handleRegister, mode])
 
   return (
     <div dir={dir} className="fixed inset-0 z-50 flex overflow-hidden">
@@ -241,7 +307,7 @@ export function LoginPage() {
         initial={{ opacity: 0, x: isAr ? -40 : 40 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.5, ease: 'easeOut' }}
-        className="relative flex flex-col items-center justify-center flex-1 w-full lg:w-[45%] bg-white px-6 py-8 sm:px-10"
+        className="relative flex flex-1 w-full flex-col items-center justify-start overflow-y-auto bg-white px-6 py-8 sm:px-10 lg:w-[45%] lg:justify-center"
       >
         {/* Background gradient accent for mobile */}
         <div
@@ -291,10 +357,10 @@ export function LoginPage() {
             className="space-y-2 text-center lg:text-start"
           >
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
-              {t('login.welcomeBack')}
+              {t(mode === 'register' ? 'login.registerTitle' : 'login.welcomeBack')}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {t('login.signInPrompt')}
+              {t(mode === 'register' ? 'login.registerPrompt' : 'login.signInPrompt')}
             </p>
           </motion.div>
 
@@ -305,6 +371,35 @@ export function LoginPage() {
             transition={{ delay: 0.35, duration: 0.4 }}
             className="space-y-5"
           >
+            {mode === 'register' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="register-name" className="text-sm font-medium">{t('login.fullName')}</Label>
+                  <Input id="register-name" value={name} onChange={(event) => setName(event.target.value)} className="h-11 text-base" autoComplete="name" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="register-phone" className="text-sm font-medium">{t('login.phone')}</Label>
+                  <Input id="register-phone" value={phone} onChange={(event) => setPhone(event.target.value)} className="h-11 text-base" dir="ltr" autoComplete="tel" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="register-dob" className="text-sm font-medium">{t('login.dateOfBirth')}</Label>
+                  <Input id="register-dob" type="date" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} className="h-11 text-base" />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="register-gender" className="text-sm font-medium">{t('login.gender')}</Label>
+                  <select
+                    id="register-gender"
+                    value={gender}
+                    onChange={(event) => setGender(event.target.value === 'female' ? 'female' : 'male')}
+                    className="h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+                  >
+                    <option value="male">{t('login.genderMale')}</option>
+                    <option value="female">{t('login.genderFemale')}</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
             {/* Email */}
             <div className="space-y-1.5">
               <Label htmlFor="login-email" className="text-sm font-medium">
@@ -386,8 +481,28 @@ export function LoginPage() {
               </AnimatePresence>
             </div>
 
+            {mode === 'register' && (
+              <div className="space-y-1.5">
+                <Label htmlFor="register-password-confirmation" className="text-sm font-medium">
+                  {t('login.confirmPassword')}
+                </Label>
+                <div className="relative">
+                  <Lock className="absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" size={16} />
+                  <Input
+                    id="register-password-confirmation"
+                    type={showPassword ? 'text' : 'password'}
+                    value={passwordConfirmation}
+                    onChange={(event) => setPasswordConfirmation(event.target.value)}
+                    className="ps-10 h-11 text-base"
+                    dir="ltr"
+                    autoComplete="new-password"
+                  />
+                </div>
+              </div>
+            )}
+
             {/* Remember / Forgot */}
-            <div className="flex items-center justify-between">
+            {mode === 'login' && <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Checkbox
                   id="remember"
@@ -408,12 +523,12 @@ export function LoginPage() {
               >
                 {t('login.forgotPassword')}
               </button>
-            </div>
+            </div>}
 
             {/* Login Button */}
             <motion.div whileTap={{ scale: 0.98 }}>
               <Button
-                onClick={handleLogin}
+                onClick={() => { if (mode === 'register') void handleRegister(); else void handleLogin() }}
                 disabled={loginLoading}
                 className="w-full h-11 text-sm font-semibold text-white transition-all duration-200 hover:shadow-lg hover:shadow-[#038387]/25"
                 style={{
@@ -423,16 +538,33 @@ export function LoginPage() {
                 {loginLoading ? (
                   <span className="flex items-center gap-2">
                     <Loader2 className="animate-spin" size={16} />
-                    {t('login.signingIn')}
+                    {t(mode === 'register' ? 'login.registering' : 'login.signingIn')}
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
-                    {t('login.signIn')}
+                    {t(mode === 'register' ? 'login.createAccount' : 'login.signIn')}
                     <ArrowIcon size={16} />
                   </span>
                 )}
               </Button>
             </motion.div>
+
+            <div className="flex items-center justify-center gap-2 text-sm">
+              <span className="text-muted-foreground">
+                {t(mode === 'register' ? 'login.haveAccount' : 'login.noAccount')}
+              </span>
+              <button
+                type="button"
+                className="font-semibold text-[#038387] hover:underline"
+                onClick={() => {
+                  setMode(mode === 'register' ? 'login' : 'register')
+                  setEmailError(null)
+                  setPasswordError(null)
+                }}
+              >
+                {t(mode === 'register' ? 'login.backToSignIn' : 'login.createAccount')}
+              </button>
+            </div>
           </motion.div>
 
         </div>

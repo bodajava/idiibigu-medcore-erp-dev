@@ -21,6 +21,7 @@ import {
 } from 'recharts'
 import { motion } from 'framer-motion'
 import { useState } from 'react'
+import { toast } from 'sonner'
 
 // ─── Data ───────────────────────────────────────────────────────────────────
 
@@ -108,12 +109,12 @@ const channelData = [
 ]
 
 const followUps = [
-  { id: 1, patient: 'Sarah Miller', type: 'call' as const, due: '2025-01-16', staff: 'Dr. Amira Hassan', overdue: true },
-  { id: 2, patient: 'Robert Chen', type: 'email' as const, due: '2025-01-16', staff: 'Nurse Lina', overdue: true },
-  { id: 3, patient: 'Ahmed Al-Zahrani', type: 'visit' as const, due: '2025-01-17', staff: 'Dr. Khalid Nour', overdue: false },
-  { id: 4, patient: 'Lisa Wong', type: 'call' as const, due: '2025-01-18', staff: 'Reception Team', overdue: false },
-  { id: 5, patient: 'Fatima Al-Sayed', type: 'email' as const, due: '2025-01-19', staff: 'Dr. Amira Hassan', overdue: false },
-  { id: 6, patient: 'James Thompson', type: 'visit' as const, due: '2025-01-20', staff: 'Nurse Lina', overdue: false },
+  { id: 1, patient: 'Sarah Miller', phone: '+201000000101', type: 'call' as const, due: '2025-01-16', staff: 'Dr. Amira Hassan', overdue: true },
+  { id: 2, patient: 'Robert Chen', phone: '+201000000102', type: 'email' as const, due: '2025-01-16', staff: 'Nurse Lina', overdue: true },
+  { id: 3, patient: 'Ahmed Al-Zahrani', phone: '+201000000103', type: 'visit' as const, due: '2025-01-17', staff: 'Dr. Khalid Nour', overdue: false },
+  { id: 4, patient: 'Lisa Wong', phone: '+201000000104', type: 'call' as const, due: '2025-01-18', staff: 'Reception Team', overdue: false },
+  { id: 5, patient: 'Fatima Al-Sayed', phone: '+201000000105', type: 'email' as const, due: '2025-01-19', staff: 'Dr. Amira Hassan', overdue: false },
+  { id: 6, patient: 'James Thompson', phone: '+201000000106', type: 'visit' as const, due: '2025-01-20', staff: 'Nurse Lina', overdue: false },
 ]
 
 const ratingDistribution = [
@@ -204,6 +205,7 @@ export function CRMPage() {
   const isAr = language === 'ar'
   const [activeFunnelStage, setActiveFunnelStage] = useState<string | null>(null)
   const [selectedReferral, setSelectedReferral] = useState<string | null>(null)
+  const [visibleFollowUps, setVisibleFollowUps] = useState(followUps)
 
   const totalLeads = kanbanColumns.reduce((sum, col) => sum + col.leads.length, 0)
   const wonLeadsCol = kanbanColumns[4]
@@ -616,7 +618,7 @@ export function CRMPage() {
                   <div>
                     <CardTitle className="text-base font-semibold">{t('crm.FollowUpReminders')}</CardTitle>
                     <CardDescription className="text-xs">
-                      {followUps.filter(f => f.overdue).length} {t('crm.overdue')}
+                      {visibleFollowUps.filter(f => f.overdue).length} {t('crm.overdue')}
                     </CardDescription>
                   </div>
                 </div>
@@ -625,7 +627,7 @@ export function CRMPage() {
             <CardContent className="p-0">
               <ScrollArea className="h-[420px]">
                 <div className="divide-y">
-                  {followUps.map((fu) => {
+                  {visibleFollowUps.map((fu) => {
                     const FUIcon = getFollowUpIcon(fu.type)
                     return (
                       <div key={fu.id} className={`flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors cursor-pointer ${fu.overdue ? 'bg-rose-500/5' : ''}`}>
@@ -653,7 +655,7 @@ export function CRMPage() {
                         <div className="flex items-center gap-1 shrink-0">
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => { window.location.href = `tel:${fu.phone}` }}>
                                 <Phone className="w-3.5 h-3.5" />
                               </Button>
                             </TooltipTrigger>
@@ -661,7 +663,7 @@ export function CRMPage() {
                           </Tooltip>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => { window.location.href = `sms:${fu.phone}` }}>
                                 <Send className="w-3.5 h-3.5" />
                               </Button>
                             </TooltipTrigger>
@@ -669,7 +671,7 @@ export function CRMPage() {
                           </Tooltip>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0">
+                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => { setVisibleFollowUps((items) => items.filter((item) => item.id !== fu.id)); toast.success(t('crm.followUpCompleted')) }}>
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                               </Button>
                             </TooltipTrigger>

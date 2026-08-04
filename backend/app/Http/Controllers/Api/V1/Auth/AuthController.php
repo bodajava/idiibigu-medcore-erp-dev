@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
+use App\Actions\Auth\RegisterPatientAccountAction;
 use App\Actions\Tenant\SetActiveContextAction;
 use App\Exceptions\Tenant\TenantContextRequiredException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterPatientRequest;
 use App\Http\Requests\Auth\SetContextRequest;
 use App\Http\Resources\Auth\AuthResource;
 use App\Http\Responses\ApiResponse;
@@ -33,7 +35,29 @@ class AuthController extends Controller
         private readonly TenantContext $tenantContext,
         private readonly PermissionService $permissionService,
         private readonly SetActiveContextAction $setActiveContext,
+        private readonly RegisterPatientAccountAction $registerPatientAccount,
     ) {}
+
+    public function register(RegisterPatientRequest $request): JsonResponse
+    {
+        $registered = $this->registerPatientAccount->execute($request->validated());
+        $user = $registered['user'];
+        $company = $registered['company'];
+        $branch = $registered['branch'];
+
+        Auth::guard('web')->login($user);
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
+
+        $this->setActiveContext->execute($user, $company, $branch);
+
+        return ApiResponse::success(
+            new AuthResource($user, [$company], $company, [$branch], $branch, []),
+            null,
+            Response::HTTP_CREATED,
+        );
+    }
 
     public function login(LoginRequest $request): JsonResponse
     {

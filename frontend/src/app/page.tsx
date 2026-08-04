@@ -39,6 +39,7 @@ import { PharmacyReorderDialog } from '@/components/dialogs/pharmacy-reorder-dia
 import { CommandPalette } from '@/components/layout/command-palette'
 import { PageBreadcrumb } from '@/components/layout/page-breadcrumb'
 import { LoginPage } from '@/components/auth/login-page'
+import { PatientPortalPage } from '@/components/patient-portal/patient-portal-page'
 import { motion } from 'framer-motion'
 import { Toaster } from '@/components/ui/sonner'
 
@@ -80,7 +81,7 @@ const queryClient = new QueryClient({
 })
 
 export default function Home() {
-  const { currentPage, sidebarOpen, language, dir, sessionState, loginPage, resolveSession, patientDialogOpen, appointmentDialogOpen, labOrderDialogOpen, prescriptionDialogOpen, invoiceDialogOpen, reorderDialogOpen, commandPaletteOpen, closePatientDialog, closeAppointmentDialog, closeLabOrderDialog, closePrescriptionDialog, closeInvoiceDialog, closeReorderDialog, openCommandPalette, closeCommandPalette } = useAppStore()
+  const { currentPage, sidebarOpen, language, dir, sessionState, currentUser, loginPage, resolveSession, patientDialogOpen, appointmentDialogOpen, labOrderDialogOpen, prescriptionDialogOpen, invoiceDialogOpen, reorderDialogOpen, commandPaletteOpen, closePatientDialog, closeAppointmentDialog, closeLabOrderDialog, closePrescriptionDialog, closeInvoiceDialog, closeReorderDialog, openCommandPalette, closeCommandPalette } = useAppStore()
   // Expose store on window for E2E testing
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -143,18 +144,23 @@ export default function Home() {
     )
   }
 
+  if (currentUser?.role === 'patient') {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <PatientPortalPage />
+      </QueryClientProvider>
+    )
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <div className="min-h-screen bg-background">
         <AppSidebar />
         <motion.main
           initial={false}
-          animate={{
-            marginRight: dir === 'rtl' && sidebarOpen ? 272 : 0,
-            marginLeft: dir === 'ltr' && sidebarOpen ? 272 : 0,
-          }}
-          transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-          className="min-h-screen flex flex-col min-w-0 w-full overflow-x-hidden"
+          className={`min-h-screen min-w-0 flex flex-col overflow-x-hidden transition-[margin] duration-300 ease-in-out ${
+            sidebarOpen ? 'lg:ms-[272px]' : 'lg:ms-[72px]'
+          }`}
         >
           <AppHeader />
           <motion.div

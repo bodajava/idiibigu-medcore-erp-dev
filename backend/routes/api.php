@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\V1\Laboratory\LabTestCatalogController;
 use App\Http\Controllers\Api\V1\Maintenance\MaintenanceController;
 use App\Http\Controllers\Api\V1\Nursing\NursingController;
 use App\Http\Controllers\Api\V1\PatientController;
+use App\Http\Controllers\Api\V1\PatientPortalController;
 use App\Http\Controllers\Api\V1\Pharmacy\MedicationCatalogController;
 use App\Http\Controllers\Api\V1\Pharmacy\MedicationController;
 use App\Http\Controllers\Api\V1\Pharmacy\MedicationImportController;
@@ -51,6 +52,7 @@ use App\Http\Controllers\Api\V1\Procurement\SupplierReturnController;
 use App\Http\Controllers\Api\V1\Rooms\BedController;
 use App\Http\Controllers\Api\V1\Rooms\RoomController;
 use App\Http\Controllers\Api\V1\Rooms\WardController;
+use App\Http\Controllers\Api\V1\UserManagementController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
@@ -75,12 +77,26 @@ Route::name('api.v1.')->prefix('v1')->group(function () {
     // Auth
     Route::prefix('auth')->name('auth.')->group(function () {
         Route::post('/login', [AuthController::class, 'login'])->name('login');
+        Route::post('/register', [AuthController::class, 'register'])
+            ->middleware('throttle:5,1')
+            ->name('register');
         Route::middleware('auth:sanctum')->group(function () {
             Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
             Route::get('/me', [AuthController::class, 'me'])->name('me');
             Route::put('/context', [AuthController::class, 'context'])->name('context');
             Route::get('/permissions', [AuthController::class, 'permissions'])->name('permissions');
         });
+    });
+
+    Route::get('/patient-portal/dashboard', [PatientPortalController::class, 'dashboard'])
+        ->middleware('auth:sanctum')
+        ->name('patient-portal.dashboard');
+
+    Route::middleware(['auth:sanctum', 'tenant.context'])->prefix('users')->name('users.')->group(function () {
+        Route::get('/', [UserManagementController::class, 'index'])->middleware('permission:users.view')->name('index');
+        Route::post('/', [UserManagementController::class, 'store'])->middleware('permission:users.create')->name('store');
+        Route::put('{uuid}', [UserManagementController::class, 'update'])->whereUuid('uuid')->middleware('permission:users.update')->name('update');
+        Route::delete('{uuid}', [UserManagementController::class, 'destroy'])->whereUuid('uuid')->middleware('permission:users.delete')->name('destroy');
     });
 
     // Clinical - Patients, Doctors, Appointments

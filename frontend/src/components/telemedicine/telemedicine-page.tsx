@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -67,6 +68,8 @@ const chatMessages = [
   { id: '4', sender: 'doctor', message: 'That\'s normal for 2 weeks post-op. Let me check your wound via camera.', time: '10:35 AM' },
 ]
 
+type ChatMessage = (typeof chatMessages)[number]
+
 const vitalCards = [
   { label: 'Heart Rate', labelAr: 'معدل ضربات القلب', value: '76 bpm', unit: 'bpm', status: 'normal', icon: Heart, color: 'text-rose-500', lastUpdate: '2 min ago' },
   { label: 'Blood Pressure', labelAr: 'ضغط الدم', value: '124/80', unit: 'mmHg', status: 'normal', icon: Activity, color: 'text-blue-500', lastUpdate: '2 min ago' },
@@ -99,6 +102,88 @@ export function TelemedicinePage() {
   const [isRecording, setIsRecording] = useState(false)
   const [callDuration, setCallDuration] = useState(0)
   const [chatInput, setChatInput] = useState('')
+  const [messages, setMessages] = useState<ChatMessage[]>(chatMessages)
+  const [isScreenSharing, setIsScreenSharing] = useState(false)
+  const localVideoRef = useRef<HTMLVideoElement>(null)
+  const localStreamRef = useRef<MediaStream | null>(null)
+  const screenStreamRef = useRef<MediaStream | null>(null)
+
+  const attachPreview = (stream: MediaStream | null) => {
+    if (localVideoRef.current) localVideoRef.current.srcObject = stream
+  }
+
+  const stopScreenShare = () => {
+    screenStreamRef.current?.getTracks().forEach((track) => track.stop())
+    screenStreamRef.current = null
+    setIsScreenSharing(false)
+    attachPreview(localStreamRef.current)
+  }
+
+  const endCall = () => {
+    screenStreamRef.current?.getTracks().forEach((track) => track.stop())
+    localStreamRef.current?.getTracks().forEach((track) => track.stop())
+    screenStreamRef.current = null
+    localStreamRef.current = null
+    attachPreview(null)
+    setIsScreenSharing(false)
+    setIsCallActive(false)
+    setIsMuted(false)
+    setIsCameraOff(false)
+    setCallDuration(0)
+  }
+
+  const startCall = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+      localStreamRef.current = stream
+      setIsCallActive(true)
+      setIsMuted(false)
+      setIsCameraOff(false)
+      requestAnimationFrame(() => attachPreview(stream))
+    } catch {
+      toast.error(isAr ? 'تعذر الوصول إلى الكاميرا أو الميكروفون' : 'Camera or microphone access was denied')
+    }
+  }
+
+  const toggleMute = () => {
+    const nextMuted = !isMuted
+    localStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = !nextMuted })
+    setIsMuted(nextMuted)
+  }
+
+  const toggleCamera = () => {
+    const nextOff = !isCameraOff
+    localStreamRef.current?.getVideoTracks().forEach((track) => { track.enabled = !nextOff })
+    setIsCameraOff(nextOff)
+  }
+
+  const toggleScreenShare = async () => {
+    if (isScreenSharing) {
+      stopScreenShare()
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
+      screenStreamRef.current = stream
+      setIsScreenSharing(true)
+      attachPreview(stream)
+      stream.getVideoTracks()[0]?.addEventListener('ended', stopScreenShare, { once: true })
+    } catch {
+      toast.error(isAr ? 'لم تبدأ مشاركة الشاشة' : 'Screen sharing was not started')
+    }
+  }
+
+  const sendMessage = (text: string = chatInput) => {
+    const message = text.trim()
+    if (!message) return
+    setMessages((current) => [...current, {
+      id: crypto.randomUUID(),
+      sender: 'doctor',
+      message,
+      time: new Date().toLocaleTimeString(isAr ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' }),
+    }])
+    setChatInput('')
+  }
 
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null
@@ -109,6 +194,11 @@ export function TelemedicinePage() {
     }
     return () => { if (interval) clearInterval(interval) }
   }, [isCallActive])
+
+  useEffect(() => () => {
+    screenStreamRef.current?.getTracks().forEach((track) => track.stop())
+    localStreamRef.current?.getTracks().forEach((track) => track.stop())
+  }, [])
 
   const formatDuration = (seconds: number) => {
     const mins = Math.floor(seconds / 60)
@@ -240,7 +330,8 @@ export function TelemedicinePage() {
                           variant="ghost"
                           size="icon"
                           className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-sm"
-                          onClick={() => setIsMuted(!isMuted)}
+                          onClick={toggleMute}
+                          aria-label={isMuted ? (isAr ? 'تشغيل الميكروفون' : 'Unmute microphone') : (isAr ? 'كتم الميكروفون' : 'Mute microphone')}
                         >
                           {isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
                         </Button>
@@ -248,7 +339,8 @@ export function TelemedicinePage() {
                           variant="ghost"
                           size="icon"
                           className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-sm"
-                          onClick={() => setIsCameraOff(!isCameraOff)}
+                          onClick={toggleCamera}
+                          aria-label={isCameraOff ? (isAr ? 'تشغيل الكاميرا' : 'Turn camera on') : (isAr ? 'إيقاف الكاميرا' : 'Turn camera off')}
                         >
                           {isCameraOff ? <VideoOff className="w-5 h-5" /> : <Video className="w-5 h-5" />}
                         </Button>
@@ -256,8 +348,10 @@ export function TelemedicinePage() {
                           variant="ghost"
                           size="icon"
                           className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-sm"
+                          onClick={toggleScreenShare}
+                          aria-label={isScreenSharing ? (isAr ? 'إيقاف مشاركة الشاشة' : 'Stop sharing screen') : (isAr ? 'مشاركة الشاشة' : 'Share screen')}
                         >
-                          <Monitor className="w-5 h-5" />
+                          {isScreenSharing ? <WifiOff className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
                         </Button>
                         <Button
                           variant="ghost"
@@ -271,7 +365,8 @@ export function TelemedicinePage() {
                           variant="ghost"
                           size="icon"
                           className="h-12 w-12 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/30"
-                          onClick={() => { setIsCallActive(false); setCallDuration(0) }}
+                          onClick={endCall}
+                          aria-label={isAr ? 'إنهاء المكالمة' : 'End call'}
                         >
                           <PhoneOff className="w-5 h-5" />
                         </Button>
@@ -283,9 +378,9 @@ export function TelemedicinePage() {
                 {/* Small self-view */}
                 {isCallActive && (
                   <div className="absolute bottom-20 right-4 w-36 h-24 rounded-xl bg-gray-800 border-2 border-white/20 overflow-hidden">
-                    <div className="w-full h-full flex items-center justify-center">
-                      <span className="text-xs text-white/60">Your Camera</span>
-                    </div>
+                    <video ref={localVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
+                    {isCameraOff && !isScreenSharing && <div className="absolute inset-0 bg-gray-900 flex items-center justify-center"><VideoOff className="h-5 w-5 text-white/60" /></div>}
+                    <span className="absolute bottom-1 start-1 rounded bg-black/60 px-1.5 py-0.5 text-[9px] text-white">{isScreenSharing ? (isAr ? 'شاشتك' : 'Your screen') : (isAr ? 'كاميرتك' : 'Your camera')}</span>
                   </div>
                 )}
               </div>
@@ -336,7 +431,7 @@ export function TelemedicinePage() {
               <TabsContent value="chat" className="flex-1 flex flex-col m-0 p-0 min-h-[400px]">
                 <ScrollArea className="flex-1 p-4">
                   <div className="space-y-3">
-                    {chatMessages.map((msg) => (
+                    {messages.map((msg) => (
                       <div key={msg.id} className={`flex ${msg.sender === 'doctor' ? 'justify-end' : 'justify-start'} gap-2`}>
                         {msg.sender === 'patient' && (
                           <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center shrink-0 mt-1">
@@ -365,7 +460,7 @@ export function TelemedicinePage() {
                 <div className="px-3 py-2 border-t border-border/50">
                   <div className="flex flex-wrap gap-1.5 mb-2">
                     {quickMessages.map((msg) => (
-                      <Badge key={msg.label} variant="outline" className="text-[10px] cursor-pointer hover:bg-[#038387] hover:text-white hover:border-[#038387] transition-all duration-200 py-1.5 px-3 rounded-full">
+                      <Badge key={msg.label} variant="outline" role="button" tabIndex={0} onClick={() => sendMessage(isAr ? msg.labelAr : msg.label)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') sendMessage(isAr ? msg.labelAr : msg.label) }} className="text-[10px] cursor-pointer hover:bg-[#038387] hover:text-white hover:border-[#038387] transition-all duration-200 py-1.5 px-3 rounded-full">
                         {isAr ? msg.labelAr : msg.label}
                       </Badge>
                     ))}
@@ -374,10 +469,11 @@ export function TelemedicinePage() {
                     <input
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
+                      onKeyDown={(event) => { if (event.key === 'Enter') sendMessage() }}
                       placeholder={isAr ? 'اكتب رسالة...' : 'Type a message...'}
                       className="flex-1 h-9 px-3 rounded-lg bg-muted/50 border border-border/50 text-sm focus:outline-none focus:ring-1 focus:ring-[#038387]/30 input-glow"
                     />
-                    <Button size="icon" className="h-9 w-9 btn-brand text-white shrink-0">
+                    <Button size="icon" className="h-9 w-9 btn-brand text-white shrink-0" onClick={() => sendMessage()} disabled={!chatInput.trim()}>
                       <Send className="w-4 h-4" />
                     </Button>
                   </div>
@@ -503,7 +599,7 @@ export function TelemedicinePage() {
                     <Button
                       size="sm"
                       className="h-7 text-xs btn-brand text-white"
-                      onClick={() => setIsCallActive(true)}
+                      onClick={startCall}
                     >
                       <Video className="w-3 h-3 mr-1" />
                       {isAr ? 'انضمام' : 'Join'}

@@ -114,4 +114,9 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    'public_registration' => [
+        'company_code' => env('PUBLIC_REGISTRATION_COMPANY_CODE', 'CMP-001'),
+        'branch_code' => env('PUBLIC_REGISTRATION_BRANCH_CODE', 'BR-001'),
+    ],
+
 ];

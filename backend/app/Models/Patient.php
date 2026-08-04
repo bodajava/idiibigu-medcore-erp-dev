@@ -18,7 +18,7 @@ class Patient extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'uuid', 'company_id', 'branch_id', 'medical_record_number', 'name', 'name_ar',
+        'uuid', 'company_id', 'branch_id', 'user_id', 'medical_record_number', 'name', 'name_ar',
         'national_id', 'date_of_birth', 'gender', 'phone', 'email', 'blood_type',
         'marital_status', 'nationality', 'address', 'emergency_contact',
         'insurance_provider', 'insurance_policy_number', 'insurance_expiry_date',
@@ -59,8 +59,28 @@ class Patient extends Model
         return $this->belongsTo(Branch::class);
     }
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);
+    }
+
+    public function prescriptions(): HasMany
+    {
+        return $this->hasMany(Prescription::class);
+    }
+
+    public function labOrders(): HasMany
+    {
+        return $this->hasMany(LabOrder::class);
+    }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
     }
 }

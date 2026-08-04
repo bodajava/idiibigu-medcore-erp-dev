@@ -106,25 +106,39 @@ export interface LaravelLoginResult {
   setCookies: string[]
 }
 
-export async function laravelLogin(email: string, password: string): Promise<LaravelLoginResult> {
-  const csrfResponse = await fetch(`${LARAVEL_BASE}/sanctum/csrf-cookie`, {
+export async function laravelCsrf(): Promise<{
+  cookies: string
+  headers: Record<string, string>
+  setCookies: string[]
+}> {
+  const response = await fetch(`${LARAVEL_BASE}/sanctum/csrf-cookie`, {
     method: 'GET',
     headers: { 'Accept': 'application/json' },
     cache: 'no-store',
   })
-  const csrfCookies = csrfResponse.headers.getSetCookie()
-  const cookieHeader = csrfCookies.map((c) => c.split(';')[0]).join('; ')
+  const setCookies = response.headers.getSetCookie()
+  const cookies = setCookies.map((cookie) => cookie.split(';')[0]).join('; ')
+
+  return {
+    cookies,
+    headers: { 'X-XSRF-TOKEN': extractXsrfToken(cookies) },
+    setCookies,
+  }
+}
+
+export async function laravelLogin(email: string, password: string): Promise<LaravelLoginResult> {
+  const csrf = await laravelCsrf()
 
   const result = await proxyToLaravel('/auth/login', {
     method: 'POST',
     body: { email, password },
-    headers: { 'X-XSRF-TOKEN': extractXsrfToken(cookieHeader) },
-    cookies: cookieHeader,
+    headers: csrf.headers,
+    cookies: csrf.cookies,
   })
 
   return {
     status: result.status,
     data: result.data,
-    setCookies: [...csrfCookies, ...result.setCookies],
+    setCookies: [...csrf.setCookies, ...result.setCookies],
   }
 }
