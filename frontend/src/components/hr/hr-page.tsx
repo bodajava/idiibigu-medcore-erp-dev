@@ -1,5 +1,5 @@
 'use client'
-import { useT } from '@/lib/i18n';
+import { useT, type TranslationKey } from '@/lib/i18n';
 
 import { useAppStore } from '@/store/app-store'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -177,7 +177,7 @@ const recentTransactions = [
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function getStatusBadge(status: string, t: (key: string) => string) {
+function getStatusBadge(status: string, t: (key: TranslationKey, params?: Record<string, string | number>) => string) {
   const map: Record<string, { label: string; color: string }> = {
     active: { label: t('hr.Active'), color: 'bg-emerald-500/10 text-emerald-600' },
     'on-leave': { label: t('hr.OnLeave'), color: 'bg-amber-500/10 text-amber-600' },
