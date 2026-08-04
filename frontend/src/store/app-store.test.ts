@@ -112,7 +112,7 @@ describe('auth session state', () => {
     expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/auth/context', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ company_uuid: 'company-1' }),
+      body: JSON.stringify({ company_uuid: 'company-1', branch_uuid: 'branch-1' }),
       credentials: 'include',
     })
     const state = useAppStore.getState()

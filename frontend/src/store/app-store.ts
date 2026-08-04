@@ -11,6 +11,7 @@ export type PageKey =
   | 'prescriptions'
   | 'laboratory'
   | 'pharmacy'
+  | 'procurement'
   | 'billing'
   | 'insurance'
   | 'rooms'
@@ -161,7 +162,7 @@ export const useAppStore = create<AppState>()(
   setLanguage: (lang) => set({ language: lang, dir: lang === 'ar' ? 'rtl' : 'ltr' }),
   // Auth actions
   resolveSession: async () => {
-    console.log("resolveSession called"); try {
+    try {
       const res = await fetch('/api/auth/me', { credentials: 'include' })
       if (!res.ok) {
         set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
@@ -176,11 +177,20 @@ export const useAppStore = create<AppState>()(
       }
 
       let envelope = json.data
-      if (envelope.active_company === null && envelope.companies.length > 0) {
+      if ((envelope.active_company === null || envelope.active_branch === null) && envelope.companies.length > 0) {
+        const companyUuid = envelope.active_company?.uuid ?? envelope.companies[0]?.uuid
+        const branchUuid = envelope.active_branch?.uuid ?? envelope.branches[0]?.uuid
+        if (companyUuid === undefined) {
+          throw new Error('Authenticated user has no resolvable company context')
+        }
+        const contextPayload = {
+          company_uuid: companyUuid,
+          ...(branchUuid ? { branch_uuid: branchUuid } : {}),
+        }
         await fetch('/api/auth/context', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ company_uuid: envelope.companies[0]?.uuid }),
+          body: JSON.stringify(contextPayload),
           credentials: 'include',
         })
         const refreshed = await fetch('/api/auth/me', { credentials: 'include' })
@@ -206,7 +216,7 @@ export const useAppStore = create<AppState>()(
   },
   login: (user) => set({ sessionState: 'authenticated', currentUser: user, loginPage: false }),
   logout: async () => {
-    console.log("resolveSession called"); try {
+    try {
       await fetch('/api/auth/logout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

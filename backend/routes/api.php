@@ -25,6 +25,13 @@ use App\Http\Controllers\Api\V1\Insurance\PayerController;
 use App\Http\Controllers\Api\V1\Insurance\PlanController;
 use App\Http\Controllers\Api\V1\Insurance\PreAuthorizationController;
 use App\Http\Controllers\Api\V1\Insurance\RemittanceController;
+use App\Http\Controllers\Api\V1\Inventory\GoodsReceiptController;
+use App\Http\Controllers\Api\V1\Inventory\InventoryDashboardController;
+use App\Http\Controllers\Api\V1\Inventory\InventoryItemController;
+use App\Http\Controllers\Api\V1\Inventory\ReorderController;
+use App\Http\Controllers\Api\V1\Inventory\StockCountController;
+use App\Http\Controllers\Api\V1\Inventory\StockTransferController;
+use App\Http\Controllers\Api\V1\Inventory\WarehouseController;
 use App\Http\Controllers\Api\V1\Laboratory\LabOrderController;
 use App\Http\Controllers\Api\V1\Laboratory\LabTestCatalogController;
 use App\Http\Controllers\Api\V1\Maintenance\MaintenanceController;
@@ -35,6 +42,12 @@ use App\Http\Controllers\Api\V1\Pharmacy\MedicationController;
 use App\Http\Controllers\Api\V1\Pharmacy\MedicationImportController;
 use App\Http\Controllers\Api\V1\Pharmacy\PrescriptionController;
 use App\Http\Controllers\Api\V1\Pharmacy\StockController;
+use App\Http\Controllers\Api\V1\Procurement\ProcurementDashboardController;
+use App\Http\Controllers\Api\V1\Procurement\PurchaseOrderController;
+use App\Http\Controllers\Api\V1\Procurement\PurchaseRequisitionController;
+use App\Http\Controllers\Api\V1\Procurement\SupplierController;
+use App\Http\Controllers\Api\V1\Procurement\SupplierInvoiceController;
+use App\Http\Controllers\Api\V1\Procurement\SupplierReturnController;
 use App\Http\Controllers\Api\V1\Rooms\BedController;
 use App\Http\Controllers\Api\V1\Rooms\RoomController;
 use App\Http\Controllers\Api\V1\Rooms\WardController;
@@ -632,5 +645,235 @@ Route::name('api.v1.')->prefix('v1')->group(function () {
                 ->whereUuid('patientUuid')
                 ->middleware('permission:encounters.view');
         });
+
+        // ─── Procurement & Enterprise Inventory ─────────────────────────────────
+
+        // Suppliers
+        Route::prefix('procurement/suppliers')->name('procurement.suppliers.')->group(function () {
+            Route::get('/', [SupplierController::class, 'index'])->name('index')
+                ->middleware('permission:suppliers.view');
+            Route::post('/', [SupplierController::class, 'store'])->name('store')
+                ->middleware('permission:suppliers.manage');
+            Route::get('{uuid}', [SupplierController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:suppliers.view');
+            Route::put('{uuid}', [SupplierController::class, 'update'])->name('update')
+                ->whereUuid('uuid')
+                ->middleware('permission:suppliers.manage');
+        });
+
+        // Warehouses
+        Route::prefix('inventory/warehouses')->name('inventory.warehouses.')->group(function () {
+            Route::get('/', [WarehouseController::class, 'index'])->name('index')
+                ->middleware('permission:warehouses.view');
+            Route::post('/', [WarehouseController::class, 'store'])->name('store')
+                ->middleware('permission:warehouses.manage');
+            Route::get('{uuid}', [WarehouseController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:warehouses.view');
+            Route::put('{uuid}', [WarehouseController::class, 'update'])->name('update')
+                ->whereUuid('uuid')
+                ->middleware('permission:warehouses.manage');
+            Route::get('{uuid}/locations', [WarehouseController::class, 'locations'])->name('locations.index')
+                ->whereUuid('uuid')
+                ->middleware('permission:warehouses.view');
+            Route::post('{uuid}/locations', [WarehouseController::class, 'storeLocation'])->name('locations.store')
+                ->whereUuid('uuid')
+                ->middleware('permission:warehouses.manage');
+        });
+
+        // Inventory Items
+        Route::prefix('inventory/items')->name('inventory.items.')->group(function () {
+            Route::get('/', [InventoryItemController::class, 'index'])->name('index')
+                ->middleware('permission:inventory-items.view');
+            Route::post('/', [InventoryItemController::class, 'store'])->name('store')
+                ->middleware('permission:inventory-items.manage');
+            Route::get('{uuid}', [InventoryItemController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:inventory-items.view');
+            Route::put('{uuid}', [InventoryItemController::class, 'update'])->name('update')
+                ->whereUuid('uuid')
+                ->middleware('permission:inventory-items.manage');
+            Route::get('{uuid}/availability', [InventoryItemController::class, 'availability'])->name('availability')
+                ->whereUuid('uuid')
+                ->middleware('permission:inventory-stock.view');
+            Route::get('{uuid}/movements', [InventoryItemController::class, 'movements'])->name('movements')
+                ->whereUuid('uuid')
+                ->middleware('permission:inventory-stock.view');
+            Route::get('{uuid}/lots', [InventoryItemController::class, 'lots'])->name('lots')
+                ->whereUuid('uuid')
+                ->middleware('permission:inventory-stock.view');
+        });
+
+        // Purchase Requisitions
+        Route::prefix('procurement/requisitions')->name('procurement.requisitions.')->group(function () {
+            Route::get('/', [PurchaseRequisitionController::class, 'index'])->name('index')
+                ->middleware('permission:purchase-requisitions.view');
+            Route::post('/', [PurchaseRequisitionController::class, 'store'])->name('store')
+                ->middleware('permission:purchase-requisitions.create');
+            Route::get('{uuid}', [PurchaseRequisitionController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-requisitions.view');
+            Route::put('{uuid}', [PurchaseRequisitionController::class, 'update'])->name('update')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-requisitions.create');
+            Route::post('{uuid}/submit', [PurchaseRequisitionController::class, 'submit'])->name('submit')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-requisitions.create');
+            Route::post('{uuid}/approve', [PurchaseRequisitionController::class, 'approve'])->name('approve')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-requisitions.approve');
+            Route::post('{uuid}/reject', [PurchaseRequisitionController::class, 'reject'])->name('reject')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-requisitions.approve');
+            Route::post('{uuid}/convert-to-purchase-order', [PurchaseRequisitionController::class, 'convertToPurchaseOrder'])->name('convert-to-po')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-orders.create');
+            Route::post('{uuid}/cancel', [PurchaseRequisitionController::class, 'cancel'])->name('cancel')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-requisitions.create');
+        });
+
+        // Purchase Orders
+        Route::prefix('procurement/purchase-orders')->name('procurement.purchase-orders.')->group(function () {
+            Route::get('/', [PurchaseOrderController::class, 'index'])->name('index')
+                ->middleware('permission:purchase-orders.view');
+            Route::post('/', [PurchaseOrderController::class, 'store'])->name('store')
+                ->middleware('permission:purchase-orders.create');
+            Route::get('{uuid}', [PurchaseOrderController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-orders.view');
+            Route::put('{uuid}', [PurchaseOrderController::class, 'update'])->name('update')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-orders.create');
+            Route::post('{uuid}/approve', [PurchaseOrderController::class, 'approve'])->name('approve')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-orders.approve');
+            Route::post('{uuid}/send', [PurchaseOrderController::class, 'send'])->name('send')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-orders.send');
+            Route::post('{uuid}/acknowledge', [PurchaseOrderController::class, 'acknowledge'])->name('acknowledge')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-orders.send');
+            Route::post('{uuid}/cancel', [PurchaseOrderController::class, 'cancel'])->name('cancel')
+                ->whereUuid('uuid')
+                ->middleware('permission:purchase-orders.create');
+        });
+
+        // Goods Receipts
+        Route::prefix('inventory/goods-receipts')->name('inventory.goods-receipts.')->group(function () {
+            Route::get('/', [GoodsReceiptController::class, 'index'])->name('index')
+                ->middleware('permission:goods-receipts.view');
+            Route::post('/', [GoodsReceiptController::class, 'store'])->name('store')
+                ->middleware('permission:goods-receipts.create');
+            Route::get('{uuid}', [GoodsReceiptController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:goods-receipts.view');
+            Route::post('{uuid}/inspect', [GoodsReceiptController::class, 'inspect'])->name('inspect')
+                ->whereUuid('uuid')
+                ->middleware('permission:goods-receipts.inspect');
+            Route::post('{uuid}/post', [GoodsReceiptController::class, 'post'])->name('post')
+                ->whereUuid('uuid')
+                ->middleware('permission:goods-receipts.post');
+        });
+
+        // Stock Transfers
+        Route::prefix('inventory/transfers')->name('inventory.transfers.')->group(function () {
+            Route::get('/', [StockTransferController::class, 'index'])->name('index')
+                ->middleware('permission:stock-transfers.view');
+            Route::post('/', [StockTransferController::class, 'store'])->name('store')
+                ->middleware('permission:stock-transfers.create');
+            Route::get('{uuid}', [StockTransferController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:stock-transfers.view');
+            Route::post('{uuid}/approve', [StockTransferController::class, 'approve'])->name('approve')
+                ->whereUuid('uuid')
+                ->middleware('permission:stock-transfers.approve');
+            Route::post('{uuid}/ship', [StockTransferController::class, 'ship'])->name('ship')
+                ->whereUuid('uuid')
+                ->middleware('permission:stock-transfers.ship');
+            Route::post('{uuid}/receive', [StockTransferController::class, 'receive'])->name('receive')
+                ->whereUuid('uuid')
+                ->middleware('permission:stock-transfers.receive');
+            Route::post('{uuid}/cancel', [StockTransferController::class, 'cancel'])->name('cancel')
+                ->whereUuid('uuid')
+                ->middleware('permission:stock-transfers.create');
+        });
+
+        // Supplier Returns
+        Route::prefix('procurement/supplier-returns')->name('procurement.supplier-returns.')->group(function () {
+            Route::get('/', [SupplierReturnController::class, 'index'])->name('index')
+                ->middleware('permission:supplier-returns.view');
+            Route::post('/', [SupplierReturnController::class, 'store'])->name('store')
+                ->middleware('permission:supplier-returns.manage');
+            Route::get('{uuid}', [SupplierReturnController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:supplier-returns.view');
+            Route::post('{uuid}/approve', [SupplierReturnController::class, 'approve'])->name('approve')
+                ->whereUuid('uuid')
+                ->middleware('permission:supplier-returns.manage');
+            Route::post('{uuid}/ship', [SupplierReturnController::class, 'ship'])->name('ship')
+                ->whereUuid('uuid')
+                ->middleware('permission:supplier-returns.manage');
+            Route::post('{uuid}/credit', [SupplierReturnController::class, 'credit'])->name('credit')
+                ->whereUuid('uuid')
+                ->middleware('permission:supplier-returns.manage');
+            Route::post('{uuid}/close', [SupplierReturnController::class, 'close'])->name('close')
+                ->whereUuid('uuid')
+                ->middleware('permission:supplier-returns.manage');
+        });
+
+        // Stock Counts
+        Route::prefix('inventory/stock-counts')->name('inventory.stock-counts.')->group(function () {
+            Route::get('/', [StockCountController::class, 'index'])->name('index')
+                ->middleware('permission:stock-counts.view');
+            Route::post('/', [StockCountController::class, 'store'])->name('store')
+                ->middleware('permission:stock-counts.create');
+            Route::get('{uuid}', [StockCountController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:stock-counts.view');
+            Route::post('{uuid}/submit', [StockCountController::class, 'submit'])->name('submit')
+                ->whereUuid('uuid')
+                ->middleware('permission:stock-counts.create');
+            Route::post('{uuid}/approve', [StockCountController::class, 'approve'])->name('approve')
+                ->whereUuid('uuid')
+                ->middleware('permission:stock-counts.approve');
+            Route::post('{uuid}/post', [StockCountController::class, 'post'])->name('post')
+                ->whereUuid('uuid')
+                ->middleware('permission:stock-counts.post');
+        });
+
+        // Reorder Rules & Suggestions
+        Route::prefix('inventory/reorder-rules')->name('inventory.reorder-rules.')->group(function () {
+            Route::get('/', [ReorderController::class, 'indexRules'])->name('index')
+                ->middleware('permission:reorder-rules.view');
+            Route::post('/', [ReorderController::class, 'storeRule'])->name('store')
+                ->middleware('permission:reorder-rules.manage');
+        });
+        Route::get('inventory/reorder-suggestions', [ReorderController::class, 'suggestions'])->name('inventory.reorder-suggestions')
+            ->middleware('permission:reorder-rules.view');
+
+        // Supplier Invoices
+        Route::prefix('procurement/supplier-invoices')->name('procurement.supplier-invoices.')->group(function () {
+            Route::get('/', [SupplierInvoiceController::class, 'index'])->name('index')
+                ->middleware('permission:supplier-invoices.view');
+            Route::post('/', [SupplierInvoiceController::class, 'store'])->name('store')
+                ->middleware('permission:supplier-invoices.create');
+            Route::get('{uuid}', [SupplierInvoiceController::class, 'show'])->name('show')
+                ->whereUuid('uuid')
+                ->middleware('permission:supplier-invoices.view');
+            Route::post('{uuid}/match', [SupplierInvoiceController::class, 'match'])->name('match')
+                ->whereUuid('uuid')
+                ->middleware('permission:supplier-invoices.approve');
+            Route::post('{uuid}/approve', [SupplierInvoiceController::class, 'approve'])->name('approve')
+                ->whereUuid('uuid')
+                ->middleware('permission:supplier-invoices.approve');
+        });
+
+        // Dashboards
+        Route::get('procurement/dashboard', [ProcurementDashboardController::class, 'show'])->name('procurement.dashboard')
+            ->middleware('permission:purchase-orders.view');
+        Route::get('inventory/dashboard', [InventoryDashboardController::class, 'show'])->name('inventory.dashboard')
+            ->middleware('permission:inventory-stock.view');
     });
 });

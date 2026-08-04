@@ -153,6 +153,20 @@ Nginx Same-Origin Gateway (:8080)
   (validate/submit/acknowledge/adjudicate/resubmit/close/cancel) and
   remittance actions (apply/reverse) are proxied to the Laravel endpoints.
 
+### Procurement & Enterprise Inventory (Phase 2-J)
+- Tenant- and branch-scoped suppliers, warehouses, inventory items, purchase
+  requisitions, purchase orders, goods receipts, transfers, returns, stock
+  counts, reorder rules, and supplier invoices live under `api/v1`.
+- Stock-changing actions use database transactions and row locks. On-hand,
+  reserved, and available quantities are recorded as decimal strings; no UI
+  mutation fabricates success or falls back to static stock data.
+- The browser uses same-origin Next.js BFF routes under `/api/procurement/*`
+  and `/api/inventory/*`. Zod validates every envelope before TanStack Query
+  exposes it to the bilingual responsive UI.
+- Pharmacy reorder creates a real purchase requisition referencing an actual
+  tenant inventory item and warehouse. See `docs/api/procurement-inventory.md`
+  and `docs/workflows/procure-to-stock.md`.
+
 ## Testing Isolation
 
 - Tests run exclusively against in-memory SQLite

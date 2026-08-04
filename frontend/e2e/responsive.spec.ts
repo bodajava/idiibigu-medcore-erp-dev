@@ -112,6 +112,7 @@ const PAGES = [
         await expect(dialog).toBeHidden({ timeout: 45000 });
       }
   }, expectedEn: 'Pharmacy', expectedAr: 'الصيدلية' },
+  { name: 'Procurement', menuEn: 'Procurement & Inventory', action: null, expectedEn: 'Procurement & Inventory', expectedAr: 'المشتريات والمخزون' },
   { name: 'Medication Catalog', menuEn: 'Pharmacy', action: async (page: Page) => {
       const tab = page.getByRole('tab', { name: /Catalog|الكتالوج/i }).first();
       if (await tab.isVisible()) {

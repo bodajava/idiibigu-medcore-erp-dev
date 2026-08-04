@@ -25,6 +25,9 @@ export default function globalTeardown() {
           }
 
           safeDelete(\\App\\Models\\Appointment::class, ${m.appointment_id});
+          \\App\\Models\\PurchaseRequisition::where('company_id', ${m.company_id})->delete();
+          safeDelete(\\App\\Models\\InventoryItem::class, ${m.inventory_item_id});
+          safeDelete(\\App\\Models\\Warehouse::class, ${m.warehouse_id});
           safeDelete(\\App\\Models\\Patient::class, ${m.patient_id});
           safeDelete(\\App\\Models\\Doctor::class, ${m.doctor_profile_id});
 

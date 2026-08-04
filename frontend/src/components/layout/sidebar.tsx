@@ -12,7 +12,7 @@ import {
   LayoutDashboard, Users, CalendarDays, Stethoscope, FileText,
   FlaskConical, Pill, Receipt, BedDouble, HeartPulse, UserCog, ShieldCheck,
   Megaphone, Calculator, BarChart3, Brain, Settings, Bell, Video,
-  ChevronLeft, ChevronRight, Activity, Building2, X
+  ChevronLeft, ChevronRight, Activity, Building2, X, Warehouse
 } from 'lucide-react'
 
 interface NavItem {
@@ -31,6 +31,7 @@ const navItems: NavItem[] = [
   { id: 'telemedicine', icon: Video, group: 'clinical' },
   { id: 'laboratory', icon: FlaskConical, badge: 3, group: 'diagnostics' },
   { id: 'pharmacy', icon: Pill, badge: 2, group: 'diagnostics' },
+  { id: 'procurement', icon: Warehouse, group: 'operations' },
   { id: 'billing', icon: Receipt, badge: 5, group: 'finance' },
   { id: 'insurance', icon: ShieldCheck, badge: 3, group: 'finance' },
   { id: 'rooms', icon: BedDouble, group: 'operations' },

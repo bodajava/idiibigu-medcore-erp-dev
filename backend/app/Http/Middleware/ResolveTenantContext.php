@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 class ResolveTenantContext
 {
     public function __construct(
-        private readonly TenantContext $tenantContext
+        private readonly TenantContext $tenantContext,
     ) {}
 
     public function handle(Request $request, Closure $next): Response

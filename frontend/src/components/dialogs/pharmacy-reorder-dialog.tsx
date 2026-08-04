@@ -2,6 +2,7 @@
 import { useT } from '@/lib/i18n';
 
 import { useState, useMemo } from 'react'
+import { toast } from 'sonner'
 import { useAppStore } from '@/store/app-store'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -15,8 +16,8 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
-import { ShoppingCart, AlertTriangle, Info } from 'lucide-react'
-import { useMedications } from '@/hooks/use-financial-clinical-api'
+import { ShoppingCart, Info, LoaderCircle } from 'lucide-react'
+import { useCreateRequisition, useInventoryItems, useWarehouses } from '@/hooks/use-procurement-api'
 
 export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { language } = useAppStore()
@@ -24,13 +25,15 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
   const isAr = language === 'ar'
   const [medicineId, setMedicineId] = useState('')
   const [reorderQty, setReorderQty] = useState(50)
-  const [supplier, setSupplier] = useState('')
   const [priority, setPriority] = useState('')
   const [deliveryDate, setDeliveryDate] = useState('')
   const [notes, setNotes] = useState('')
 
-  const { data: realMedications = [] } = useMedications()
-  const selectedMedicine = useMemo(() => realMedications.find(m => m.uuid === medicineId), [realMedications, medicineId])
+  const [warehouseId, setWarehouseId] = useState('')
+  const { data: inventoryItems = [], isLoading: itemsLoading } = useInventoryItems()
+  const { data: warehouses = [], isLoading: warehousesLoading } = useWarehouses()
+  const createRequisition = useCreateRequisition()
+  const selectedMedicine = useMemo(() => inventoryItems.find((item) => item.uuid === medicineId), [inventoryItems, medicineId])
 
   const getPriorityColor = (p: string) => {
     switch (p) {
@@ -53,10 +56,36 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
   const resetForm = () => {
     setMedicineId('')
     setReorderQty(50)
-    setSupplier('')
+    setWarehouseId('')
     setPriority('')
     setDeliveryDate('')
     setNotes('')
+  }
+
+  const handleSubmit = () => {
+    if (!medicineId || !warehouseId || !priority || reorderQty < 1) {
+      toast.error(t('procurement.completeRequired'))
+      return
+    }
+    const line = {
+      item_uuid: medicineId,
+      quantity: reorderQty,
+      ...(notes ? { justification: notes } : {}),
+    }
+    createRequisition.mutate({
+      warehouse_uuid: warehouseId,
+      priority: priority as 'normal' | 'urgent' | 'critical',
+      ...(deliveryDate ? { needed_by: deliveryDate } : {}),
+      ...(notes ? { notes } : {}),
+      lines: [line],
+    }, {
+      onSuccess: () => {
+        toast.success(t('procurement.requisitionCreated'))
+        resetForm()
+        onOpenChange(false)
+      },
+      onError: (error: Error) => toast.error(error.message),
+    })
   }
 
   return (
@@ -76,15 +105,14 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
         </div>
 
         <div className="px-6 py-4 space-y-5 overflow-y-auto max-h-[calc(90vh-200px)]">
-          {/* Not-integrated notice */}
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/50">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/50">
+            <ShoppingCart className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <div>
-              <p className="text-xs font-medium text-amber-800 dark:text-amber-200">
-                {t('pharmacy-reorder.ReorderSubmissionNot')}
+              <p className="text-xs font-medium text-emerald-800 dark:text-emerald-200">
+                {t('procurement.realWorkflow')}
               </p>
-              <p className="text-[10px] text-amber-700 dark:text-amber-300">
-                {t('pharmacy-reorder.ThereIsNoBackendEndp')}
+              <p className="text-[10px] text-emerald-700 dark:text-emerald-300">
+                {t('procurement.realWorkflowDesc')}
               </p>
             </div>
           </div>
@@ -92,15 +120,15 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
           {/* Medicine Selection */}
           <div className="space-y-2">
             <Label className="text-xs font-medium">{t('pharmacy-reorder.Medicine')}</Label>
-            <Select value={medicineId} onValueChange={(v) => setMedicineId(v)} disabled>
+            <Select value={medicineId} onValueChange={(v) => setMedicineId(v)} disabled={itemsLoading || createRequisition.isPending}>
               <SelectTrigger className="h-10">
                 <SelectValue placeholder={t('pharmacy-reorder.SelectMedicine')} />
               </SelectTrigger>
               <SelectContent>
-                {realMedications.map(m => (
+                {inventoryItems.map(m => (
                   <SelectItem key={m.uuid} value={m.uuid}>
                     <span className="flex items-center gap-2">
-                      <span>{m.generic_name}</span>
+                      <span>{isAr && m.name_ar ? m.name_ar : m.name}</span>
                       <span className="text-muted-foreground text-xs">({m.sku})</span>
                     </span>
                   </SelectItem>
@@ -126,19 +154,19 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
               <div className="grid grid-cols-2 gap-4 text-xs">
                 <div>
                   <span className="text-muted-foreground">{t('pharmacy-reorder.Generic')}:</span>
-                  <span className="font-medium ml-1">{selectedMedicine.generic_name}</span>
+                  <span className="font-medium ms-1">{isAr && selectedMedicine.name_ar ? selectedMedicine.name_ar : selectedMedicine.name}</span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">{t('pharmacy-reorder.Form')}:</span>
-                  <span className="font-medium ml-1">{selectedMedicine.dosage_form}</span>
+                  <span className="font-medium ms-1">{selectedMedicine.item_type ?? '—'}</span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">{t('pharmacy-reorder.Strength')}:</span>
-                  <span className="font-medium ml-1">{selectedMedicine.strength}</span>
+                  <span className="font-medium ms-1">{selectedMedicine.category ?? '—'}</span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">{t('pharmacy-reorder.Unit')}:</span>
-                  <span className="font-medium ml-1">{selectedMedicine.unit || '—'}</span>
+                  <span className="font-medium ms-1">{selectedMedicine.base_unit}</span>
                 </div>
               </div>
               <p className="text-[10px] text-muted-foreground">
@@ -153,7 +181,7 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
           <div className="space-y-2">
             <Label className="text-xs font-medium">{t('pharmacy-reorder.ReorderQuantity')}</Label>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setReorderQty(Math.max(1, reorderQty - 10))} disabled>
+              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setReorderQty(Math.max(1, reorderQty - 10))} disabled={createRequisition.isPending}>
                 <span className="sr-only">-</span>−
               </Button>
               <Input
@@ -162,31 +190,28 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
                 className="h-9 text-center font-semibold text-sm flex-1"
                 value={reorderQty}
                 onChange={e => setReorderQty(Math.max(1, parseInt(e.target.value) || 1))}
-                disabled
+                disabled={createRequisition.isPending}
               />
-              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setReorderQty(reorderQty + 10)} disabled>
+              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setReorderQty(reorderQty + 10)} disabled={createRequisition.isPending}>
                 <span className="sr-only">+</span>+
               </Button>
             </div>
           </div>
 
-          {/* Supplier */}
+          {/* Warehouse */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{t('pharmacy-reorder.Supplier')}</Label>
-            <Input
-              placeholder={t('pharmacy-reorder.SupplierName')}
-              className="h-10 text-sm"
-              value={supplier}
-              onChange={e => setSupplier(e.target.value)}
-              disabled
-            />
+            <Label className="text-xs font-medium">{t('procurement.warehouse')}</Label>
+            <Select value={warehouseId} onValueChange={setWarehouseId} disabled={warehousesLoading || createRequisition.isPending}>
+              <SelectTrigger className="h-10"><SelectValue placeholder={t('procurement.selectWarehouse')} /></SelectTrigger>
+              <SelectContent>{warehouses.map((warehouse) => <SelectItem key={warehouse.uuid} value={warehouse.uuid}>{isAr && warehouse.name_ar ? warehouse.name_ar : warehouse.name}</SelectItem>)}</SelectContent>
+            </Select>
           </div>
 
           {/* Priority & Delivery Date */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label className="text-xs font-medium">{t('pharmacy-reorder.Priority')}</Label>
-              <Select value={priority} onValueChange={setPriority} disabled>
+              <Select value={priority} onValueChange={setPriority} disabled={createRequisition.isPending}>
                 <SelectTrigger className="h-10">
                   <SelectValue placeholder={t('pharmacy-reorder.SelectPriority')} />
                 </SelectTrigger>
@@ -207,7 +232,7 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
                 className="h-10 text-sm"
                 value={deliveryDate}
                 onChange={e => setDeliveryDate(e.target.value)}
-                disabled
+                disabled={createRequisition.isPending}
               />
             </div>
           </div>
@@ -221,7 +246,7 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
               className="text-xs resize-none"
               value={notes}
               onChange={e => setNotes(e.target.value)}
-              disabled
+              disabled={createRequisition.isPending}
             />
           </div>
         </div>
@@ -232,16 +257,12 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
             {t('pharmacy-reorder.Cancel')}
           </Button>
           <Button
-            className="text-sm bg-[#038387]/40 cursor-not-allowed text-white"
-            disabled
-            onClick={() => {
-              if (priority) {
-                // badge display only; submission is intentionally disabled (no backend endpoint)
-              }
-            }}
+            className="text-sm bg-[#038387] hover:bg-[#038387]/90 text-white"
+            disabled={createRequisition.isPending || !medicineId || !warehouseId || !priority}
+            onClick={handleSubmit}
           >
-            <AlertTriangle className="w-4 h-4 mr-2" />
-            {t('pharmacy-reorder.SubmissionDisabled')}
+            {createRequisition.isPending ? <LoaderCircle className="w-4 h-4 me-2 animate-spin" /> : <ShoppingCart className="w-4 h-4 me-2" />}
+            {createRequisition.isPending ? t('common.saving') : t('procurement.submitRequisition')}
           </Button>
         </div>
       </DialogContent>

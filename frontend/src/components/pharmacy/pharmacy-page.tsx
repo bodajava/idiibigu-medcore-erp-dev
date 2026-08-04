@@ -214,6 +214,7 @@ export function PharmacyPage() {
             {t('pharmacy.purchaseOrder')}
           </Button>
           <Button
+            data-testid="pharmacy-create-requisition"
             variant="outline"
             size="sm"
             className="border-amber-300 text-amber-700 hover:bg-amber-50"

@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000';
+const port = new URL(baseURL).port || '3000';
+
 export default defineConfig({
   timeout: 120000,
   testDir: './e2e',
@@ -12,16 +15,16 @@ export default defineConfig({
   globalSetup: require.resolve('./e2e/global-setup'),
   globalTeardown: require.resolve('./e2e/global-teardown'),
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
+    command: `npx next dev -p ${port}`,
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
     env: {
       LARAVEL_API_URL: 'http://localhost:8080/api/v1',
-      NEXT_PUBLIC_APP_URL: 'http://localhost:3000'
+      NEXT_PUBLIC_APP_URL: baseURL
     }
   },
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL,
     trace: 'on',
   },
   projects: [

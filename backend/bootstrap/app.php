@@ -23,12 +23,34 @@ use App\Exceptions\Insurance\PolicyNotActiveException;
 use App\Exceptions\Insurance\PreAuthorizationUnavailableException;
 use App\Exceptions\Insurance\RemittanceAlreadyAppliedException;
 use App\Exceptions\Insurance\RemittanceOverapplicationException;
+use App\Exceptions\Inventory\CrossCompanyTransferException;
+use App\Exceptions\Inventory\DocumentImmutableException;
+use App\Exceptions\Inventory\ExpiredLotException;
+use App\Exceptions\Inventory\InventoryInsufficientStockException;
+use App\Exceptions\Inventory\LotExpiryRequiredException;
+use App\Exceptions\Inventory\NegativeStockException;
+use App\Exceptions\Inventory\NonPositiveQuantityException;
+use App\Exceptions\Inventory\OverReceiptException;
+use App\Exceptions\Inventory\QuarantinedLotException;
+use App\Exceptions\Inventory\SerialNumberRequiredException;
+use App\Exceptions\Inventory\StockCountVarianceRequiresApprovalException;
+use App\Exceptions\Inventory\WarehouseAccessDeniedException;
 use App\Exceptions\Laboratory\InvalidLabTransitionException;
 use App\Exceptions\Laboratory\VerifiedResultImmutableException;
 use App\Exceptions\Pharmacy\ExpiredBatchException;
 use App\Exceptions\Pharmacy\InsufficientStockException;
 use App\Exceptions\Pharmacy\InvalidDispensingException;
 use App\Exceptions\Pharmacy\InvalidPrescriptionTransitionException;
+use App\Exceptions\Procurement\AccountingConfigurationRequiredException;
+use App\Exceptions\Procurement\DuplicateSupplierInvoiceException;
+use App\Exceptions\Procurement\InvalidGoodsReceiptTransitionException;
+use App\Exceptions\Procurement\InvalidPurchaseOrderTransitionException;
+use App\Exceptions\Procurement\InvalidRequisitionTransitionException;
+use App\Exceptions\Procurement\InvalidStockCountTransitionException;
+use App\Exceptions\Procurement\InvalidStockTransferTransitionException;
+use App\Exceptions\Procurement\InvalidSupplierInvoiceTransitionException;
+use App\Exceptions\Procurement\InvalidSupplierReturnTransitionException;
+use App\Exceptions\Procurement\SupplierInvoiceMatchFailedException;
 use App\Exceptions\Tenant\BranchAccessDeniedException;
 use App\Exceptions\Tenant\CrossTenantRoleAssignmentException;
 use App\Exceptions\Tenant\TenantAccessDeniedException;
@@ -123,6 +145,28 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e instanceof PreAuthorizationUnavailableException => 'INSURANCE_PREAUTH_UNAVAILABLE',
                 $e instanceof RemittanceAlreadyAppliedException => 'INSURANCE_REMITTANCE_ALREADY_APPLIED',
                 $e instanceof RemittanceOverapplicationException => 'INSURANCE_REMITTANCE_OVERAPPLICATION',
+                $e instanceof InvalidRequisitionTransitionException => 'REQUISITION_INVALID_TRANSITION',
+                $e instanceof InvalidPurchaseOrderTransitionException => 'PURCHASE_ORDER_INVALID_TRANSITION',
+                $e instanceof InvalidGoodsReceiptTransitionException => 'GOODS_RECEIPT_INVALID_TRANSITION',
+                $e instanceof InvalidStockTransferTransitionException => 'STOCK_TRANSFER_INVALID_TRANSITION',
+                $e instanceof InvalidSupplierReturnTransitionException => 'SUPPLIER_RETURN_INVALID_TRANSITION',
+                $e instanceof InvalidStockCountTransitionException => 'STOCK_COUNT_INVALID_TRANSITION',
+                $e instanceof InvalidSupplierInvoiceTransitionException => 'SUPPLIER_INVOICE_INVALID_TRANSITION',
+                $e instanceof DuplicateSupplierInvoiceException => 'SUPPLIER_INVOICE_DUPLICATE',
+                $e instanceof SupplierInvoiceMatchFailedException => 'SUPPLIER_INVOICE_MATCH_FAILED',
+                $e instanceof AccountingConfigurationRequiredException => 'ACCOUNTING_CONFIGURATION_REQUIRED',
+                $e instanceof InventoryInsufficientStockException => 'INVENTORY_INSUFFICIENT_STOCK',
+                $e instanceof NegativeStockException => 'INVENTORY_NEGATIVE_STOCK',
+                $e instanceof OverReceiptException => 'INVENTORY_OVER_RECEIPT',
+                $e instanceof LotExpiryRequiredException => 'LOT_EXPIRY_REQUIRED',
+                $e instanceof ExpiredLotException => 'LOT_EXPIRED',
+                $e instanceof QuarantinedLotException => 'LOT_QUARANTINED',
+                $e instanceof CrossCompanyTransferException => 'CROSS_COMPANY_TRANSFER',
+                $e instanceof WarehouseAccessDeniedException => 'WAREHOUSE_ACCESS_DENIED',
+                $e instanceof StockCountVarianceRequiresApprovalException => 'STOCK_COUNT_VARIANCE_REQUIRES_APPROVAL',
+                $e instanceof DocumentImmutableException => 'DOCUMENT_IMMUTABLE',
+                $e instanceof NonPositiveQuantityException => 'NON_POSITIVE_QUANTITY',
+                $e instanceof SerialNumberRequiredException => 'SERIAL_NUMBER_REQUIRED',
                 $status === 401 => 'UNAUTHENTICATED',
                 $status === 403 => 'FORBIDDEN',
                 $status === 404 => 'NOT_FOUND',

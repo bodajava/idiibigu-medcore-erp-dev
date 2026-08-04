@@ -86,6 +86,19 @@ export default function globalSetup() {
         'status' => 'scheduled'
     ]);
 
+    $warehouse = \\App\\Models\\Warehouse::factory()->create([
+        'company_id' => $company->id,
+        'branch_id' => $branch->id,
+        'name' => $runId . ' Warehouse',
+        'status' => 'active',
+    ]);
+
+    $inventoryItem = \\App\\Models\\InventoryItem::factory()->create([
+        'company_id' => $company->id,
+        'name' => $runId . ' Inventory Item',
+        'status' => 'active',
+    ]);
+
     echo "===E2E_METADATA_START===" . json_encode([
         'company_id' => $company->id,
         'branch_id' => $branch->id,
@@ -94,6 +107,8 @@ export default function globalSetup() {
         'doctor_profile_id' => $doctorProfile->id,
         'patient_id' => $patient->id,
         'appointment_id' => $appointment->id,
+        'warehouse_id' => $warehouse->id,
+        'inventory_item_id' => $inventoryItem->id,
         'role_id' => $role->id,
         'doctor_role_id' => $doctorRole->id,
     ]) . "===E2E_METADATA_END===";
