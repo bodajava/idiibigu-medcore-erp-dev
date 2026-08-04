@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import { Search, Filter, RefreshCw, CheckCircle2, PackageSearch, Layers } from 'lucide-react'
+import { useAppStore } from '@/store/app-store'
+import { useT, fmtNumber, type TranslationKey } from '@/lib/i18n'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -22,7 +24,16 @@ interface MedicationCatalogPanelProps {
   isAr: boolean
 }
 
+function statusKey(raw: string): TranslationKey {
+  switch (raw) {
+    case 'discontinued': return 'medicationCatalog.status.discontinued'
+    default: return `status.${raw}` as TranslationKey
+  }
+}
+
 export function MedicationCatalogPanel({ isAr }: MedicationCatalogPanelProps) {
+  const { language } = useAppStore()
+  const t = useT()
   const [query, setQuery] = useState('')
   const [sector, setSector] = useState('all')
   const [status, setStatus] = useState('all')
@@ -38,7 +49,6 @@ export function MedicationCatalogPanel({ isAr }: MedicationCatalogPanelProps) {
   const { data: sectors } = useCatalogSectors()
   const activate = useActivateCatalogItems()
 
-  const t = (en: string, ar: string) => (isAr ? ar : en)
   const list = items?.items ?? []
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -67,18 +77,18 @@ export function MedicationCatalogPanel({ isAr }: MedicationCatalogPanelProps) {
       <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
         <div className="flex flex-1 gap-2 flex-wrap sm:max-w-xl">
           <div className="relative flex-1 min-w-[180px]">
-            <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute start-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
             <Input
-              className="pl-8"
-              placeholder={t('Search by name or code…', 'ابحث بالاسم أو الكود…')}
+              className="ps-8"
+              placeholder={t('medicationCatalog.searchPlaceholder')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
           <Select value={sector} onValueChange={setSector}>
-            <SelectTrigger className="w-[140px]"><Filter className="w-3.5 h-3.5 mr-1" /><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-[140px]"><Filter className="w-3.5 h-3.5 me-1" /><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{t('All sectors', 'كل القطاعات')}</SelectItem>
+              <SelectItem value="all">{t('medicationCatalog.filter.allSectors')}</SelectItem>
               {Object.entries(SECTOR_LABELS).map(([key, labels]) => (
                 <SelectItem key={key} value={key}>{isAr ? labels.ar : labels.en}</SelectItem>
               ))}
@@ -87,22 +97,22 @@ export function MedicationCatalogPanel({ isAr }: MedicationCatalogPanelProps) {
           <Select value={status} onValueChange={setStatus}>
             <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{t('All statuses', 'كل الحالات')}</SelectItem>
-              <SelectItem value="active">{t('Active', 'نشط')}</SelectItem>
-              <SelectItem value="discontinued">{t('Discontinued', 'موقوف')}</SelectItem>
+              <SelectItem value="all">{t('medicationCatalog.filter.allStatuses')}</SelectItem>
+              <SelectItem value="active">{t('status.active')}</SelectItem>
+              <SelectItem value="discontinued">{t('medicationCatalog.status.discontinued')}</SelectItem>
             </SelectContent>
           </Select>
           <Select value={controlled} onValueChange={setControlled}>
             <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{t('All drug types', 'كل الأنواع')}</SelectItem>
-              <SelectItem value="1">{t('Controlled', 'مراقب')}</SelectItem>
-              <SelectItem value="0">{t('Non-controlled', 'غير مراقب')}</SelectItem>
+              <SelectItem value="all">{t('medicationCatalog.filter.allDrugTypes')}</SelectItem>
+              <SelectItem value="1">{t('medicationCatalog.controlled')}</SelectItem>
+              <SelectItem value="0">{t('medicationCatalog.nonControlled')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <Button variant="ghost" size="sm" onClick={() => refetch()} disabled={isFetching}>
-          <RefreshCw className={`w-4 h-4 mr-1 ${isFetching ? 'animate-spin' : ''}`} /> {t('Refresh', 'تحديث')}
+          <RefreshCw className={`w-4 h-4 me-1 ${isFetching ? 'animate-spin' : ''}`} /> {t('common.refresh')}
         </Button>
       </div>
 
@@ -110,11 +120,11 @@ export function MedicationCatalogPanel({ isAr }: MedicationCatalogPanelProps) {
       {selected.length > 0 && (
         <div className="rounded-lg border border-[#038387]/30 bg-[#038387]/5 px-3 py-2 flex items-center justify-between gap-2">
           <span className="text-sm font-medium text-[#038387]">
-            {t(`${selected.length} selected`, `تم اختيار ${selected.length}`)}
+            {t('medicationCatalog.selectedCount', { n: fmtNumber(selected.length, language) })}
           </span>
           <Button size="sm" className="bg-[#038387] hover:bg-[#038387]/90" onClick={handleActivate} disabled={activate.isPending}>
-            <CheckCircle2 className="w-4 h-4 mr-1" />
-            {activate.isPending ? t('Activating…', 'جارِ التفعيل…') : t('Add to Company Catalog', 'أضف إلى كتالوج الشركة')}
+            <CheckCircle2 className="w-4 h-4 me-1" />
+            {activate.isPending ? t('medicationCatalog.activating') : t('medicationCatalog.addToCompanyCatalog')}
           </Button>
         </div>
       )}
@@ -131,7 +141,7 @@ export function MedicationCatalogPanel({ isAr }: MedicationCatalogPanelProps) {
           ) : filtered.length === 0 ? (
             <div className="p-10 text-center text-muted-foreground">
               <PackageSearch className="w-10 h-10 mx-auto mb-2 opacity-40" />
-              <p className="text-sm">{t('No catalog items found.', 'لا توجد أصناف في الكتالوج.')}</p>
+              <p className="text-sm">{t('medicationCatalog.noItemsFound')}</p>
             </div>
           ) : (
             <div className="max-h-[480px] overflow-y-auto">
@@ -146,13 +156,13 @@ export function MedicationCatalogPanel({ isAr }: MedicationCatalogPanelProps) {
                         className="accent-[#038387]"
                       />
                     </TableHead>
-                    <TableHead>{t('Generic Name', 'الاسم العلمي')}</TableHead>
-                    <TableHead>{t('Brand', 'العلامة التجارية')}</TableHead>
-                    <TableHead>{t('Code', 'الكود')}</TableHead>
-                    <TableHead>{t('Strength', 'التركيز')}</TableHead>
-                    <TableHead>{t('Sectors', 'القطاعات')}</TableHead>
-                    <TableHead>{t('Status', 'الحالة')}</TableHead>
-                    <TableHead>{t('Type', 'النوع')}</TableHead>
+                    <TableHead>{t('medicationCatalog.col.genericName')}</TableHead>
+                    <TableHead>{t('medicationCatalog.col.brand')}</TableHead>
+                    <TableHead>{t('medicationCatalog.col.code')}</TableHead>
+                    <TableHead>{t('medicationCatalog.col.strength')}</TableHead>
+                    <TableHead>{t('medicationCatalog.col.sectors')}</TableHead>
+                    <TableHead>{t('common.status')}</TableHead>
+                    <TableHead>{t('common.type')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -178,19 +188,19 @@ export function MedicationCatalogPanel({ isAr }: MedicationCatalogPanelProps) {
                           {item.sectors.slice(0, 2).map((s) => (
                             <Badge key={s} variant="outline" className="text-[10px]">{isAr ? (SECTOR_LABELS[s]?.ar ?? s) : (SECTOR_LABELS[s]?.en ?? s)}</Badge>
                           ))}
-                          {item.sectors.length > 2 && <Badge variant="outline" className="text-[10px]">+{item.sectors.length - 2}</Badge>}
+                          {item.sectors.length > 2 && <Badge variant="outline" className="text-[10px]">+{fmtNumber(item.sectors.length - 2, language)}</Badge>}
                         </div>
                       </TableCell>
                       <TableCell>
                         <Badge variant={item.status === 'active' ? 'default' : 'secondary'} className={item.status === 'active' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : ''}>
-                          {item.status === 'active' ? t('Active', 'نشط') : t('Discontinued', 'موقوف')}
+                          {t(statusKey(item.status))}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         {item.controlled_substance ? (
-                          <Badge className="bg-rose-100 text-rose-700 border-rose-200">{t('Controlled', 'مراقب')}</Badge>
+                          <Badge className="bg-rose-100 text-rose-700 border-rose-200">{t('medicationCatalog.controlled')}</Badge>
                         ) : (
-                          <Badge variant="outline" className="text-muted-foreground">{t('No', 'لا')}</Badge>
+                          <Badge variant="outline" className="text-muted-foreground">{t('common.no')}</Badge>
                         )}
                       </TableCell>
                     </TableRow>
@@ -211,7 +221,7 @@ export function MedicationCatalogPanel({ isAr }: MedicationCatalogPanelProps) {
                 <Layers className="w-3.5 h-3.5 text-[#038387]" />
                 {isAr ? (SECTOR_LABELS[sector]?.ar ?? sector) : (SECTOR_LABELS[sector]?.en ?? sector)}
               </span>
-              <span className="text-sm font-bold">{count.toLocaleString()}</span>
+              <span className="text-sm font-bold">{fmtNumber(count, language)}</span>
             </div>
           ))}
         </div>

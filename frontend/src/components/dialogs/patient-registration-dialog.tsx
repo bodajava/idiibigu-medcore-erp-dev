@@ -1,4 +1,5 @@
 'use client'
+import { useT } from '@/lib/i18n';
 
 import { useState, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -95,8 +96,9 @@ export function PatientRegistrationDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const { language } = useAppStore()
+  const t = useT()
   const isAr = language === 'ar'
-  const dir = isAr ? 'rtl' : 'ltr'
+  const dir = t('patient-registration.ltr')
 
   const [currentStep, setCurrentStep] = useState(1)
   const [errors, setErrors] = useState<FormErrors>({})
@@ -161,29 +163,29 @@ export function PatientRegistrationDialog({
       const newErrors: FormErrors = {}
 
       if (step === 1) {
-        if (!formData.name.trim()) newErrors.name = isAr ? 'الاسم مطلوب' : 'Name is required'
-        if (!formData.nationalId.trim()) newErrors.nationalId = isAr ? 'رقم الهوية مطلوب' : 'National ID is required'
-        if (!formData.dob) newErrors.dob = isAr ? 'تاريخ الميلاد مطلوب' : 'Date of birth is required'
-        if (!formData.gender) newErrors.gender = isAr ? 'الجنس مطلوب' : 'Gender is required'
-        if (!formData.phone.trim()) newErrors.phone = isAr ? 'رقم الهاتف مطلوب' : 'Phone is required'
+        if (!formData.name.trim()) newErrors.name = t('patient-registration.NameIsRequired')
+        if (!formData.nationalId.trim()) newErrors.nationalId = t('patient-registration.NationalIDIsRequired')
+        if (!formData.dob) newErrors.dob = t('patient-registration.DateOfBirthIsRequire')
+        if (!formData.gender) newErrors.gender = t('patient-registration.GenderIsRequired')
+        if (!formData.phone.trim()) newErrors.phone = t('patient-registration.PhoneIsRequired')
         if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-          newErrors.email = isAr ? 'بريد إلكتروني غير صالح' : 'Invalid email address'
+          newErrors.email = t('patient-registration.InvalidEmailAddress')
         }
       }
 
       if (step === 2) {
         if (formData.hasInsurance === 'yes' && !formData.insuranceProvider.trim()) {
-          newErrors.insuranceProvider = isAr ? 'شركة التأمين مطلوبة' : 'Insurance provider is required'
+          newErrors.insuranceProvider = t('patient-registration.InsuranceProviderIsR')
         }
         if (formData.hasInsurance === 'yes' && !formData.insuranceNumber.trim()) {
-          newErrors.insuranceNumber = isAr ? 'رقم التأمين مطلوب' : 'Insurance number is required'
+          newErrors.insuranceNumber = t('patient-registration.InsuranceNumberIsReq')
         }
       }
 
       if (step === 3) {
-        if (!formData.emergencyName.trim()) newErrors.emergencyName = isAr ? 'اسم جهة الاتصال مطلوب' : 'Contact name is required'
-        if (!formData.emergencyRelationship.trim()) newErrors.emergencyRelationship = isAr ? 'صلة القرابة مطلوبة' : 'Relationship is required'
-        if (!formData.emergencyPhone.trim()) newErrors.emergencyPhone = isAr ? 'رقم الهاتف مطلوب' : 'Phone is required'
+        if (!formData.emergencyName.trim()) newErrors.emergencyName = t('patient-registration.ContactNameIsRequire')
+        if (!formData.emergencyRelationship.trim()) newErrors.emergencyRelationship = t('patient-registration.RelationshipIsRequir')
+        if (!formData.emergencyPhone.trim()) newErrors.emergencyPhone = t('patient-registration.PhoneIsRequired')
       }
 
       setErrors(newErrors)
@@ -258,7 +260,7 @@ export function PatientRegistrationDialog({
 
   const handleSubmit = useCallback(async () => {
     if (!termsAccepted) {
-      toast.error(isAr ? 'يجب قبول الشروط والأحكام' : 'You must accept the terms and conditions')
+      toast.error(t('patient-registration.YouMustAcceptTheTerm'))
       return
     }
 
@@ -287,15 +289,15 @@ export function PatientRegistrationDialog({
       })
 
       if (response.ok) {
-        toast.success(isAr ? 'تم تسجيل المريض بنجاح' : 'Patient registered successfully', {
+        toast.success(t('patient-registration.PatientRegisteredSuc'), {
           description: formData.name,
         })
         handleClose()
       } else {
-        toast.error(isAr ? 'فشل تسجيل المريض' : 'Failed to register patient')
+        toast.error(t('patient-registration.FailedToRegisterPati'))
       }
     } catch {
-      toast.error(isAr ? 'خطأ في الاتصال بالخادم' : 'Server connection error')
+      toast.error(t('patient-registration.ServerConnectionErro'))
     } finally {
       setIsSubmitting(false)
     }
@@ -305,10 +307,10 @@ export function PatientRegistrationDialog({
 
   const steps = useMemo(
     () => [
-      { number: 1, label: isAr ? 'معلومات شخصية' : 'Personal Info', icon: UserPlus },
-      { number: 2, label: isAr ? 'معلومات طبية' : 'Medical Info', icon: Heart },
-      { number: 3, label: isAr ? 'جهة اتصال طوارئ' : 'Emergency', icon: PhoneCall },
-      { number: 4, label: isAr ? 'مراجعة' : 'Review', icon: ClipboardCheck },
+      { number: 1, label: t('patient-registration.PersonalInfo'), icon: UserPlus },
+      { number: 2, label: t('patient-registration.MedicalInfo'), icon: Heart },
+      { number: 3, label: t('patient-registration.Emergency'), icon: PhoneCall },
+      { number: 4, label: t('patient-registration.Review'), icon: ClipboardCheck },
     ],
     [isAr],
   )
@@ -325,16 +327,16 @@ export function PatientRegistrationDialog({
 
   const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
   const genderOptions = [
-    { value: 'male', label: isAr ? 'ذكر' : 'Male' },
-    { value: 'female', label: isAr ? 'أنثى' : 'Female' },
+    { value: 'male', label: t('patient-registration.Male') },
+    { value: 'female', label: t('patient-registration.Female') },
   ]
   const relationshipOptions = [
-    { value: 'spouse', label: isAr ? 'زوج/زوجة' : 'Spouse' },
-    { value: 'parent', label: isAr ? 'والد/والدة' : 'Parent' },
-    { value: 'sibling', label: isAr ? 'أخ/أخت' : 'Sibling' },
-    { value: 'child', label: isAr ? 'ابن/ابنة' : 'Child' },
-    { value: 'friend', label: isAr ? 'صديق' : 'Friend' },
-    { value: 'other', label: isAr ? 'أخرى' : 'Other' },
+    { value: 'spouse', label: t('patient-registration.Spouse') },
+    { value: 'parent', label: t('patient-registration.Parent') },
+    { value: 'sibling', label: t('patient-registration.Sibling') },
+    { value: 'child', label: t('patient-registration.Child') },
+    { value: 'friend', label: t('patient-registration.Friend') },
+    { value: 'other', label: t('patient-registration.Other') },
   ]
 
   const genderLabel = (val: string) =>
@@ -363,12 +365,10 @@ export function PatientRegistrationDialog({
               <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
                 <UserPlus className="w-4 h-4" />
               </div>
-              {isAr ? 'تسجيل مريض جديد' : 'Register New Patient'}
+              {t('patient-registration.RegisterNewPatient')}
             </DialogTitle>
             <DialogDescription className="text-white/70 text-sm mt-1">
-              {isAr
-                ? 'أدخل بيانات المريض خطوة بخطوة'
-                : 'Enter patient information step by step'}
+              {t('patient-registration.EnterPatientInformat')}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -422,7 +422,7 @@ export function PatientRegistrationDialog({
                           backgroundColor: isCompleted ? '#10b981' : '#e5e7eb',
                         }}
                         transition={{ duration: 0.4, ease: 'easeInOut' }}
-                        style={{ transformOrigin: isAr ? 'right center' : 'left center' }}
+                        style={{ transformOrigin: t('patient-registration.leftCenter') }}
                       />
                     </div>
                   )}
@@ -452,18 +452,18 @@ export function PatientRegistrationDialog({
                 <div className="bg-muted/30 rounded-xl p-4 space-y-4">
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     <UserPlus className="w-4 h-4 text-[#038387]" />
-                    {isAr ? 'المعلومات الشخصية' : 'Personal Information'}
+                    {t('patient-registration.PersonalInformation')}
                   </h3>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Full Name */}
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium">
-                        {isAr ? 'الاسم الكامل' : 'Full Name'}
+                        {t('patient-registration.FullName')}
                         <span className="text-rose-500 ms-1">*</span>
                       </Label>
                       <Input
-                        placeholder={isAr ? 'أدخل اسم المريض' : 'Enter patient name'}
+                        placeholder={t('patient-registration.EnterPatientName')}
                         value={formData.name}
                         onChange={(e) => updateField('name', e.target.value)}
                         className={fieldError('name')}
@@ -474,11 +474,11 @@ export function PatientRegistrationDialog({
                     {/* National ID */}
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium">
-                        {isAr ? 'رقم الهوية الوطنية' : 'National ID'}
+                        {t('patient-registration.NationalID')}
                         <span className="text-rose-500 ms-1">*</span>
                       </Label>
                       <Input
-                        placeholder={isAr ? 'أدخل رقم الهوية' : 'Enter ID number'}
+                        placeholder={t('patient-registration.EnterIDNumber')}
                         value={formData.nationalId}
                         onChange={(e) => updateField('nationalId', e.target.value)}
                         className={fieldError('nationalId')}
@@ -489,7 +489,7 @@ export function PatientRegistrationDialog({
                     {/* Date of Birth */}
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium">
-                        {isAr ? 'تاريخ الميلاد' : 'Date of Birth'}
+                        {t('patient-registration.DateOfBirth')}
                         <span className="text-rose-500 ms-1">*</span>
                       </Label>
                       <Input
@@ -504,12 +504,12 @@ export function PatientRegistrationDialog({
                     {/* Gender */}
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium">
-                        {isAr ? 'الجنس' : 'Gender'}
+                        {t('patient-registration.Gender')}
                         <span className="text-rose-500 ms-1">*</span>
                       </Label>
                       <Select value={formData.gender} onValueChange={(v) => updateField('gender', v)}>
                         <SelectTrigger className={errors.gender ? 'border-rose-500' : ''}>
-                          <SelectValue placeholder={isAr ? 'اختر الجنس' : 'Select gender'} />
+                          <SelectValue placeholder={t('patient-registration.SelectGender')} />
                         </SelectTrigger>
                         <SelectContent>
                           {genderOptions.map((g) => (
@@ -525,11 +525,11 @@ export function PatientRegistrationDialog({
                     {/* Phone */}
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium">
-                        {isAr ? 'رقم الهاتف' : 'Phone Number'}
+                        {t('patient-registration.PhoneNumber')}
                         <span className="text-rose-500 ms-1">*</span>
                       </Label>
                       <Input
-                        placeholder={isAr ? '+966 5XX XXX XXXX' : '+1 (555) 000-0000'}
+                        placeholder={t('patient-registration.15550000000')}
                         value={formData.phone}
                         onChange={(e) => updateField('phone', e.target.value)}
                         className={fieldError('phone')}
@@ -540,10 +540,10 @@ export function PatientRegistrationDialog({
                     {/* Email */}
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium">
-                        {isAr ? 'البريد الإلكتروني' : 'Email'}
+                        {t('patient-registration.Email')}
                       </Label>
                       <Input
-                        placeholder={isAr ? 'patient@example.com' : 'patient@example.com'}
+                        placeholder={t('patient-registration.patientExampleCom')}
                         type="email"
                         value={formData.email}
                         onChange={(e) => updateField('email', e.target.value)}
@@ -572,18 +572,18 @@ export function PatientRegistrationDialog({
                 <div className="bg-muted/30 rounded-xl p-4 space-y-4">
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     <Heart className="w-4 h-4 text-[#038387]" />
-                    {isAr ? 'المعلومات الطبية' : 'Medical Information'}
+                    {t('patient-registration.MedicalInformation')}
                   </h3>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Blood Type */}
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium">
-                        {isAr ? 'فصيلة الدم' : 'Blood Type'}
+                        {t('patient-registration.BloodType')}
                       </Label>
                       <Select value={formData.bloodType} onValueChange={(v) => updateField('bloodType', v)}>
                         <SelectTrigger>
-                          <SelectValue placeholder={isAr ? 'اختر فصيلة الدم' : 'Select blood type'} />
+                          <SelectValue placeholder={t('patient-registration.SelectBloodType')} />
                         </SelectTrigger>
                         <SelectContent>
                           {bloodTypes.map((bt) => (
@@ -591,7 +591,7 @@ export function PatientRegistrationDialog({
                               {bt}
                             </SelectItem>
                           ))}
-                          <SelectItem value="unknown">{isAr ? 'غير معروف' : 'Unknown'}</SelectItem>
+                          <SelectItem value="unknown">{t('patient-registration.Unknown')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -599,7 +599,7 @@ export function PatientRegistrationDialog({
                     {/* Has Insurance */}
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium">
-                        {isAr ? 'لديه تأمين؟' : 'Has Insurance?'}
+                        {t('patient-registration.HasInsurance')}
                       </Label>
                       <Select
                         value={formData.hasInsurance}
@@ -609,8 +609,8 @@ export function PatientRegistrationDialog({
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="yes">{isAr ? 'نعم' : 'Yes'}</SelectItem>
-                          <SelectItem value="no">{isAr ? 'لا' : 'No'}</SelectItem>
+                          <SelectItem value="yes">{t('patient-registration.Yes')}</SelectItem>
+                          <SelectItem value="no">{t('patient-registration.No')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -619,11 +619,11 @@ export function PatientRegistrationDialog({
                       <>
                         <div className="space-y-1.5">
                           <Label className="text-xs font-medium">
-                            {isAr ? 'شركة التأمين' : 'Insurance Provider'}
+                            {t('patient-registration.InsuranceProvider')}
                             <span className="text-rose-500 ms-1">*</span>
                           </Label>
                           <Input
-                            placeholder={isAr ? 'اسم شركة التأمين' : 'Provider name'}
+                            placeholder={t('patient-registration.ProviderName')}
                             value={formData.insuranceProvider}
                             onChange={(e) => updateField('insuranceProvider', e.target.value)}
                             className={fieldError('insuranceProvider')}
@@ -632,11 +632,11 @@ export function PatientRegistrationDialog({
                         </div>
                         <div className="space-y-1.5">
                           <Label className="text-xs font-medium">
-                            {isAr ? 'رقم التأمين' : 'Insurance Number'}
+                            {t('patient-registration.InsuranceNumber')}
                             <span className="text-rose-500 ms-1">*</span>
                           </Label>
                           <Input
-                            placeholder={isAr ? 'أدخل رقم التأمين' : 'Enter insurance number'}
+                            placeholder={t('patient-registration.EnterInsuranceNumber')}
                             value={formData.insuranceNumber}
                             onChange={(e) => updateField('insuranceNumber', e.target.value)}
                             className={fieldError('insuranceNumber')}
@@ -651,14 +651,14 @@ export function PatientRegistrationDialog({
                 {/* Allergies */}
                 <div className="bg-muted/30 rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm font-semibold">{isAr ? 'الحساسية' : 'Allergies'}</Label>
+                    <Label className="text-sm font-semibold">{t('patient-registration.Allergies')}</Label>
                     <Badge variant="outline" className="text-[10px]">
-                      {formData.allergies.length} {isAr ? 'عناصر' : 'items'}
+                      {formData.allergies.length} {t('patient-registration.items')}
                     </Badge>
                   </div>
                   <div className="flex gap-2">
                     <Input
-                      placeholder={isAr ? 'أدخل الحساسية ثم اضغط Enter...' : 'Type allergy and press Enter...'}
+                      placeholder={t('patient-registration.TypeAllergyAndPressE')}
                       value={allergyInput}
                       onChange={(e) => setAllergyInput(e.target.value)}
                       onKeyDown={(e) => {
@@ -705,15 +705,15 @@ export function PatientRegistrationDialog({
                 <div className="bg-muted/30 rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <Label className="text-sm font-semibold">
-                      {isAr ? 'الأمراض المزمنة' : 'Chronic Conditions'}
+                      {t('patient-registration.ChronicConditions')}
                     </Label>
                     <Badge variant="outline" className="text-[10px]">
-                      {formData.conditions.length} {isAr ? 'عناصر' : 'items'}
+                      {formData.conditions.length} {t('patient-registration.items')}
                     </Badge>
                   </div>
                   <div className="flex gap-2">
                     <Input
-                      placeholder={isAr ? 'أدخل المرض المزمن ثم اضغط Enter...' : 'Type condition and press Enter...'}
+                      placeholder={t('patient-registration.TypeConditionAndPres')}
                       value={conditionInput}
                       onChange={(e) => setConditionInput(e.target.value)}
                       onKeyDown={(e) => {
@@ -773,23 +773,21 @@ export function PatientRegistrationDialog({
                 <div className="bg-muted/30 rounded-xl p-4 space-y-4">
                   <h3 className="text-sm font-semibold flex items-center gap-2">
                     <PhoneCall className="w-4 h-4 text-[#038387]" />
-                    {isAr ? 'جهة اتصال الطوارئ' : 'Emergency Contact'}
+                    {t('patient-registration.EmergencyContact')}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {isAr
-                      ? 'شخص للاتصال به في حالات الطوارئ'
-                      : 'Person to contact in case of emergency'}
+                    {t('patient-registration.PersonToContactInCas')}
                   </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Contact Name */}
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium">
-                        {isAr ? 'اسم جهة الاتصال' : 'Contact Name'}
+                        {t('patient-registration.ContactName')}
                         <span className="text-rose-500 ms-1">*</span>
                       </Label>
                       <Input
-                        placeholder={isAr ? 'الاسم الكامل' : 'Full name'}
+                        placeholder={t('patient-registration.FullName')}
                         value={formData.emergencyName}
                         onChange={(e) => updateField('emergencyName', e.target.value)}
                         className={fieldError('emergencyName')}
@@ -800,7 +798,7 @@ export function PatientRegistrationDialog({
                     {/* Relationship */}
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium">
-                        {isAr ? 'صلة القرابة' : 'Relationship'}
+                        {t('patient-registration.Relationship')}
                         <span className="text-rose-500 ms-1">*</span>
                       </Label>
                       <Select
@@ -808,7 +806,7 @@ export function PatientRegistrationDialog({
                         onValueChange={(v) => updateField('emergencyRelationship', v)}
                       >
                         <SelectTrigger className={errors.emergencyRelationship ? 'border-rose-500' : ''}>
-                          <SelectValue placeholder={isAr ? 'اختر صلة القرابة' : 'Select relationship'} />
+                          <SelectValue placeholder={t('patient-registration.SelectRelationship')} />
                         </SelectTrigger>
                         <SelectContent>
                           {relationshipOptions.map((r) => (
@@ -824,11 +822,11 @@ export function PatientRegistrationDialog({
                     {/* Phone */}
                     <div className="space-y-1.5 md:col-span-2">
                       <Label className="text-xs font-medium">
-                        {isAr ? 'رقم الهاتف' : 'Phone Number'}
+                        {t('patient-registration.PhoneNumber')}
                         <span className="text-rose-500 ms-1">*</span>
                       </Label>
                       <Input
-                        placeholder={isAr ? '+966 5XX XXX XXXX' : '+1 (555) 000-0000'}
+                        placeholder={t('patient-registration.15550000000')}
                         value={formData.emergencyPhone}
                         onChange={(e) => updateField('emergencyPhone', e.target.value)}
                         className={fieldError('emergencyPhone')}
@@ -855,7 +853,7 @@ export function PatientRegistrationDialog({
               >
                 <div className="flex items-center gap-2 mb-1">
                   <ClipboardCheck className="w-5 h-5 text-[#038387]" />
-                  <h3 className="text-sm font-semibold">{isAr ? 'مراجعة البيانات' : 'Review Information'}</h3>
+                  <h3 className="text-sm font-semibold">{t('patient-registration.ReviewInformation')}</h3>
                 </div>
 
                 {/* Personal Info Review */}
@@ -863,7 +861,7 @@ export function PatientRegistrationDialog({
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-semibold text-[#038387] flex items-center gap-1.5">
                       <UserPlus className="w-3.5 h-3.5" />
-                      {isAr ? 'المعلومات الشخصية' : 'Personal Information'}
+                      {t('patient-registration.PersonalInformation')}
                     </h4>
                     <button
                       type="button"
@@ -871,21 +869,21 @@ export function PatientRegistrationDialog({
                       className="text-xs text-[#038387] hover:underline flex items-center gap-1"
                     >
                       <Pencil className="w-3 h-3" />
-                      {isAr ? 'تعديل' : 'Edit'}
+                      {t('patient-registration.Edit')}
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                    <span className="text-muted-foreground">{isAr ? 'الاسم' : 'Name'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.Name')}</span>
                     <span className="font-medium text-end">{formData.name || '—'}</span>
-                    <span className="text-muted-foreground">{isAr ? 'رقم الهوية' : 'National ID'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.NationalID')}</span>
                     <span className="font-medium text-end">{formData.nationalId || '—'}</span>
-                    <span className="text-muted-foreground">{isAr ? 'تاريخ الميلاد' : 'Date of Birth'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.DateOfBirth')}</span>
                     <span className="font-medium text-end">{formData.dob || '—'}</span>
-                    <span className="text-muted-foreground">{isAr ? 'الجنس' : 'Gender'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.Gender')}</span>
                     <span className="font-medium text-end">{genderLabel(formData.gender) || '—'}</span>
-                    <span className="text-muted-foreground">{isAr ? 'الهاتف' : 'Phone'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.Phone')}</span>
                     <span className="font-medium text-end">{formData.phone || '—'}</span>
-                    <span className="text-muted-foreground">{isAr ? 'البريد' : 'Email'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.Email')}</span>
                     <span className="font-medium text-end">{formData.email || '—'}</span>
                   </div>
                 </div>
@@ -895,7 +893,7 @@ export function PatientRegistrationDialog({
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-semibold text-[#038387] flex items-center gap-1.5">
                       <Heart className="w-3.5 h-3.5" />
-                      {isAr ? 'المعلومات الطبية' : 'Medical Information'}
+                      {t('patient-registration.MedicalInformation')}
                     </h4>
                     <button
                       type="button"
@@ -903,41 +901,33 @@ export function PatientRegistrationDialog({
                       className="text-xs text-[#038387] hover:underline flex items-center gap-1"
                     >
                       <Pencil className="w-3 h-3" />
-                      {isAr ? 'تعديل' : 'Edit'}
+                      {t('patient-registration.Edit')}
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                    <span className="text-muted-foreground">{isAr ? 'فصيلة الدم' : 'Blood Type'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.BloodType')}</span>
                     <span className="font-medium text-end">
                       {formData.bloodType
                         ? formData.bloodType
-                        : isAr
-                          ? 'غير معروف'
-                          : 'Unknown'}
+                        : t('patient-registration.Unknown')}
                     </span>
-                    <span className="text-muted-foreground">{isAr ? 'الحساسية' : 'Allergies'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.Allergies')}</span>
                     <span className="font-medium text-end">
                       {formData.allergies.length > 0
                         ? formData.allergies.join(', ')
-                        : isAr
-                          ? 'لا يوجد'
-                          : 'None'}
+                        : t('patient-registration.None')}
                     </span>
-                    <span className="text-muted-foreground">{isAr ? 'الأمراض المزمنة' : 'Conditions'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.Conditions')}</span>
                     <span className="font-medium text-end">
                       {formData.conditions.length > 0
                         ? formData.conditions.join(', ')
-                        : isAr
-                          ? 'لا يوجد'
-                          : 'None'}
+                        : t('patient-registration.None')}
                     </span>
-                    <span className="text-muted-foreground">{isAr ? 'التأمين' : 'Insurance'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.Insurance')}</span>
                     <span className="font-medium text-end">
                       {formData.hasInsurance === 'yes'
                         ? `${formData.insuranceProvider} (${formData.insuranceNumber})`
-                        : isAr
-                          ? 'لا يوجد'
-                          : 'None'}
+                        : t('patient-registration.None')}
                     </span>
                   </div>
                 </div>
@@ -947,7 +937,7 @@ export function PatientRegistrationDialog({
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-semibold text-[#038387] flex items-center gap-1.5">
                       <PhoneCall className="w-3.5 h-3.5" />
-                      {isAr ? 'جهة اتصال الطوارئ' : 'Emergency Contact'}
+                      {t('patient-registration.EmergencyContact')}
                     </h4>
                     <button
                       type="button"
@@ -955,17 +945,17 @@ export function PatientRegistrationDialog({
                       className="text-xs text-[#038387] hover:underline flex items-center gap-1"
                     >
                       <Pencil className="w-3 h-3" />
-                      {isAr ? 'تعديل' : 'Edit'}
+                      {t('patient-registration.Edit')}
                     </button>
                   </div>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                    <span className="text-muted-foreground">{isAr ? 'الاسم' : 'Name'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.Name')}</span>
                     <span className="font-medium text-end">{formData.emergencyName || '—'}</span>
-                    <span className="text-muted-foreground">{isAr ? 'صلة القرابة' : 'Relationship'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.Relationship')}</span>
                     <span className="font-medium text-end">
                       {relationshipLabel(formData.emergencyRelationship) || '—'}
                     </span>
-                    <span className="text-muted-foreground">{isAr ? 'الهاتف' : 'Phone'}</span>
+                    <span className="text-muted-foreground">{t('patient-registration.Phone')}</span>
                     <span className="font-medium text-end">{formData.emergencyPhone || '—'}</span>
                   </div>
                 </div>
@@ -983,9 +973,7 @@ export function PatientRegistrationDialog({
                       htmlFor="terms"
                       className="text-xs text-muted-foreground leading-relaxed cursor-pointer"
                     >
-                      {isAr
-                        ? 'أوافق على الشروط والأحكام وسياسة الخصوصية المتعلقة بمعالجة بيانات المريض.'
-                        : 'I agree to the terms and conditions and privacy policy regarding the processing of patient data.'}
+                      {t('patient-registration.IAgreeToTheTermsAndC')}
                     </Label>
                   </div>
                 </div>
@@ -1003,7 +991,7 @@ export function PatientRegistrationDialog({
               onClick={handleClose}
               className="text-xs"
             >
-              {isAr ? 'إلغاء' : 'Cancel'}
+              {t('patient-registration.Cancel')}
             </Button>
 
             <div className="flex items-center gap-2">
@@ -1019,7 +1007,7 @@ export function PatientRegistrationDialog({
                   ) : (
                     <ChevronLeft className="w-3.5 h-3.5" />
                   )}
-                  {isAr ? 'السابق' : 'Previous'}
+                  {t('patient-registration.Previous')}
                 </Button>
               )}
 
@@ -1029,7 +1017,7 @@ export function PatientRegistrationDialog({
                   onClick={goNext}
                   className="text-xs gap-1 bg-[#038387] hover:bg-[#038387]/90 text-white"
                 >
-                  {isAr ? 'التالي' : 'Next'}
+                  {t('patient-registration.Next')}
                   {isAr ? (
                     <ChevronLeft className="w-3.5 h-3.5" />
                   ) : (
@@ -1049,12 +1037,8 @@ export function PatientRegistrationDialog({
                     <UserPlus className="w-3.5 h-3.5" />
                   )}
                   {isSubmitting
-                    ? isAr
-                      ? 'جارٍ التسجيل...'
-                      : 'Registering...'
-                    : isAr
-                      ? 'تسجيل المريض'
-                      : 'Register Patient'}
+                    ? t('patient-registration.Registering')
+                    : t('patient-registration.RegisterPatient')}
                 </Button>
               )}
             </div>

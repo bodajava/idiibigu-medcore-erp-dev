@@ -1,4 +1,5 @@
 'use client'
+import { useT } from '@/lib/i18n';
 
 import { useState } from 'react'
 import { useAppStore } from '@/store/app-store'
@@ -20,6 +21,7 @@ import { buildPrescriptionPayload, type MedicationEntryUI } from '@/lib/payload-
 
 export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { language } = useAppStore()
+  const t = useT()
   const isAr = language === 'ar'
   const { data: patients = [] } = usePatients()
   const { data: doctors = [] } = useDoctors()
@@ -59,7 +61,7 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
 
   const handleSubmit = () => {
     if (!patientId || !doctorId) {
-      toast.error(isAr ? 'يرجى اختيار المريض والطبيب' : 'Please select patient and doctor')
+      toast.error(t('new-prescription.PleaseSelectPatientA'))
       return
     }
     const result = buildPrescriptionPayload({
@@ -83,10 +85,10 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
           <DialogHeader>
             <DialogTitle className="text-white text-lg flex items-center gap-2">
               <FileText className="w-5 h-5" />
-              {isAr ? 'وصفة طبية جديدة' : 'New Prescription'}
+              {t('new-prescription.NewPrescription')}
             </DialogTitle>
             <DialogDescription className="text-white/70 text-sm">
-              {isAr ? 'إنشاء وصفة طبية للمريض' : 'Create a new prescription for the patient'}
+              {t('new-prescription.CreateANewPrescripti')}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -95,26 +97,26 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
           {/* Patient & Doctor */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label className="text-xs font-medium">{isAr ? 'المريض *' : 'Patient *'}</Label>
+              <Label className="text-xs font-medium">{t('new-prescription.Patient')}</Label>
               <Select value={patientId} onValueChange={setPatientId}>
-                <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر المريض' : 'Select patient'} /></SelectTrigger>
+                <SelectTrigger className="h-10"><SelectValue placeholder={t('new-prescription.SelectPatient')} /></SelectTrigger>
                 <SelectContent>
                   {patients.map(p => (
                     <SelectItem key={p.id} value={p.id}>{p.name} <span className="text-muted-foreground text-xs">({p.bloodType})</span></SelectItem>
                   ))}
-                  {patients.length === 0 && <SelectItem value="" disabled>{isAr ? 'لا يوجد مرضى' : 'No patients available'}</SelectItem>}
+                  {patients.length === 0 && <SelectItem value="" disabled>{t('new-prescription.NoPatientsAvailable')}</SelectItem>}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium">{isAr ? 'الطبيب *' : 'Doctor *'}</Label>
+              <Label className="text-xs font-medium">{t('new-prescription.Doctor')}</Label>
               <Select value={doctorId} onValueChange={setDoctorId}>
-                <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر الطبيب' : 'Select doctor'} /></SelectTrigger>
+                <SelectTrigger className="h-10"><SelectValue placeholder={t('new-prescription.SelectDoctor')} /></SelectTrigger>
                 <SelectContent>
                   {doctors.map(d => (
                     <SelectItem key={d.id} value={d.id}>{d.name} <span className="text-muted-foreground text-xs">({d.specialty})</span></SelectItem>
                   ))}
-                  {doctors.length === 0 && <SelectItem value="" disabled>{isAr ? 'لا يوجد أطباب' : 'No doctors available'}</SelectItem>}
+                  {doctors.length === 0 && <SelectItem value="" disabled>{t('new-prescription.NoDoctorsAvailable')}</SelectItem>}
                 </SelectContent>
               </Select>
             </div>
@@ -125,11 +127,11 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
             <div className="flex items-center justify-between">
               <Label className="text-sm font-semibold flex items-center gap-1.5">
                 <Pill className="w-4 h-4 text-[#038387]" />
-                {isAr ? 'الأدوية' : 'Medications'}
+                {t('new-prescription.Medications')}
               </Label>
               <Button variant="outline" size="sm" className="h-7 text-xs" onClick={addMedication}>
                 <Plus className="w-3 h-3 mr-1" />
-                {isAr ? 'إضافة دواء' : 'Add Medicine'}
+                {t('new-prescription.AddMedicine')}
               </Button>
             </div>
 
@@ -137,7 +139,7 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
               <Input
-                placeholder={isAr ? 'بحث سريع عن دواء...' : 'Quick drug search...'}
+                placeholder={t('new-prescription.QuickDrugSearch')}
                 className="pl-9 h-8 text-xs"
                 value={medicationSearch}
                 onChange={e => setMedicationSearch(e.target.value)}
@@ -161,7 +163,7 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
                     </button>
                   ))}
                   {filteredMedicines.length === 0 && (
-                    <p className="px-3 py-2 text-xs text-muted-foreground">{isAr ? 'لا توجد نتائج' : 'No results'}</p>
+                    <p className="px-3 py-2 text-xs text-muted-foreground">{t('new-prescription.NoResults')}</p>
                   )}
                 </div>
               )}
@@ -173,7 +175,7 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
                 <div key={index} className="p-3 rounded-lg border bg-muted/20 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-semibold text-muted-foreground">
-                      {isAr ? 'دواء' : 'MEDICINE'} #{index + 1}
+                      {t('new-prescription.MEDICINE')} #{index + 1}
                     </span>
                     {medications.length > 1 && (
                       <button onClick={() => removeMedication(index)} className="text-muted-foreground hover:text-destructive">
@@ -183,13 +185,13 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <Input
-                      placeholder={isAr ? 'اسم الدواء *' : 'Medicine Name *'}
+                      placeholder={t('new-prescription.MedicineName')}
                       className="h-8 text-xs"
                       value={med.name}
                       onChange={e => updateMedication(index, 'name', e.target.value)}
                     />
                     <Input
-                      placeholder={isAr ? 'الجرعة' : 'Dosage (e.g. 500mg)'}
+                      placeholder={t('new-prescription.DosageEG500mg')}
                       className="h-8 text-xs"
                       value={med.dosage}
                       onChange={e => updateMedication(index, 'dosage', e.target.value)}
@@ -199,36 +201,36 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
                     <Select value={med.frequency} onValueChange={v => updateMedication(index, 'frequency', v)}>
                       <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="Once daily">{isAr ? 'مرة يومياً' : 'Once daily'}</SelectItem>
-                        <SelectItem value="Twice daily">{isAr ? 'مرتين يومياً' : 'Twice daily'}</SelectItem>
-                        <SelectItem value="Three times daily">{isAr ? 'ثلاث مرات' : 'Three times daily'}</SelectItem>
-                        <SelectItem value="Every 4 hours">{isAr ? 'كل 4 ساعات' : 'Every 4h'}</SelectItem>
-                        <SelectItem value="Every 6 hours">{isAr ? 'كل 6 ساعات' : 'Every 6h'}</SelectItem>
-                        <SelectItem value="Every 8 hours">{isAr ? 'كل 8 ساعات' : 'Every 8h'}</SelectItem>
-                        <SelectItem value="As needed">{isAr ? 'حسب الحاجة' : 'As needed'}</SelectItem>
+                        <SelectItem value="Once daily">{t('new-prescription.OnceDaily')}</SelectItem>
+                        <SelectItem value="Twice daily">{t('new-prescription.TwiceDaily')}</SelectItem>
+                        <SelectItem value="Three times daily">{t('new-prescription.ThreeTimesDaily')}</SelectItem>
+                        <SelectItem value="Every 4 hours">{t('new-prescription.Every4h')}</SelectItem>
+                        <SelectItem value="Every 6 hours">{t('new-prescription.Every6h')}</SelectItem>
+                        <SelectItem value="Every 8 hours">{t('new-prescription.Every8h')}</SelectItem>
+                        <SelectItem value="As needed">{t('new-prescription.AsNeeded')}</SelectItem>
                       </SelectContent>
                     </Select>
                     <Select value={med.duration} onValueChange={v => updateMedication(index, 'duration', v)}>
                       <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="5 days">5 {isAr ? 'أيام' : 'days'}</SelectItem>
-                        <SelectItem value="7 days">7 {isAr ? 'أيام' : 'days'}</SelectItem>
-                        <SelectItem value="14 days">14 {isAr ? 'يوم' : 'days'}</SelectItem>
-                        <SelectItem value="30 days">30 {isAr ? 'يوم' : 'days'}</SelectItem>
-                        <SelectItem value="60 days">60 {isAr ? 'يوم' : 'days'}</SelectItem>
-                        <SelectItem value="90 days">90 {isAr ? 'يوم' : 'days'}</SelectItem>
+                        <SelectItem value="5 days">5 {t('new-prescription.days')}</SelectItem>
+                        <SelectItem value="7 days">7 {t('new-prescription.days')}</SelectItem>
+                        <SelectItem value="14 days">14 {t('new-prescription.days')}</SelectItem>
+                        <SelectItem value="30 days">30 {t('new-prescription.days')}</SelectItem>
+                        <SelectItem value="60 days">60 {t('new-prescription.days')}</SelectItem>
+                        <SelectItem value="90 days">90 {t('new-prescription.days')}</SelectItem>
                       </SelectContent>
                     </Select>
                     <Input
                       type="number"
                       min={1}
-                      placeholder={isAr ? 'الكمية' : 'Qty'}
+                      placeholder={t('new-prescription.Qty')}
                       className="h-8 text-xs"
                       value={med.quantity}
                       onChange={e => updateMedication(index, 'quantity', Math.max(1, parseInt(e.target.value) || 1))}
                     />
                     <Input
-                      placeholder={isAr ? 'ملاحظات' : 'Instructions'}
+                      placeholder={t('new-prescription.Instructions')}
                       className="h-8 text-xs"
                       value={med.instructions}
                       onChange={e => updateMedication(index, 'instructions', e.target.value)}
@@ -244,12 +246,12 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                 <div>
                   <p className="text-xs font-medium text-amber-800 dark:text-amber-200">
-                    {isAr ? 'تحذير الحساسية' : 'Allergy Alert'}
+                    {t('new-prescription.AllergyAlert')}
                   </p>
                   <p className="text-[10px] text-amber-600 dark:text-amber-300">
                     {selectedPatient.allergies.length
-                      ? `${isAr ? 'الحساسية المسجلة' : 'Known allergies'}: ${selectedPatient.allergies.join(', ')}`
-                      : (isAr ? 'لا توجد حساسية مسجلة' : 'No known allergies')}
+                      ? `${t('new-prescription.KnownAllergies')}: ${selectedPatient.allergies.join(', ')}`
+                      : (t('new-prescription.NoKnownAllergies'))}
                   </p>
                 </div>
               </div>
@@ -258,14 +260,14 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
 
           {/* Notes */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'ملاحظات الوصفة' : 'Prescription Notes'}</Label>
-            <Textarea placeholder={isAr ? 'ملاحظات إضافية...' : 'Additional notes...'} rows={2} value={notes} onChange={e => setNotes(e.target.value)} />
+            <Label className="text-xs font-medium">{t('new-prescription.PrescriptionNotes')}</Label>
+            <Textarea placeholder={t('new-prescription.AdditionalNotes')} rows={2} value={notes} onChange={e => setNotes(e.target.value)} />
           </div>
         </div>
 
         <div className="flex items-center justify-end gap-2 px-6 pb-4">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="text-sm">
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('new-prescription.Cancel')}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -277,7 +279,7 @@ export function NewPrescriptionDialog({ open, onOpenChange }: { open: boolean; o
             ) : (
               <FileText className="w-4 h-4 mr-2" />
             )}
-            {createPrescription.isPending ? (isAr ? 'جارٍ الإنشاء...' : 'Creating...') : (isAr ? 'إنشاء الوصفة' : 'Create Prescription')}
+            {createPrescription.isPending ? (t('new-prescription.Creating')) : (t('new-prescription.CreatePrescription'))}
           </Button>
         </div>
       </DialogContent>

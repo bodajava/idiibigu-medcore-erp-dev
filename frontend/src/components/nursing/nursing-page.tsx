@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppStore } from '@/store/app-store'
+import { useT, fmtNumber, fmtTime, fmtClock, type TranslationKey } from '@/lib/i18n'
 import {
   useAdmissions, useVitals, useRecordVitals, useNursingNotes,
   useCreateNursingNote, useCarePlans, useCreateCarePlan, useCompleteCarePlan
@@ -18,7 +19,7 @@ import {
   HeartPulse, Clock, Pill, Thermometer, Activity, AlertCircle,
   CheckCircle2, Timer, ClipboardList, UserRound, Flame, Sun, Moon,
   Phone, FileText, Syringe, AlertTriangle, Eye, BedDouble, Stethoscope as StethoscopeIcon,
-  Handshake, XCircle, Circle, Plus
+  Handshake, XCircle, Circle, Plus, type LucideIcon
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { useState, useMemo } from 'react'
@@ -56,29 +57,38 @@ function getPriorityBorderColor(priority: string) {
   }
 }
 
+function statusKey(raw: string): TranslationKey {
+  const map: Record<string, TranslationKey> = {
+    active: 'status.active',
+    completed: 'status.completed',
+  }
+  return map[raw] || 'common.status'
+}
+
 // ─── Sub-Components ─────────────────────────────────────────────────────────
 
 function PatientAssignmentCards({
-  isAr, activeUuid, onSelect, onOpenVitals, onOpenNote, onOpenCarePlan
+  activeUuid, onSelect, onOpenVitals, onOpenNote, onOpenCarePlan
 }: {
-  isAr: boolean
   activeUuid: string | null
   onSelect: (uuid: string) => void
   onOpenVitals: (uuid: string) => void
   onOpenNote: (uuid: string) => void
   onOpenCarePlan: (uuid: string) => void
 }) {
+  const t = useT()
+  const { language } = useAppStore()
   const { data: apiAdmissions = [] } = useAdmissions({ status: 'admitted' })
 
   const patientsList = apiAdmissions.map(a => ({
     uuid: a.uuid,
-    name: a.patient_name || 'Patient',
-    initials: (a.patient_name || 'P').split(' ').map(n => n[0]).join('').slice(0, 2),
-    room: a.active_bed_assignment?.bed?.room_name || 'Room',
-    bed: a.active_bed_assignment?.bed?.code || 'Bed',
-    doctor: a.doctor_name || 'Attending Doctor',
+    name: a.patient_name || t('patients.col.patient'),
+    initials: (a.patient_name || t('patients.col.patient')).split(' ').map(n => n[0]).join('').slice(0, 2),
+    room: a.active_bed_assignment?.bed?.room_name || t('rooms.bedRoom'),
+    bed: a.active_bed_assignment?.bed?.code || t('rooms.bedShort'),
+    doctor: a.doctor_name || t('patientDetail.doctor'),
     status: 'stable',
-    condition: a.reason || 'Admitted patient',
+    condition: a.reason || t('rooms.condition'),
   }))
 
   return (
@@ -87,10 +97,10 @@ function PatientAssignmentCards({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <BedDouble className="w-5 h-5 text-[#038387]" />
-            <CardTitle className="text-base font-semibold">{isAr ? 'المرضى المسندون' : 'Assigned Patients'}</CardTitle>
+            <CardTitle className="text-base font-semibold">{t('nursing.assignedPatients')}</CardTitle>
           </div>
           <Badge variant="secondary" className="text-xs">
-            {patientsList.length} {isAr ? 'مريض' : 'patients'}
+            {t('patients.recordCount', { n: fmtNumber(patientsList.length, language) })}
           </Badge>
         </div>
       </CardHeader>
@@ -116,12 +126,12 @@ function PatientAssignmentCards({
                           <div className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold text-white bg-[#038387]">
                             {patient.initials}
                           </div>
-                          <div className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-card bg-emerald-500" />
+                          <div className="absolute -top-0.5 -end-0.5 w-3.5 h-3.5 rounded-full border-2 border-card bg-emerald-500" />
                         </div>
 
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold truncate group-hover:text-[#038387] transition-colors">{patient.name}</p>
-                          <p className="text-[11px] text-muted-foreground">{isAr ? 'غرفة' : 'Rm'} {patient.room}-{patient.bed}</p>
+                          <p className="text-[11px] text-muted-foreground">{t('nursing.roomShort', { room: patient.room, bed: patient.bed })}</p>
                           <p className="text-[10px] text-muted-foreground truncate mt-0.5">
                             <StethoscopeIcon className="w-2.5 h-2.5 inline me-0.5" />
                             {patient.doctor}
@@ -143,10 +153,10 @@ function PatientAssignmentCards({
                               onClick={(e) => { e.stopPropagation(); onOpenVitals(patient.uuid); }}
                             >
                               <Thermometer className="w-3 h-3 text-[#038387]" />
-                              <span className="text-[8px] text-muted-foreground leading-none">{isAr ? 'قياسات' : 'Vitals'}</span>
+                              <span className="text-[8px] text-muted-foreground leading-none">{t('nursing.vitalsShort')}</span>
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>{isAr ? 'تسجيل العلامات الحيوية' : 'Record vitals'}</TooltipContent>
+                          <TooltipContent>{t('nursing.recordVitals')}</TooltipContent>
                         </Tooltip>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -157,10 +167,10 @@ function PatientAssignmentCards({
                               onClick={(e) => { e.stopPropagation(); onOpenNote(patient.uuid); }}
                             >
                               <FileText className="w-3 h-3 text-amber-600" />
-                              <span className="text-[8px] text-muted-foreground leading-none">{isAr ? 'ملاحظة' : 'Note'}</span>
+                              <span className="text-[8px] text-muted-foreground leading-none">{t('nursing.noteShort')}</span>
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>{isAr ? 'إضافة ملاحظة تمريضية' : 'Add nursing note'}</TooltipContent>
+                          <TooltipContent>{t('nursing.addNote')}</TooltipContent>
                         </Tooltip>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -171,10 +181,10 @@ function PatientAssignmentCards({
                               onClick={(e) => { e.stopPropagation(); onOpenCarePlan(patient.uuid); }}
                             >
                               <ClipboardList className="w-3 h-3 text-violet-600" />
-                              <span className="text-[8px] text-muted-foreground leading-none">{isAr ? 'خطة' : 'Plan'}</span>
+                              <span className="text-[8px] text-muted-foreground leading-none">{t('nursing.planShort')}</span>
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent>{isAr ? 'خطة الرعاية' : 'Care plan'}</TooltipContent>
+                          <TooltipContent>{t('nursing.carePlan')}</TooltipContent>
                         </Tooltip>
                       </div>
                     </div>
@@ -190,13 +200,15 @@ function PatientAssignmentCards({
   )
 }
 
-function ActiveVitalsPanel({ isAr, admissionUuid }: { isAr: boolean; admissionUuid: string | null }) {
+function ActiveVitalsPanel({ admissionUuid }: { admissionUuid: string | null }) {
+  const t = useT()
+  const { language } = useAppStore()
   const { data: vitals = [], isLoading } = useVitals(admissionUuid || '')
   if (!admissionUuid) {
     return (
       <Card className="medical-card">
         <CardContent className="p-8 text-center text-sm text-muted-foreground">
-          {isAr ? 'اختر مريضاً لعرض العلامات الحيوية المسجلة له' : 'Select an active patient to view their recorded vitals'}
+          {t('nursing.selectPatientHint')}
         </CardContent>
       </Card>
     )
@@ -208,24 +220,24 @@ function ActiveVitalsPanel({ isAr, admissionUuid }: { isAr: boolean; admissionUu
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Thermometer className="w-5 h-5 text-[#038387]" />
-            <CardTitle className="text-base font-semibold">{isAr ? 'متابعة العلامات الحيوية للمريض' : 'Patient Vitals Tracking'}</CardTitle>
+            <CardTitle className="text-base font-semibold">{t('nursing.vitalsTitle')}</CardTitle>
           </div>
-          <Badge variant="secondary" className="text-xs">{vitals.length} {isAr ? 'قراءات' : 'readings'}</Badge>
+          <Badge variant="secondary" className="text-xs">{t('nursing.readings', { n: fmtNumber(vitals.length, language) })}</Badge>
         </div>
       </CardHeader>
       <CardContent className="p-0">
         <ScrollArea className="h-[300px]">
           {isLoading ? (
-            <p className="p-4 text-center text-sm text-muted-foreground">{isAr ? 'جاري التحميل...' : 'Loading vitals...'}</p>
+            <p className="p-4 text-center text-sm text-muted-foreground">{t('nursing.loadingVitals')}</p>
           ) : vitals.length === 0 ? (
-            <p className="p-4 text-center text-sm text-muted-foreground">{isAr ? 'لا توجد قراءات مسجلة بعد' : 'No vitals recorded yet'}</p>
+            <p className="p-4 text-center text-sm text-muted-foreground">{t('nursing.noVitals')}</p>
           ) : (
             <div className="divide-y">
               {vitals.map((v) => (
                 <div key={v.uuid} className="px-4 py-3 hover:bg-muted/30 transition-colors">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold">{v.recorded_at ? v.recorded_at.split('T')[1]?.slice(0, 5) : ''}</span>
-                    <span className="text-[10px] text-muted-foreground">{v.recorder_name || 'Nurse'}</span>
+                    <span className="text-xs font-semibold">{fmtTime(v.recorded_at, language)}</span>
+                    <span className="text-[10px] text-muted-foreground">{v.recorder_name || t('header.anonymousUser')}</span>
                   </div>
                   <div className="grid grid-cols-5 gap-2">
                     <div className="text-center p-1.5 rounded-md bg-muted/50">
@@ -264,7 +276,8 @@ function ActiveVitalsPanel({ isAr, admissionUuid }: { isAr: boolean; admissionUu
   )
 }
 
-function ActiveNotesAndCarePlansPanel({ isAr, admissionUuid }: { isAr: boolean; admissionUuid: string | null }) {
+function ActiveNotesAndCarePlansPanel({ admissionUuid }: { admissionUuid: string | null }) {
+  const t = useT()
   const { data: notes = [], isLoading: isLoadingNotes } = useNursingNotes(admissionUuid || '')
   const { data: carePlans = [], isLoading: isLoadingPlans } = useCarePlans(admissionUuid || '')
   const completeCarePlan = useCompleteCarePlan()
@@ -278,22 +291,22 @@ function ActiveNotesAndCarePlansPanel({ isAr, admissionUuid }: { isAr: boolean; 
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
             <FileText className="w-4 h-4 text-amber-600" />
-            {isAr ? 'الملاحظات التمريضية' : 'Nursing Notes'}
+            {t('nursing.notesTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <ScrollArea className="h-[240px] p-4 pt-0">
             {isLoadingNotes ? (
-              <p className="text-xs text-muted-foreground text-center py-4">{isAr ? 'جاري التحميل...' : 'Loading notes...'}</p>
+              <p className="text-xs text-muted-foreground text-center py-4">{t('nursing.loadingNotes')}</p>
             ) : notes.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-4">{isAr ? 'لا توجد ملاحظات تمريضية' : 'No notes recorded'}</p>
+              <p className="text-xs text-muted-foreground text-center py-4">{t('nursing.noNotes')}</p>
             ) : (
               <div className="space-y-3">
                 {notes.map(n => (
                   <div key={n.uuid} className="p-2.5 rounded-lg border bg-muted/20 space-y-1">
                     <div className="flex items-center justify-between">
                       <Badge variant="outline" className="text-[9px]">{n.note_type}</Badge>
-                      <span className="text-[9px] text-muted-foreground">{n.author_name || 'Nurse'}</span>
+                      <span className="text-[9px] text-muted-foreground">{n.author_name || t('header.anonymousUser')}</span>
                     </div>
                     <p className="text-xs">{n.content}</p>
                   </div>
@@ -309,15 +322,15 @@ function ActiveNotesAndCarePlansPanel({ isAr, admissionUuid }: { isAr: boolean; 
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
             <ClipboardList className="w-4 h-4 text-violet-600" />
-            {isAr ? 'خطط الرعاية التمريضية' : 'Care Plans'}
+            {t('nursing.carePlansTitle')}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <ScrollArea className="h-[240px] p-4 pt-0">
             {isLoadingPlans ? (
-              <p className="text-xs text-muted-foreground text-center py-4">{isAr ? 'جاري التحميل...' : 'Loading plans...'}</p>
+              <p className="text-xs text-muted-foreground text-center py-4">{t('nursing.loadingPlans')}</p>
             ) : carePlans.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-4">{isAr ? 'لا توجد خطط رعاية' : 'No care plans recorded'}</p>
+              <p className="text-xs text-muted-foreground text-center py-4">{t('nursing.noCarePlans')}</p>
             ) : (
               <div className="space-y-3">
                 {carePlans.map(cp => (
@@ -325,14 +338,14 @@ function ActiveNotesAndCarePlansPanel({ isAr, admissionUuid }: { isAr: boolean; 
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold">{cp.title}</span>
                       <Badge className={cp.status === 'completed' ? 'bg-emerald-500 text-white text-[9px]' : 'bg-blue-500 text-white text-[9px]'}>
-                        {cp.status}
+                        {t(statusKey(cp.status))}
                       </Badge>
                     </div>
-                    <p className="text-[11px] text-muted-foreground"><span className="font-semibold">{isAr ? 'الهدف:' : 'Goal:'}</span> {cp.goal}</p>
-                    <p className="text-[11px] text-muted-foreground"><span className="font-semibold">{isAr ? 'التدخلات:' : 'Interventions:'}</span> {cp.interventions}</p>
+                    <p className="text-[11px] text-muted-foreground"><span className="font-semibold">{t('nursing.goalLabel')}</span> {cp.goal}</p>
+                    <p className="text-[11px] text-muted-foreground"><span className="font-semibold">{t('nursing.interventionsLabel')}</span> {cp.interventions}</p>
                     {cp.status === 'active' && (
                       <Button size="sm" variant="outline" className="h-6 text-[10px] mt-1" onClick={() => completeCarePlan.mutate({ carePlanUuid: cp.uuid })}>
-                        {isAr ? 'إكمال الخطة' : 'Mark Completed'}
+                        {t('nursing.markCompleted')}
                       </Button>
                     )}
                   </div>
@@ -350,7 +363,7 @@ function ActiveNotesAndCarePlansPanel({ isAr, admissionUuid }: { isAr: boolean; 
 
 export function NursingPage() {
   const { language } = useAppStore()
-  const isAr = language === 'ar'
+  const t = useT()
 
   const { data: apiAdmissions = [] } = useAdmissions({ status: 'admitted' })
   const [selectedAdmissionUuid, setSelectedAdmissionUuid] = useState<string | null>(null)
@@ -394,7 +407,7 @@ export function NursingPage() {
       onSuccess: () => {
         setIsVitalsOpen(false)
         setVitalsForm({ temperature: '', pulse: '', systolic_bp: '', diastolic_bp: '', oxygen_saturation: '', respiratory_rate: '' })
-        toast.success(isAr ? 'تم تسجيل القراءات الحيوية بنجاح' : 'Vitals recorded successfully')
+        toast.success(t('nursing.vitalsSaved'))
       }
     })
   }
@@ -414,7 +427,7 @@ export function NursingPage() {
       onSuccess: () => {
         setIsNoteOpen(false)
         setNoteForm({ note_type: 'routine', content: '' })
-        toast.success(isAr ? 'تم حفظ الملاحظة التمريضية' : 'Nursing note saved successfully')
+        toast.success(t('nursing.noteSaved'))
       }
     })
   }
@@ -436,7 +449,7 @@ export function NursingPage() {
       onSuccess: () => {
         setIsCarePlanOpen(false)
         setCarePlanForm({ title: '', diagnosis_or_problem: '', goal: '', interventions: '' })
-        toast.success(isAr ? 'تم إضافة خطة الرعاية بنجاح' : 'Care plan created successfully')
+        toast.success(t('nursing.carePlanCreated'))
       }
     })
   }
@@ -444,10 +457,20 @@ export function NursingPage() {
   const criticalPatients = apiAdmissions.filter(a => a.priority === 'urgent').length
   const warningPatients = apiAdmissions.filter(a => a.priority === 'routine').length
 
-  const kpiCards = [
-    { label: isAr ? 'المرضى التنويم النشطون' : 'Active Admissions', value: apiAdmissions.length, icon: BedDouble, color: 'text-[#038387]', bg: 'bg-[#038387]/10', sub: isAr ? 'مرضى مسجلون في الأجنحة' : 'Admitted patients in wards' },
-    { label: isAr ? 'مرضى حرجين' : 'Critical Patients', value: criticalPatients, icon: AlertCircle, color: 'text-rose-600', bg: 'bg-rose-500/10', sub: isAr ? `${warningPatients} تحت المراقبة` : `${warningPatients} under observation` },
-    { label: isAr ? 'الممرضون النشطون' : 'Active Nurses', value: 6, icon: UserRound, color: 'text-violet-600', bg: 'bg-violet-500/10', sub: isAr ? 'الوردية الصباحية' : 'morning shift' },
+  interface KpiCard {
+    labelKey: TranslationKey
+    value: number
+    subKey: TranslationKey
+    subParams: Record<string, string | number>
+    icon: LucideIcon
+    color: string
+    bg: string
+  }
+
+  const kpiCards: KpiCard[] = [
+    { labelKey: 'nursing.kpi.activeAdmissions', value: apiAdmissions.length, icon: BedDouble, color: 'text-[#038387]', bg: 'bg-[#038387]/10', subKey: 'nursing.kpi.activeAdmissionsSub', subParams: {} },
+    { labelKey: 'nursing.kpi.criticalPatients', value: criticalPatients, icon: AlertCircle, color: 'text-rose-600', bg: 'bg-rose-500/10', subKey: 'nursing.kpi.criticalPatientsSub', subParams: { n: fmtNumber(warningPatients, language) } },
+    { labelKey: 'nursing.kpi.activeNurses', value: 6, icon: UserRound, color: 'text-violet-600', bg: 'bg-violet-500/10', subKey: 'nursing.kpi.activeNursesSub', subParams: {} },
   ]
 
   return (
@@ -455,19 +478,19 @@ export function NursingPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'محطة التمريض' : 'Nursing Station'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{t('nursing.title')}</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            {isAr ? 'إدارة المرضى والمهام التمريضية في الوقت الفعلي' : 'Real-time patient care management and task coordination'}
+            {t('nursing.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="gap-1.5 px-3 py-1.5 text-xs">
             <HeartPulse className="w-3 h-3 text-[#038387]" />
-            {isAr ? 'الوردية الصباحية نشطة' : 'Morning shift active'}
+            {t('nursing.morningShiftActive')}
           </Badge>
           <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-xs">
             <Clock className="w-3 h-3" />
-            {new Date().toLocaleTimeString(isAr ? 'ar-SA' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
+            {fmtClock(new Date(), language, { hour: '2-digit', minute: '2-digit' })}
           </Badge>
         </div>
       </div>
@@ -477,13 +500,13 @@ export function NursingPage() {
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon
           return (
-            <Card key={kpi.label} className="medical-card">
+            <Card key={kpi.labelKey} className="medical-card">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between">
                   <div className="space-y-1.5">
-                    <p className="text-xs text-muted-foreground font-medium">{kpi.label}</p>
-                    <p className="text-3xl font-extrabold tracking-tight">{kpi.value}</p>
-                    <p className="text-[10px] text-muted-foreground">{kpi.sub}</p>
+                    <p className="text-xs text-muted-foreground font-medium">{t(kpi.labelKey)}</p>
+                    <p className="text-3xl font-extrabold tracking-tight">{fmtNumber(kpi.value, language)}</p>
+                    <p className="text-[10px] text-muted-foreground">{t(kpi.subKey, kpi.subParams)}</p>
                   </div>
                   <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center`}>
                     <Icon className={`w-5 h-5 ${kpi.color}`} />
@@ -497,7 +520,6 @@ export function NursingPage() {
 
       {/* Patient Assignment Cards */}
       <PatientAssignmentCards
-        isAr={isAr}
         activeUuid={activeUuid}
         onSelect={(uuid) => setSelectedAdmissionUuid(uuid)}
         onOpenVitals={(uuid) => { setSelectedAdmissionUuid(uuid); setIsVitalsOpen(true); }}
@@ -506,47 +528,47 @@ export function NursingPage() {
       />
 
       {/* Vitals Tracking Panel */}
-      <ActiveVitalsPanel isAr={isAr} admissionUuid={activeUuid} />
+      <ActiveVitalsPanel admissionUuid={activeUuid} />
 
       {/* Notes and Care Plans */}
-      <ActiveNotesAndCarePlansPanel isAr={isAr} admissionUuid={activeUuid} />
+      <ActiveNotesAndCarePlansPanel admissionUuid={activeUuid} />
 
       {/* ═══════════════ RECORD VITALS DIALOG ═══════════════ */}
       <Dialog open={isVitalsOpen} onOpenChange={setIsVitalsOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{isAr ? 'تسجيل العلامات الحيوية' : 'Record Patient Vitals'}</DialogTitle>
+            <DialogTitle>{t('nursing.vitalsDialogTitle')}</DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-3 py-2">
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'الحرارة (°C)' : 'Temp (°C)'}</label>
+              <label className="text-xs font-semibold">{t('nursing.temp')}</label>
               <input type="number" step="0.1" className="w-full h-9 rounded-md border p-2 text-sm" value={vitalsForm.temperature} onChange={(e) => setVitalsForm({ ...vitalsForm, temperature: e.target.value })} />
             </div>
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'النبض (bpm)' : 'Pulse (bpm)'}</label>
+              <label className="text-xs font-semibold">{t('nursing.pulse')}</label>
               <input type="number" className="w-full h-9 rounded-md border p-2 text-sm" value={vitalsForm.pulse} onChange={(e) => setVitalsForm({ ...vitalsForm, pulse: e.target.value })} />
             </div>
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'الضغط الانقباضي' : 'Systolic BP'}</label>
+              <label className="text-xs font-semibold">{t('nursing.systolic')}</label>
               <input type="number" className="w-full h-9 rounded-md border p-2 text-sm" value={vitalsForm.systolic_bp} onChange={(e) => setVitalsForm({ ...vitalsForm, systolic_bp: e.target.value })} />
             </div>
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'الضغط الانبساطي' : 'Diastolic BP'}</label>
+              <label className="text-xs font-semibold">{t('nursing.diastolic')}</label>
               <input type="number" className="w-full h-9 rounded-md border p-2 text-sm" value={vitalsForm.diastolic_bp} onChange={(e) => setVitalsForm({ ...vitalsForm, diastolic_bp: e.target.value })} />
             </div>
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'الأكسجين (SpO2 %)' : 'SpO2 (%)'}</label>
+              <label className="text-xs font-semibold">{t('nursing.spo2')}</label>
               <input type="number" className="w-full h-9 rounded-md border p-2 text-sm" value={vitalsForm.oxygen_saturation} onChange={(e) => setVitalsForm({ ...vitalsForm, oxygen_saturation: e.target.value })} />
             </div>
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'معدل التنفس' : 'Resp Rate'}</label>
+              <label className="text-xs font-semibold">{t('nursing.respRate')}</label>
               <input type="number" className="w-full h-9 rounded-md border p-2 text-sm" value={vitalsForm.respiratory_rate} onChange={(e) => setVitalsForm({ ...vitalsForm, respiratory_rate: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsVitalsOpen(false)}>{isAr ? 'إلغاء' : 'Cancel'}</Button>
+            <Button variant="outline" onClick={() => setIsVitalsOpen(false)}>{t('common.cancel')}</Button>
             <Button className="bg-[#038387] text-white" disabled={recordVitals.isPending} onClick={handleRecordVitalsSubmit}>
-              {recordVitals.isPending ? (isAr ? 'جاري الحفظ...' : 'Saving...') : (isAr ? 'حفظ القياسات' : 'Save Vitals')}
+              {recordVitals.isPending ? t('common.saving') : t('nursing.saveVitals')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -556,27 +578,27 @@ export function NursingPage() {
       <Dialog open={isNoteOpen} onOpenChange={setIsNoteOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{isAr ? 'إضافة ملاحظة تمريضية' : 'Add Nursing Note'}</DialogTitle>
+            <DialogTitle>{t('nursing.noteDialogTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'نوع الملاحظة' : 'Note Type'}</label>
+              <label className="text-xs font-semibold">{t('nursing.noteType')}</label>
               <select className="w-full h-9 rounded-md border p-2 text-sm" value={noteForm.note_type} onChange={(e) => setNoteForm({ ...noteForm, note_type: e.target.value })}>
-                <option value="routine">Routine</option>
-                <option value="shift_change">Shift Change</option>
-                <option value="incident">Incident</option>
-                <option value="doctor_order">Doctor Order</option>
+                <option value="routine">{t('status.routine')}</option>
+                <option value="shift_change">{t('nursing.noteType.shiftChange')}</option>
+                <option value="incident">{t('nursing.noteType.incident')}</option>
+                <option value="doctor_order">{t('nursing.noteType.doctorOrder')}</option>
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'محتوى الملاحظة' : 'Note Content'}</label>
-              <textarea className="w-full h-24 rounded-md border p-2 text-sm" placeholder={isAr ? 'اكتب ملاحظتك هنا...' : 'Enter note text...'} value={noteForm.content} onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })} />
+              <label className="text-xs font-semibold">{t('nursing.noteContent')}</label>
+              <textarea className="w-full h-24 rounded-md border p-2 text-sm" placeholder={t('nursing.notePlaceholder')} value={noteForm.content} onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsNoteOpen(false)}>{isAr ? 'إلغاء' : 'Cancel'}</Button>
+            <Button variant="outline" onClick={() => setIsNoteOpen(false)}>{t('common.cancel')}</Button>
             <Button className="bg-[#038387] text-white" disabled={createNote.isPending} onClick={handleCreateNoteSubmit}>
-              {createNote.isPending ? (isAr ? 'جاري الحفظ...' : 'Saving...') : (isAr ? 'حفظ الملاحظة' : 'Save Note')}
+              {createNote.isPending ? t('common.saving') : t('nursing.saveNote')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -586,30 +608,30 @@ export function NursingPage() {
       <Dialog open={isCarePlanOpen} onOpenChange={setIsCarePlanOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{isAr ? 'إنشاء خطة رعاية جديدة' : 'Create Care Plan'}</DialogTitle>
+            <DialogTitle>{t('nursing.carePlanDialogTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'العنوان' : 'Title'}</label>
+              <label className="text-xs font-semibold">{t('nursing.carePlanTitle')}</label>
               <input type="text" className="w-full h-9 rounded-md border p-2 text-sm" value={carePlanForm.title} onChange={(e) => setCarePlanForm({ ...carePlanForm, title: e.target.value })} />
             </div>
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'التشخيص / المشكلة' : 'Diagnosis/Problem'}</label>
+              <label className="text-xs font-semibold">{t('nursing.diagnosis')}</label>
               <input type="text" className="w-full h-9 rounded-md border p-2 text-sm" value={carePlanForm.diagnosis_or_problem} onChange={(e) => setCarePlanForm({ ...carePlanForm, diagnosis_or_problem: e.target.value })} />
             </div>
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'الهدف' : 'Goal'}</label>
+              <label className="text-xs font-semibold">{t('nursing.goal')}</label>
               <input type="text" className="w-full h-9 rounded-md border p-2 text-sm" value={carePlanForm.goal} onChange={(e) => setCarePlanForm({ ...carePlanForm, goal: e.target.value })} />
             </div>
             <div>
-              <label className="text-xs font-semibold">{isAr ? 'التدخلات التمريضية' : 'Interventions'}</label>
+              <label className="text-xs font-semibold">{t('nursing.interventions')}</label>
               <textarea className="w-full h-20 rounded-md border p-2 text-sm" value={carePlanForm.interventions} onChange={(e) => setCarePlanForm({ ...carePlanForm, interventions: e.target.value })} />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCarePlanOpen(false)}>{isAr ? 'إلغاء' : 'Cancel'}</Button>
+            <Button variant="outline" onClick={() => setIsCarePlanOpen(false)}>{t('common.cancel')}</Button>
             <Button className="bg-[#038387] text-white" disabled={createCarePlan.isPending} onClick={handleCreateCarePlanSubmit}>
-              {createCarePlan.isPending ? (isAr ? 'جاري الحفظ...' : 'Saving...') : (isAr ? 'إنشاء الخطة' : 'Create Plan')}
+              {createCarePlan.isPending ? t('common.saving') : t('nursing.createPlan')}
             </Button>
           </DialogFooter>
         </DialogContent>

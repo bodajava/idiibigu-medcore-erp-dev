@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useAppStore } from '@/store/app-store'
+import { useT, fmtNumber, fmtMonthShort, type TranslationKey } from '@/lib/i18n'
 import { useAppointments, useDoctors } from '@/hooks/use-api'
 import type { AppointmentReadDto } from '@/lib/contracts/appointments'
 import { Button } from '@/components/ui/button'
@@ -33,6 +34,34 @@ import { motion, AnimatePresence } from 'framer-motion'
 
 type ViewMode = 'week' | 'day'
 
+type TFunc = (key: TranslationKey, params?: Record<string, string | number>) => string
+
+function statusKey(raw: string): TranslationKey {
+  switch (raw) {
+    case 'in-progress': return 'status.inProgress'
+    case 'no-show': return 'status.noShow'
+    default: return `status.${raw}` as TranslationKey
+  }
+}
+
+function typeKey(raw: string): TranslationKey {
+  return `apptType.${raw}` as TranslationKey
+}
+
+const DAY_KEYS = [
+  'time.day.mon', 'time.day.tue', 'time.day.wed', 'time.day.thu',
+  'time.day.fri', 'time.day.sat', 'time.day.sun',
+] as const satisfies readonly TranslationKey[]
+
+function getDayKey(index: number): TranslationKey {
+  const key = DAY_KEYS[index as keyof typeof DAY_KEYS]
+  if (typeof key !== 'string') {
+    // Fallback to Monday if out of bounds, preventing runtime errors
+    return DAY_KEYS[0]
+  }
+  return key
+}
+
 const HOUR_HEIGHT = 64
 const SLOT_HEIGHT = HOUR_HEIGHT / 2
 const START_HOUR = 8
@@ -42,19 +71,19 @@ const TOTAL_SLOTS = TOTAL_HOURS * 2
 const TOTAL_GRID_HEIGHT = TOTAL_SLOTS * SLOT_HEIGHT
 
 const STATUS_COLORS: Record<string, { bg: string; border: string; text: string; light: string }> = {
-  scheduled: { bg: 'bg-[#038387]', border: 'border-l-[#038387]', text: 'text-[#038387]', light: 'bg-[#038387]/10' },
-  waiting: { bg: 'bg-sky-500', border: 'border-l-sky-500', text: 'text-sky-600', light: 'bg-sky-500/10' },
-  'in-progress': { bg: 'bg-amber-500', border: 'border-l-amber-500', text: 'text-amber-600', light: 'bg-amber-500/10' },
-  completed: { bg: 'bg-emerald-500', border: 'border-l-emerald-500', text: 'text-emerald-600', light: 'bg-emerald-500/10' },
-  cancelled: { bg: 'bg-rose-500', border: 'border-l-rose-500', text: 'text-rose-600', light: 'bg-rose-500/10' },
-  'no-show': { bg: 'bg-gray-400', border: 'border-l-gray-400', text: 'text-gray-500', light: 'bg-gray-400/10' },
+  scheduled: { bg: 'bg-[#038387]', border: 'border-s-[#038387]', text: 'text-[#038387]', light: 'bg-[#038387]/10' },
+  waiting: { bg: 'bg-sky-500', border: 'border-s-sky-500', text: 'text-sky-600', light: 'bg-sky-500/10' },
+  'in-progress': { bg: 'bg-amber-500', border: 'border-s-amber-500', text: 'text-amber-600', light: 'bg-amber-500/10' },
+  completed: { bg: 'bg-emerald-500', border: 'border-s-emerald-500', text: 'text-emerald-600', light: 'bg-emerald-500/10' },
+  cancelled: { bg: 'bg-rose-500', border: 'border-s-rose-500', text: 'text-rose-600', light: 'bg-rose-500/10' },
+  'no-show': { bg: 'bg-gray-400', border: 'border-s-gray-400', text: 'text-gray-500', light: 'bg-gray-400/10' },
 }
 
 type StatusColors = { bg: string; border: string; text: string; light: string }
 
 const DEFAULT_STATUS_COLORS: StatusColors = {
   bg: 'bg-[#038387]',
-  border: 'border-l-[#038387]',
+  border: 'border-s-[#038387]',
   text: 'text-[#038387]',
   light: 'bg-[#038387]/10',
 }
@@ -62,45 +91,6 @@ const DEFAULT_STATUS_COLORS: StatusColors = {
 function statusColors(status: string): StatusColors {
   return STATUS_COLORS[status] ?? DEFAULT_STATUS_COLORS
 }
-
-const TYPE_LABELS_EN: Record<string, string> = {
-  consultation: 'Consultation',
-  'follow-up': 'Follow-up',
-  emergency: 'Emergency',
-  telemedicine: 'Telemedicine',
-  lab: 'Lab Test',
-  imaging: 'Imaging',
-}
-const TYPE_LABELS_AR: Record<string, string> = {
-  consultation: '\u0627\u0633\u062a\u0634\u0627\u0631\u0629',
-  'follow-up': '\u0645\u062a\u0627\u0628\u0639\u0629',
-  emergency: '\u0637\u0648\u0627\u0631\u0626',
-  telemedicine: '\u0639\u0646 \u0628\u064f\u0639\u062f',
-  lab: '\u0645\u062e\u062a\u0628\u0631',
-  imaging: '\u062a\u0635\u0648\u064a\u0631',
-}
-
-const STATUS_LABELS_EN: Record<string, string> = {
-  scheduled: 'Scheduled',
-  waiting: 'Waiting',
-  'in-progress': 'In Progress',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-  'no-show': 'No Show',
-}
-const STATUS_LABELS_AR: Record<string, string> = {
-  scheduled: '\u0645\u062c\u062f\u0648\u0644',
-  waiting: '\u0627\u0646\u062a\u0638\u0627\u0631',
-  'in-progress': '\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u0646\u0641\u064a\u0630',
-  completed: '\u0645\u0643\u062a\u0645\u0644',
-  cancelled: '\u0645\u0644\u063a\u064a',
-  'no-show': '\u0644\u0645 \u064a\u062d\u0636\u0631',
-}
-
-const DAY_NAMES_EN = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
-const DAY_NAMES_AR = ['\u0627\u0644\u0625\u062b\u0646\u064a\u0646','\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621','\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621','\u0627\u0644\u062e\u0645\u064a\u0633','\u0627\u0644\u062c\u0645\u0639\u0629','\u0627\u0644\u0633\u0628\u062a','\u0627\u0644\u0623\u062d\u062f']
-const MONTH_NAMES_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-const MONTH_NAMES_AR = ['\u064a\u0646\u0627\u064a\u0631','\u0641\u0628\u0631\u0627\u064a\u0631','\u0645\u0627\u0631\u0633','\u0623\u0628\u0631\u064a\u0644','\u0645\u0627\u064a\u0648','\u064a\u0648\u0646\u064a\u0648','\u064a\u0648\u0644\u064a\u0648','\u0623\u063a\u0633\u0637\u0633','\u0633\u0628\u062a\u0645\u0628\u0631','\u0623\u0643\u062a\u0648\u0628\u0631','\u0646\u0648\u0641\u0645\u0628\u0631','\u062f\u064a\u0633\u0645\u0628\u0631']
 
 function getMonday(d: Date): Date {
   const date = new Date(d)
@@ -126,10 +116,9 @@ function timeToMinutes(time: string): number {
   return hour * 60 + min
 }
 
-function formatHour(hour: number, isAr: boolean): string {
+function formatHour(hour: number, t: TFunc): string {
   const h = hour % 12 || 12
-  const period = isAr ? (hour < 12 ? ' \u0635' : ' \u0645') : (hour < 12 ? ' AM' : ' PM')
-  return `${h}:00${period}`
+  return `${h}:00 ${t(hour < 12 ? 'appointmentCalendar.period.am' : 'appointmentCalendar.period.pm')}`
 }
 
 function computeEndTime(time: string, duration: number): string {
@@ -155,7 +144,7 @@ function getDayIndex(day: Date): number {
 
 export function AppointmentCalendar() {
   const { language, setCurrentPage, setSelectedPatientId, openAppointmentDialog, dir } = useAppStore()
-  const isAr = language === 'ar'
+  const t = useT()
 
   const { data: allAppointments = [] } = useAppointments()
   const { data: doctors = [] } = useDoctors()
@@ -228,14 +217,21 @@ export function AppointmentCalendar() {
     const endDay = new Date(weekStart)
     endDay.setDate(endDay.getDate() + 6)
     const endDayNum = endDay.getDate()
-    const startMonth = isAr ? MONTH_NAMES_AR[weekStart.getMonth()] : MONTH_NAMES_EN[weekStart.getMonth()]
-    const endMonth = isAr ? MONTH_NAMES_AR[endDay.getMonth()] : MONTH_NAMES_EN[endDay.getMonth()]
+    const startMonth = fmtMonthShort(weekStart, language)
+    const endMonth = fmtMonthShort(endDay, language)
     const year = weekStart.getFullYear()
-    if (startMonth === endMonth) {
-      return isAr ? `${startDay} - ${endDayNum} ${startMonth} ${year}` : `${startMonth} ${startDay} - ${endDayNum}, ${year}`
+    const params = {
+      startMonth,
+      startDay: fmtNumber(startDay, language),
+      endMonth,
+      endDay: fmtNumber(endDayNum, language),
+      year: fmtNumber(year, language),
     }
-    return isAr ? `${startDay} ${startMonth} - ${endDayNum} ${endMonth} ${year}` : `${startMonth} ${startDay} - ${endMonth} ${endDayNum}, ${year}`
-  }, [weekStart, isAr])
+    if (startMonth === endMonth) {
+      return t('appointmentCalendar.weekRange.sameMonth', params)
+    }
+    return t('appointmentCalendar.weekRange.crossMonth', params)
+  }, [weekStart, language, t])
 
   const goToPrevWeek = useCallback(() => {
     const s = new Date(weekStart)
@@ -278,8 +274,6 @@ export function AppointmentCalendar() {
     const top = ((startMin - START_HOUR * 60) / 30) * SLOT_HEIGHT
     const height = (apt.duration / 30) * SLOT_HEIGHT
     const colors = statusColors(apt.status)
-    const typeLabels = isAr ? TYPE_LABELS_AR : TYPE_LABELS_EN
-    const statusLabels = isAr ? STATUS_LABELS_AR : STATUS_LABELS_EN
     const endTime = computeEndTime(apt.time, apt.duration)
 
     return (
@@ -289,7 +283,7 @@ export function AppointmentCalendar() {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.92 }}
         transition={{ duration: 0.2, type: 'spring', stiffness: 350, damping: 28, delay: idx * 0.03 }}
-        className={`absolute left-0.5 right-0.5 rounded-lg border-l-[3px] ${colors.border} ${colors.light} overflow-hidden cursor-pointer group hover:shadow-md transition-shadow z-10`}
+        className={`absolute left-0.5 right-0.5 rounded-lg border-s-[3px] ${colors.border} ${colors.light} overflow-hidden cursor-pointer group hover:shadow-md transition-shadow z-10`}
         style={{ top: `${top + 1}px`, height: `${Math.max(height - 2, 18)}px` }}
         onClick={() => handleAppointmentClick(apt)}
       >
@@ -311,11 +305,11 @@ export function AppointmentCalendar() {
                 )}
               </div>
             </TooltipTrigger>
-            <TooltipContent side={isAr ? 'left' : 'right'} className="max-w-[240px]">
+            <TooltipContent side={dir === 'rtl' ? 'left' : 'right'} className="max-w-[240px]">
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-semibold text-sm">{apt.patientName}</p>
-                  <Badge className={`border-0 text-[9px] h-4 px-1.5 ${colors.bg} text-white`}>{statusLabels[apt.status] || apt.status}</Badge>
+                  <Badge className={`border-0 text-[9px] h-4 px-1.5 ${colors.bg} text-white`}>{t(statusKey(apt.status))}</Badge>
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <User className="w-3 h-3" />{apt.doctorName}
@@ -327,7 +321,7 @@ export function AppointmentCalendar() {
                   <MapPin className="w-3 h-3" />{apt.room}
                 </div>
                 <div className="flex items-center gap-2 mt-1">
-                  <Badge className="border-0 text-[9px] h-4 px-1.5 bg-[#038387]/10 text-[#038387]">{typeLabels[apt.type] || apt.type}</Badge>
+                  <Badge className="border-0 text-[9px] h-4 px-1.5 bg-[#038387]/10 text-[#038387]">{t(typeKey(apt.type))}</Badge>
                   <span className="text-[10px] text-muted-foreground">{apt.doctorSpecialty}</span>
                 </div>
                 {apt.notes && <p className="text-[11px] text-muted-foreground/70 italic pt-1 border-t border-border/40">{apt.notes}</p>}
@@ -343,7 +337,7 @@ export function AppointmentCalendar() {
     const dateKey = formatDateKey(day)
     const appointments = appointmentsByDate[dateKey] || []
     const dayIdx = getDayIndex(day)
-    const dayName = isAr ? DAY_NAMES_AR[dayIdx] : DAY_NAMES_EN[dayIdx]
+    const dayName = t(getDayKey(dayIdx))
     const dayNum = day.getDate()
     const today = checkIsToday(day)
     const showCurrentTimeLine = today && currentTimePosition !== null
@@ -364,7 +358,7 @@ export function AppointmentCalendar() {
           {showCurrentTimeLine && (
             <div className="absolute left-0 right-0 z-20 pointer-events-none" style={{ top: `${currentTimePosition}px` }}>
               <div className="flex items-center">
-                <div className="w-2 h-2 rounded-full bg-rose-500 -ml-1 shrink-0 ring-2 ring-rose-500/30" />
+                <div className="w-2 h-2 rounded-full bg-rose-500 -ms-1 shrink-0 ring-2 ring-rose-500/30" />
                 <div className="flex-1 h-[2px] bg-rose-500" />
               </div>
             </div>
@@ -388,11 +382,16 @@ export function AppointmentCalendar() {
             <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${today ? 'bg-[#038387] text-white' : 'bg-muted text-foreground'}`}>{selectedDay.getDate()}</div>
             <div>
               <p className="text-sm font-semibold">
-                {isAr
-                  ? `${DAY_NAMES_AR[dayIdx]}, ${selectedDay.getDate()} ${MONTH_NAMES_AR[selectedDay.getMonth()]} ${selectedDay.getFullYear()}`
-                  : `${DAY_NAMES_EN[dayIdx]}, ${MONTH_NAMES_EN[selectedDay.getMonth()]} ${selectedDay.getDate()}, ${selectedDay.getFullYear()}`}
+                {t('appointmentCalendar.dayView.title', {
+                  dayName: t(getDayKey(dayIdx)),
+                  day: fmtNumber(selectedDay.getDate(), language),
+                  month: fmtMonthShort(selectedDay, language),
+                  year: fmtNumber(selectedDay.getFullYear(), language),
+                })}
               </p>
-              <p className="text-xs text-muted-foreground">{appointments.length} {isAr ? '\u0645\u0648\u0627\u0639\u064a\u062f' : 'appointments'}</p>
+              <p className="text-xs text-muted-foreground">
+                {t('dashboard.appointmentCount', { n: fmtNumber(appointments.length, language) })}
+              </p>
             </div>
           </div>
           <div className="hidden sm:flex items-center gap-1">
@@ -406,7 +405,7 @@ export function AppointmentCalendar() {
                   onClick={() => setSelectedDay(new Date(day))}
                   className={`flex flex-col items-center px-2 py-1.5 rounded-lg text-[10px] font-medium transition-all relative ${isSelected ? 'bg-[#038387] text-white' : isDayToday ? 'text-[#038387] bg-[#038387]/10' : 'text-muted-foreground hover:bg-muted'}`}
                 >
-                  {isAr ? DAY_NAMES_AR[getDayIndex(day)] : DAY_NAMES_EN[getDayIndex(day)]}
+                  {t(getDayKey(getDayIndex(day)))}
                   <span className="text-xs font-bold mt-0.5">{day.getDate()}</span>
                   {hasApts && !isSelected && <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#038387]" />}
                 </button>
@@ -415,11 +414,11 @@ export function AppointmentCalendar() {
           </div>
         </div>
         <div className="flex flex-1 min-h-0">
-          <div className="w-16 shrink-0 border-r border-border/50 bg-muted/20">
+          <div className="w-16 shrink-0 border-e border-border/50 bg-muted/20">
             <div className="overflow-y-auto h-full">
               <div className="relative" style={{ height: `${TOTAL_GRID_HEIGHT}px` }}>
                 {timeLabels.map((hour) => (
-                  <div key={hour} className="absolute text-[11px] text-muted-foreground font-medium -top-2.5 text-right pr-3" style={{ top: `${(hour - START_HOUR) * HOUR_HEIGHT}px` }}>{formatHour(hour, isAr)}</div>
+                  <div key={hour} className="absolute text-[11px] text-muted-foreground font-medium -top-2.5 text-end pe-3" style={{ top: `${(hour - START_HOUR) * HOUR_HEIGHT}px` }}>{formatHour(hour, t)}</div>
                 ))}
               </div>
             </div>
@@ -444,8 +443,6 @@ export function AppointmentCalendar() {
                     const top = ((startMin - START_HOUR * 60) / 30) * SLOT_HEIGHT
                     const height = (apt.duration / 30) * SLOT_HEIGHT
                     const colors = statusColors(apt.status)
-                    const typeLabels = isAr ? TYPE_LABELS_AR : TYPE_LABELS_EN
-                    const statusLabels = isAr ? STATUS_LABELS_AR : STATUS_LABELS_EN
                     const endTime = computeEndTime(apt.time, apt.duration)
 
                     return (
@@ -455,7 +452,7 @@ export function AppointmentCalendar() {
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: -5 }}
                         transition={{ duration: 0.2, type: 'spring', stiffness: 300, damping: 25, delay: idx * 0.04 }}
-                        className={`absolute left-1 right-1 rounded-lg border-l-[4px] ${colors.border} ${colors.light} overflow-hidden cursor-pointer group hover:shadow-lg transition-all hover:brightness-105 z-10`}
+                        className={`absolute left-1 right-1 rounded-lg border-s-[4px] ${colors.border} ${colors.light} overflow-hidden cursor-pointer group hover:shadow-lg transition-all hover:brightness-105 z-10`}
                         style={{ top: `${top + 1}px`, height: `${Math.max(height - 2, 22)}px` }}
                         onClick={() => handleAppointmentClick(apt)}
                       >
@@ -465,7 +462,7 @@ export function AppointmentCalendar() {
                               <p className={`text-xs font-semibold ${colors.text} leading-tight truncate`}>{apt.patientName}</p>
                               <p className="text-[11px] text-muted-foreground leading-tight truncate mt-0.5">{apt.doctorName}</p>
                             </div>
-                            <Badge className={`border-0 text-[9px] h-4 px-1.5 shrink-0 ${colors.bg} text-white`}>{statusLabels[apt.status] || apt.status}</Badge>
+                            <Badge className={`border-0 text-[9px] h-4 px-1.5 shrink-0 ${colors.bg} text-white`}>{t(statusKey(apt.status))}</Badge>
                           </div>
                           {height >= 60 && (
                             <div className="flex items-center gap-3 mt-1.5 text-[10px] text-muted-foreground">
@@ -475,7 +472,7 @@ export function AppointmentCalendar() {
                           )}
                           {height >= 80 && (
                             <div className="flex items-center gap-2 mt-1">
-                              <Badge className="border-0 text-[9px] h-4 px-1.5 bg-[#038387]/10 text-[#038387]">{typeLabels[apt.type] || apt.type}</Badge>
+                              <Badge className="border-0 text-[9px] h-4 px-1.5 bg-[#038387]/10 text-[#038387]">{t(typeKey(apt.type))}</Badge>
                               {apt.notes && <p className="text-[10px] text-muted-foreground/60 truncate">{apt.notes}</p>}
                             </div>
                           )}
@@ -487,7 +484,7 @@ export function AppointmentCalendar() {
                 {showCurrentTimeLine && (
                   <div className="absolute left-0 right-0 z-20 pointer-events-none" style={{ top: `${currentTimePosition}px` }}>
                     <div className="flex items-center">
-                      <div className="w-2.5 h-2.5 rounded-full bg-rose-500 -ml-1 shrink-0 ring-2 ring-rose-500/30" />
+                      <div className="w-2.5 h-2.5 rounded-full bg-rose-500 -ms-1 shrink-0 ring-2 ring-rose-500/30" />
                       <div className="flex-1 h-[2px] bg-rose-500" />
                     </div>
                   </div>
@@ -503,11 +500,11 @@ export function AppointmentCalendar() {
   const renderWeekView = () => (
     <div className="flex flex-col h-[700px]">
       <div className="flex flex-1 min-h-0">
-        <div className="w-14 shrink-0 border-r border-border/50 bg-muted/20">
+        <div className="w-14 shrink-0 border-e border-border/50 bg-muted/20">
           <div className="h-[52px] border-b border-border/50" />
           <div className="relative" style={{ height: `${TOTAL_GRID_HEIGHT}px` }}>
             {timeLabels.map((hour) => (
-              <div key={hour} className="absolute text-[10px] text-muted-foreground font-medium -top-2 text-right pr-2" style={{ top: `${(hour - START_HOUR) * HOUR_HEIGHT}px` }}>{formatHour(hour, isAr)}</div>
+              <div key={hour} className="absolute text-[10px] text-muted-foreground font-medium -top-2 text-end pe-2" style={{ top: `${(hour - START_HOUR) * HOUR_HEIGHT}px` }}>{formatHour(hour, t)}</div>
             ))}
           </div>
         </div>
@@ -532,19 +529,19 @@ export function AppointmentCalendar() {
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'week' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
             >
               <CalendarDays className="w-3.5 h-3.5" />
-              {isAr ? '\u0623\u0633\u0628\u0648\u0639' : 'Week'}
+              {t('appointmentCalendar.view.week')}
             </button>
             <button
               onClick={() => setViewMode('day')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === 'day' ? 'bg-white text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
             >
               <Calendar className="w-3.5 h-3.5" />
-              {isAr ? '\u064a\u0648\u0645' : 'Day'}
+              {t('appointmentCalendar.view.day')}
             </button>
           </div>
           <div className="w-px h-6 bg-border hidden sm:block" />
           <div className="flex items-center gap-1">
-            <Button variant="outline" size="icon" className="h-7 w-7" onClick={dir === 'rtl' ? goToNextWeek : goToPrevWeek}>
+            <Button variant="outline" size="icon" className="h-11 w-11 lg:h-9 lg:w-9" onClick={dir === 'rtl' ? goToNextWeek : goToPrevWeek}>
               <ChevronLeft className="w-4 h-4" />
             </Button>
             <Button
@@ -553,9 +550,9 @@ export function AppointmentCalendar() {
               className={`h-7 text-xs px-2.5 ${isCurrentWeek ? 'bg-[#038387] hover:bg-[#038387]/90 text-white' : ''}`}
               onClick={goToToday}
             >
-              {isAr ? '\u0627\u0644\u064a\u0648\u0645' : 'Today'}
+              {t('common.today')}
             </Button>
-            <Button variant="outline" size="icon" className="h-7 w-7" onClick={dir === 'rtl' ? goToPrevWeek : goToNextWeek}>
+            <Button variant="outline" size="icon" className="h-11 w-11 lg:h-9 lg:w-9" onClick={dir === 'rtl' ? goToPrevWeek : goToNextWeek}>
               <ChevronRight className="w-4 h-4" />
             </Button>
           </div>
@@ -575,10 +572,10 @@ export function AppointmentCalendar() {
         <div className="flex items-center gap-2">
           <Select value={doctorFilter} onValueChange={setDoctorFilter}>
             <SelectTrigger className="h-7 text-xs w-[160px] border-border/60">
-              <SelectValue placeholder={isAr ? '\u0643\u0644 \u0627\u0644\u0623\u0637\u0628\u0627\u0621' : 'All Doctors'} />
+              <SelectValue placeholder={t('appointments.filter.allDoctors')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{isAr ? '\u0643\u0644 \u0627\u0644\u0623\u0637\u0628\u0627\u0621' : 'All Doctors'}</SelectItem>
+              <SelectItem value="all">{t('appointments.filter.allDoctors')}</SelectItem>
               {doctors.map((doc) => (
                 <SelectItem key={doc.id} value={doc.id}>{doc.name}</SelectItem>
               ))}
@@ -586,7 +583,7 @@ export function AppointmentCalendar() {
           </Select>
           <Button size="sm" className="h-7 text-xs gap-1.5 bg-[#038387] hover:bg-[#038387]/90 text-white" onClick={openAppointmentDialog}>
             <Plus className="w-3.5 h-3.5" />
-            {isAr ? '\u0645\u0648\u0639\u062f \u062c\u062f\u064a\u062f' : 'New Appointment'}
+            {t('appointments.newAppointment')}
           </Button>
         </div>
       </div>
@@ -603,14 +600,13 @@ export function AppointmentCalendar() {
         </motion.div>
       </AnimatePresence>
       <div className="flex items-center gap-4 flex-wrap px-1">
-        <span className="text-[11px] text-muted-foreground font-medium">{isAr ? '\u062d\u0627\u0644\u0629 \u0627\u0644\u0645\u0648\u0639\u062f:' : 'Status:'}</span>
+        <span className="text-[11px] text-muted-foreground font-medium">{t('appointmentCalendar.statusLegend')}</span>
         {(Object.keys(STATUS_COLORS) as Array<keyof typeof STATUS_COLORS>).map((status) => {
           const colors = statusColors(status as string)
-          const statusLabels = isAr ? STATUS_LABELS_AR : STATUS_LABELS_EN
           return (
             <div key={status} className="flex items-center gap-1.5">
               <div className={`w-2.5 h-2.5 rounded-sm ${colors.bg}`} />
-              <span className="text-[11px] text-muted-foreground">{statusLabels[status] || status}</span>
+              <span className="text-[11px] text-muted-foreground">{t(statusKey(status))}</span>
             </div>
           )
         })}

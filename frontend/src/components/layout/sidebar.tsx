@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore, type PageKey } from '@/store/app-store'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -16,47 +17,46 @@ import {
 
 interface NavItem {
   id: PageKey
-  label: string
-  labelAr?: string
   icon: React.ComponentType<{ className?: string }>
   badge?: number
   group: string
 }
 
 const navItems: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', labelAr: 'لوحة التحكم', icon: LayoutDashboard, group: 'main' },
-  { id: 'patients', label: 'Patients', labelAr: 'المرضى', icon: Users, badge: 47, group: 'clinical' },
-  { id: 'appointments', label: 'Appointments', labelAr: 'المواعيد', icon: CalendarDays, badge: 8, group: 'clinical' },
-  { id: 'doctors', label: 'Doctors', labelAr: 'الأطباء', icon: Stethoscope, group: 'clinical' },
-  { id: 'prescriptions', label: 'Prescriptions', labelAr: 'الوصفات', icon: FileText, group: 'clinical' },
-  { id: 'telemedicine', label: 'Telemedicine', labelAr: 'الطب عن بعد', icon: Video, group: 'clinical' },
-  { id: 'laboratory', label: 'Laboratory', labelAr: 'المعمل', icon: FlaskConical, badge: 3, group: 'diagnostics' },
-  { id: 'pharmacy', label: 'Pharmacy', labelAr: 'الصيدلية', icon: Pill, badge: 2, group: 'diagnostics' },
-  { id: 'billing', label: 'Billing', labelAr: 'الفواتير', icon: Receipt, badge: 5, group: 'finance' },
-  { id: 'insurance', label: 'Insurance', labelAr: 'التأمين', icon: ShieldCheck, badge: 3, group: 'finance' },
-  { id: 'rooms', label: 'Room Mgmt', labelAr: 'الغرف', icon: BedDouble, group: 'operations' },
-  { id: 'nursing', label: 'Nursing', labelAr: 'التمريض', icon: HeartPulse, group: 'operations' },
-  { id: 'hr', label: 'HR', labelAr: 'الموارد البشرية', icon: UserCog, group: 'admin' },
-  { id: 'crm', label: 'CRM', labelAr: 'إدارة العملاء', icon: Megaphone, group: 'admin' },
-  { id: 'accounting', label: 'Accounting', labelAr: 'المحاسبة', icon: Calculator, group: 'finance' },
-  { id: 'reports', label: 'Reports', labelAr: 'التقارير', icon: BarChart3, group: 'admin' },
-  { id: 'ai-assistant', label: 'AI Assistant', labelAr: 'مساعد الذكاء', icon: Brain, group: 'tools' },
-  { id: 'notifications', label: 'Notifications', labelAr: 'الإشعارات', icon: Bell, badge: 12, group: 'tools' },
-  { id: 'settings', label: 'Settings', labelAr: 'الإعدادات', icon: Settings, group: 'tools' },
+  { id: 'dashboard', icon: LayoutDashboard, group: 'main' },
+  { id: 'patients', icon: Users, badge: 47, group: 'clinical' },
+  { id: 'appointments', icon: CalendarDays, badge: 8, group: 'clinical' },
+  { id: 'doctors', icon: Stethoscope, group: 'clinical' },
+  { id: 'prescriptions', icon: FileText, group: 'clinical' },
+  { id: 'telemedicine', icon: Video, group: 'clinical' },
+  { id: 'laboratory', icon: FlaskConical, badge: 3, group: 'diagnostics' },
+  { id: 'pharmacy', icon: Pill, badge: 2, group: 'diagnostics' },
+  { id: 'billing', icon: Receipt, badge: 5, group: 'finance' },
+  { id: 'insurance', icon: ShieldCheck, badge: 3, group: 'finance' },
+  { id: 'rooms', icon: BedDouble, group: 'operations' },
+  { id: 'nursing', icon: HeartPulse, group: 'operations' },
+  { id: 'hr', icon: UserCog, group: 'admin' },
+  { id: 'crm', icon: Megaphone, group: 'admin' },
+  { id: 'accounting', icon: Calculator, group: 'finance' },
+  { id: 'reports', icon: BarChart3, group: 'admin' },
+  { id: 'ai-assistant', icon: Brain, group: 'tools' },
+  { id: 'notifications', icon: Bell, badge: 12, group: 'tools' },
+  { id: 'settings', icon: Settings, group: 'tools' },
 ]
 
-const groups: { key: string; label: string; labelAr: string }[] = [
-  { key: 'main', label: 'Overview', labelAr: 'نظرة عامة' },
-  { key: 'clinical', label: 'Clinical', labelAr: 'العيادات' },
-  { key: 'diagnostics', label: 'Diagnostics', labelAr: 'التشخيص' },
-  { key: 'finance', label: 'Finance', labelAr: 'المالية' },
-  { key: 'operations', label: 'Operations', labelAr: 'العمليات' },
-  { key: 'admin', label: 'Administration', labelAr: 'الإدارة' },
-  { key: 'tools', label: 'Tools', labelAr: 'الأدوات' },
+const groups: { key: 'overview' | 'clinical' | 'diagnostics' | 'finance' | 'operations' | 'admin' | 'tools' }[] = [
+  { key: 'overview' },
+  { key: 'clinical' },
+  { key: 'diagnostics' },
+  { key: 'finance' },
+  { key: 'operations' },
+  { key: 'admin' },
+  { key: 'tools' },
 ]
 
 export function AppSidebar() {
   const { currentPage, setCurrentPage, sidebarOpen, toggleSidebar, setSidebarOpen, language } = useAppStore()
+  const t = useT()
   const isRTL = language === 'ar'
   const scrollRef = useRef<HTMLElement>(null)
   const [showScrollTop, setShowScrollTop] = useState(false)
@@ -106,15 +106,16 @@ export function AppSidebar() {
         )}
       </AnimatePresence>
 
-      {/* Sidebar */}
+      {/* Sidebar — off-canvas drawer on mobile, collapsible rail on desktop */}
       <motion.aside
         initial={false}
         animate={{ width: sidebarOpen ? 272 : 72 }}
         transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
         className={cn(
           "fixed top-0 z-40 h-screen flex flex-col border-sidebar-border",
-          "bg-sidebar text-sidebar-foreground overflow-hidden",
-          isRTL ? "right-0" : "left-0",
+          "bg-sidebar text-sidebar-foreground overflow-hidden start-0",
+          "max-lg:transition-transform max-lg:duration-300",
+          !sidebarOpen && "max-lg:-translate-x-full rtl:max-lg:translate-x-full",
           "sidebar-scroll-container"
         )}
       >
@@ -132,8 +133,8 @@ export function AppSidebar() {
                 transition={{ duration: 0.2 }}
                 className="flex flex-col min-w-0 flex-1"
               >
-                <span className="font-bold text-sm text-sidebar-primary-foreground truncate">MedCore ERP</span>
-                <span className="text-[10px] text-sidebar-foreground/60 truncate">by idiibi</span>
+                <span className="font-bold text-sm text-sidebar-primary-foreground truncate">{t('app.name')}</span>
+                <span className="text-[10px] text-sidebar-foreground/60 truncate">{t('app.by')}</span>
               </motion.div>
             )}
           </AnimatePresence>
@@ -142,7 +143,7 @@ export function AppSidebar() {
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden h-8 w-8 shrink-0 text-sidebar-foreground/60 hover:text-sidebar-foreground"
+              className="lg:hidden h-11 w-11 lg:h-8 lg:w-8 shrink-0 text-sidebar-foreground/60 hover:text-sidebar-foreground"
               onClick={() => setSidebarOpen(false)}
             >
               <X className="w-4 h-4" />
@@ -158,7 +159,7 @@ export function AppSidebar() {
             className="mx-3 mt-3 mb-1 px-3 py-2 rounded-lg bg-sidebar-accent/50 flex items-center gap-2 shrink-0"
           >
             <Building2 className="w-3.5 h-3.5 text-sidebar-accent-foreground/70 shrink-0" />
-            <span className="text-xs text-sidebar-accent-foreground/70 truncate">MedCore General Hospital</span>
+            <span className="text-xs text-sidebar-accent-foreground/70 truncate">{t('app.org')}</span>
           </motion.div>
         )}
 
@@ -180,7 +181,7 @@ export function AppSidebar() {
                         gi > 0 && "mt-2"
                       )}>
                         <span className="text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
-                          {language === 'ar' ? group.labelAr : group.label}
+                          {t(`nav.group.${group.key}`)}
                         </span>
                       </div>
                     )}
@@ -191,13 +192,14 @@ export function AppSidebar() {
                       {groupItems.map((item) => {
                         const isActive = currentPage === item.id
                         const Icon = item.icon
+                        const label = t(`nav.${item.id}`)
                         const button = (
                           <Button
                             key={item.id}
                             onClick={() => handleNavClick(item.id)}
                             variant="ghost"
                             className={cn(
-                              "w-full h-10 flex items-center gap-3 text-sm font-medium transition-all duration-200",
+                              "w-full h-11 lg:h-10 flex items-center gap-3 text-sm font-medium transition-all duration-200",
                               "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                               isActive
                                 ? "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90 hover:text-sidebar-primary-foreground shadow-md shadow-[#038387]/20"
@@ -218,7 +220,7 @@ export function AppSidebar() {
                                   transition={{ duration: 0.2 }}
                                   className="truncate"
                                 >
-                                  {language === 'ar' ? (item.labelAr || item.label) : item.label}
+                                  {label}
                                 </motion.span>
                               )}
                             </AnimatePresence>
@@ -227,7 +229,7 @@ export function AppSidebar() {
                                 initial={{ scale: 0 }}
                                 animate={{ scale: 1 }}
                                 className={cn(
-                                  "ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center",
+                                  "ms-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[20px] text-center",
                                   isActive
                                     ? "bg-sidebar-primary-foreground/20 text-sidebar-primary-foreground"
                                     : "bg-[#038387]/20 text-[#038387] dark:bg-[#038387]/30 dark:text-[#14b8a6]"
@@ -245,8 +247,8 @@ export function AppSidebar() {
                                 {button}
                               </TooltipTrigger>
                               <TooltipContent side={isRTL ? "left" : "right"} sideOffset={8}>
-                                <p>{language === 'ar' ? (item.labelAr || item.label) : item.label}</p>
-                                {item.badge ? <p className="text-xs opacity-70">{item.badge} new</p> : null}
+                                <p>{label}</p>
+                                {item.badge ? <p className="text-xs opacity-70">{t('nav.newItems', { count: item.badge })}</p> : null}
                               </TooltipContent>
                             </Tooltip>
                           )
@@ -261,26 +263,7 @@ export function AppSidebar() {
           </TooltipProvider>
         </nav>
 
-        {/* Scroll to top button (appears on scroll) */}
-        <AnimatePresence>
-          {showScrollTop && sidebarOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-              className="absolute bottom-16 left-1/2 -translate-x-1/2 z-10"
-            >
-              <Button
-                variant="secondary"
-                size="icon"
-                onClick={scrollToTop}
-                className="h-8 w-8 rounded-full shadow-lg border border-sidebar-border bg-sidebar-accent hover:bg-sidebar-accent/80"
-              >
-                <ChevronLeft className="w-4 h-4 rotate-90" />
-              </Button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+
 
         {/* Toggle Button */}
         <div className="border-t border-sidebar-border p-2 shrink-0">
@@ -288,15 +271,15 @@ export function AppSidebar() {
             variant="ghost"
             size="sm"
             onClick={toggleSidebar}
-            className="w-full h-9 flex items-center justify-center gap-2 text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
+            className="w-full h-11 lg:h-9 flex items-center justify-center gap-2 text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
           >
             {sidebarOpen ? (
               <>
-                <ChevronLeft className={cn("w-4 h-4", isRTL && "rotate-180")} />
-                <span className="text-xs">Collapse</span>
+                <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
+                <span className="text-xs">{t('nav.collapse')}</span>
               </>
             ) : (
-              <ChevronRight className={cn("w-4 h-4", isRTL && "rotate-180")} />
+              <ChevronRight className="w-4 h-4 rtl:rotate-180" />
             )}
           </Button>
         </div>

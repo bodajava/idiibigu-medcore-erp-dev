@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore, type PageKey } from '@/store/app-store'
+import { useT, translate } from '@/lib/i18n'
 import { mockPatients, mockDoctors, mockAppointments } from '@/lib/mock-data'
 import {
   Dialog,
@@ -73,25 +74,25 @@ interface RecentItem {
 const RECENT_ITEMS_KEY = 'medcore-recent-items'
 const MAX_RECENT_ITEMS = 4
 
-const NAV_MODULES: { id: PageKey; label: string; labelAr: string; icon: LucideIcon }[] = [
-  { id: 'dashboard', label: 'Dashboard', labelAr: 'لوحة التحكم', icon: LayoutDashboard },
-  { id: 'patients', label: 'Patients', labelAr: 'المرضى', icon: Users },
-  { id: 'appointments', label: 'Appointments', labelAr: 'المواعيد', icon: CalendarDays },
-  { id: 'doctors', label: 'Doctors', labelAr: 'الأطباء', icon: Stethoscope },
-  { id: 'prescriptions', label: 'Prescriptions', labelAr: 'الوصفات', icon: FileText },
-  { id: 'laboratory', label: 'Laboratory', labelAr: 'المعمل', icon: FlaskConical },
-  { id: 'pharmacy', label: 'Pharmacy', labelAr: 'الصيدلية', icon: Pill },
-  { id: 'billing', label: 'Billing', labelAr: 'الفواتير', icon: Receipt },
-  { id: 'insurance', label: 'Insurance', labelAr: 'التأمين', icon: ShieldCheck },
-  { id: 'rooms', label: 'Room Management', labelAr: 'إدارة الغرف', icon: BedDouble },
-  { id: 'nursing', label: 'Nursing', labelAr: 'التمريض', icon: HeartPulse },
-  { id: 'hr', label: 'Human Resources', labelAr: 'الموارد البشرية', icon: UserCog },
-  { id: 'crm', label: 'CRM', labelAr: 'إدارة العملاء', icon: Megaphone },
-  { id: 'accounting', label: 'Accounting', labelAr: 'المحاسبة', icon: Calculator },
-  { id: 'reports', label: 'Reports', labelAr: 'التقارير', icon: BarChart3 },
-  { id: 'ai-assistant', label: 'AI Assistant', labelAr: 'مساعد الذكاء', icon: Brain },
-  { id: 'notifications', label: 'Notifications', labelAr: 'الإشعارات', icon: Bell },
-  { id: 'settings', label: 'Settings', labelAr: 'الإعدادات', icon: Settings },
+const NAV_MODULES: { id: PageKey; icon: LucideIcon }[] = [
+  { id: 'dashboard', icon: LayoutDashboard },
+  { id: 'patients', icon: Users },
+  { id: 'appointments', icon: CalendarDays },
+  { id: 'doctors', icon: Stethoscope },
+  { id: 'prescriptions', icon: FileText },
+  { id: 'laboratory', icon: FlaskConical },
+  { id: 'pharmacy', icon: Pill },
+  { id: 'billing', icon: Receipt },
+  { id: 'insurance', icon: ShieldCheck },
+  { id: 'rooms', icon: BedDouble },
+  { id: 'nursing', icon: HeartPulse },
+  { id: 'hr', icon: UserCog },
+  { id: 'crm', icon: Megaphone },
+  { id: 'accounting', icon: Calculator },
+  { id: 'reports', icon: BarChart3 },
+  { id: 'ai-assistant', icon: Brain },
+  { id: 'notifications', icon: Bell },
+  { id: 'settings', icon: Settings },
 ]
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -153,6 +154,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     openLabOrderDialog,
   } = useAppStore()
 
+  const t = useT()
   const isAr = language === 'ar'
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -214,7 +216,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           id: `patient-${p.id}`,
           category: 'patient',
           title: isAr && p.nameAr ? p.nameAr : p.name,
-          subtitle: isAr ? `رقم الهوية: ${p.nationalId}` : `ID: ${p.nationalId} · ${p.phone}`,
+          subtitle: t('palette.idLabel', { id: p.nationalId }),
           icon: Users,
           action: () => {
             setSelectedPatientId(p.id)
@@ -222,7 +224,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             addRecentItem({
               id: `patient-${p.id}`,
               title: isAr && p.nameAr ? p.nameAr : p.name,
-              subtitle: isAr ? `رقم الهوية: ${p.nationalId}` : `ID: ${p.nationalId}`,
+              subtitle: t('palette.idLabel', { id: p.nationalId }),
               category: 'patient',
               action: () => {},
               icon: Users,
@@ -240,7 +242,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           id: `doctor-${d.id}`,
           category: 'doctor',
           title: isAr && d.nameAr ? d.nameAr : d.name,
-          subtitle: isAr ? `${d.specialty} · ${d.department}` : `${d.specialty} · ${d.department}`,
+          subtitle: `${d.specialty} · ${d.department}`,
           icon: Stethoscope,
           action: () => {
             setSelectedDoctorId(d.id)
@@ -248,7 +250,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             addRecentItem({
               id: `doctor-${d.id}`,
               title: isAr && d.nameAr ? d.nameAr : d.name,
-              subtitle: isAr ? `${d.specialty}` : `${d.specialty}`,
+              subtitle: d.specialty,
               category: 'doctor',
               action: () => {},
               icon: Stethoscope,
@@ -276,7 +278,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             addRecentItem({
               id: `appt-${a.id}`,
               title: a.patientName,
-              subtitle: isAr ? `${a.doctorName}` : `${a.doctorName} · ${a.date}`,
+              subtitle: a.doctorName,
               category: 'appointment',
               action: () => {},
               icon: CalendarDays,
@@ -288,20 +290,22 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
     // Modules
     for (const m of NAV_MODULES) {
-      const haystack = `${m.label} ${m.labelAr}`.toLowerCase()
+      const label = t(`nav.${m.id}`)
+      const labelAr = translate(`nav.${m.id}`, 'ar')
+      const haystack = `${label} ${labelAr}`.toLowerCase()
       if (fuzzyMatch(haystack, q)) {
         out.push({
           id: `module-${m.id}`,
           category: 'module',
-          title: isAr ? m.labelAr : m.label,
-          subtitle: isAr ? 'انتقل إلى الوحدة' : 'Navigate to module',
+          title: label,
+          subtitle: t('palette.navigateToModule'),
           icon: m.icon,
           action: () => {
             setCurrentPage(m.id)
             addRecentItem({
               id: `module-${m.id}`,
-              title: isAr ? m.labelAr : m.label,
-              subtitle: isAr ? 'وحدة' : 'Module',
+              title: label,
+              subtitle: t('palette.module'),
               category: 'module',
               action: () => {},
               icon: m.icon,
@@ -312,45 +316,45 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     }
 
     return out.slice(0, 20)
-  }, [query, isAr, setSelectedPatientId, setSelectedDoctorId, setCurrentPage])
+  }, [query, isAr, setSelectedPatientId, setSelectedDoctorId, setCurrentPage, t])
 
   // ── Quick Actions ─────────────────────────────────────────────────────────
   const quickActions = useMemo(
     () => [
       {
         id: 'action-register-patient',
-        title: isAr ? 'تسجيل مريض جديد' : 'Register New Patient',
-        subtitle: isAr ? 'إضافة مريض جديد إلى النظام' : 'Add a new patient to the system',
+        title: t('palette.action.registerPatient'),
+        subtitle: t('palette.action.registerPatient.sub'),
         icon: UserPlus,
         shortcut: '⌘1',
         action: () => openPatientDialog(),
       },
       {
         id: 'action-new-appointment',
-        title: isAr ? 'موعد جديد' : 'New Appointment',
-        subtitle: isAr ? 'جدولة موعد جديد' : 'Schedule a new appointment',
+        title: t('palette.action.newAppointment'),
+        subtitle: t('palette.action.newAppointment.sub'),
         icon: CalendarPlus,
         shortcut: '⌘2',
         action: () => openAppointmentDialog(),
       },
       {
         id: 'action-create-prescription',
-        title: isAr ? 'إنشاء وصفة طبية' : 'Create Prescription',
-        subtitle: isAr ? 'كتابة وصفة طبية جديدة' : 'Write a new prescription',
+        title: t('palette.action.createPrescription'),
+        subtitle: t('palette.action.createPrescription.sub'),
         icon: Pill,
         shortcut: '⌘3',
         action: () => openPrescriptionDialog(),
       },
       {
         id: 'action-order-lab',
-        title: isAr ? 'طلب فحص مخبري' : 'Order Lab Test',
-        subtitle: isAr ? 'طلب فحص مخبري للمريض' : 'Order a laboratory test',
+        title: t('palette.action.orderLab'),
+        subtitle: t('palette.action.orderLab.sub'),
         icon: FlaskConical,
         shortcut: '⌘4',
         action: () => openLabOrderDialog(),
       },
     ],
-    [isAr, openPatientDialog, openAppointmentDialog, openPrescriptionDialog, openLabOrderDialog]
+    [t, openPatientDialog, openAppointmentDialog, openPrescriptionDialog, openLabOrderDialog]
   )
 
   // ── Recent items (resolved with actions) ─────────────────────────────────
@@ -426,17 +430,17 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   // ── Group results by category ────────────────────────────────────────────
   const groupedResults = useMemo(() => {
     const groups: { key: string; label: string; items: SearchResult[] }[] = [
-      { key: 'patient', label: isAr ? 'المرضى' : 'Patients', items: [] },
-      { key: 'doctor', label: isAr ? 'الأطباء' : 'Doctors', items: [] },
-      { key: 'appointment', label: isAr ? 'المواعيد' : 'Appointments', items: [] },
-      { key: 'module', label: isAr ? 'الوحدات' : 'Modules', items: [] },
+      { key: 'patient', label: t('nav.patients'), items: [] },
+      { key: 'doctor', label: t('nav.doctors'), items: [] },
+      { key: 'appointment', label: t('nav.appointments'), items: [] },
+      { key: 'module', label: t('palette.modules'), items: [] },
     ]
     for (const r of results) {
       const g = groups.find((g) => g.key === r.category)
       if (g) g.items.push(r)
     }
     return groups.filter((g) => g.items.length > 0)
-  }, [results, isAr])
+  }, [results, t])
 
   // ── Category icons map ────────────────────────────────────────────────────
   const categoryIcons: Record<string, LucideIcon> = {
@@ -476,7 +480,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       >
         {/* Accessible title */}
         <DialogTitle className="sr-only">
-          {isAr ? 'لوحة الأوامر' : 'Command Palette'}
+          {t('palette.title')}
         </DialogTitle>
 
         {/* Search Input Area */}
@@ -494,11 +498,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               setQuery(e.target.value)
               setSelectedIndex(0)
             }}
-            placeholder={
-              isAr
-                ? 'ابحث عن مرضى، أطباء، مواعيد، وحدات...'
-                : 'Search patients, doctors, appointments, modules...'
-            }
+            placeholder={t('palette.placeholder')}
             className="flex-1 bg-transparent text-base font-medium outline-none placeholder:text-muted-foreground/60"
             dir={isAr ? 'rtl' : 'ltr'}
           />
@@ -510,7 +510,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               }}
               className="text-muted-foreground hover:text-foreground transition-colors text-xs"
             >
-              {isAr ? 'مسح' : 'Clear'}
+              {t('palette.clear')}
             </button>
           )}
           <kbd className="hidden sm:inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/50 px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
@@ -534,7 +534,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 <div className="px-4 py-1.5">
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
                     <Sparkles className="w-3 h-3" />
-                    {isAr ? 'إجراءات سريعة' : 'Quick Actions'}
+                    {t('palette.quickActions')}
                   </div>
                 </div>
                 {quickActions.map((action, idx) => {
@@ -552,7 +552,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                         onOpenChange(false)
                       }}
                       onMouseEnter={() => setSelectedIndex(idx)}
-                      className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100 ${
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 text-start transition-colors duration-100 ${
                         isSelected
                           ? 'bg-[#038387]/10 text-[#038387]'
                           : 'text-foreground hover:bg-muted/50'
@@ -584,7 +584,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                     <div className="px-4 py-1.5">
                       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
                         <Clock className="w-3 h-3" />
-                        {isAr ? 'الأخيرة' : 'Recent'}
+                        {t('palette.recent')}
                       </div>
                     </div>
                     {recentItems.map((item, idx) => {
@@ -605,7 +605,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                             onOpenChange(false)
                           }}
                           onMouseEnter={() => setSelectedIndex(globalIdx)}
-                          className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100 ${
+                          className={`w-full flex items-center gap-3 px-4 py-2.5 text-start transition-colors duration-100 ${
                             isSelected
                               ? 'bg-[#038387]/10 text-[#038387]'
                               : 'text-foreground hover:bg-muted/50'
@@ -622,20 +622,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                           </div>
                           <Badge variant="outline" className="text-[10px] shrink-0">
                             {item.category === 'patient'
-                              ? isAr
-                                ? 'مريض'
-                                : 'Patient'
+                              ? t('palette.patient')
                               : item.category === 'doctor'
-                                ? isAr
-                                  ? 'طبيب'
-                                  : 'Doctor'
+                                ? t('palette.doctor')
                                 : item.category === 'appointment'
-                                  ? isAr
-                                    ? 'موعد'
-                                    : 'Appointment'
-                                  : isAr
-                                    ? 'وحدة'
-                                    : 'Module'}
+                                  ? t('palette.appointment')
+                                  : t('palette.module')}
                           </Badge>
                         </motion.button>
                       )
@@ -646,9 +638,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 {/* Empty recent hint */}
                 {recentItems.length === 0 && (
                   <div className="px-4 py-6 text-center text-sm text-muted-foreground/50" dir={isAr ? 'rtl' : 'ltr'}>
-                    {isAr
-                      ? 'ابدأ بالبحث أو اختر إجراءً سريعًا'
-                      : 'Start typing to search or pick a quick action'}
+                    {t('palette.startSearch')}
                   </div>
                 )}
               </motion.div>
@@ -698,7 +688,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                               onOpenChange(false)
                             }}
                             onMouseEnter={() => setSelectedIndex(globalIdx)}
-                            className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100 ${
+                            className={`w-full flex items-center gap-3 px-4 py-2.5 text-start transition-colors duration-100 ${
                               isSelected
                                 ? 'bg-[#038387]/10 text-[#038387]'
                                 : 'text-foreground hover:bg-muted/50'
@@ -723,11 +713,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={{ duration: 0.15 }}
                               >
-                                {isAr ? (
-                                  <ArrowRight className="w-4 h-4 rotate-180" />
-                                ) : (
-                                  <ArrowRight className="w-4 h-4" />
-                                )}
+                                <ArrowRight className="w-4 h-4 rtl:rotate-180" />
                               </motion.div>
                             )}
                           </motion.button>
@@ -750,12 +736,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                   <Search className="w-5 h-5 text-muted-foreground/50" />
                 </div>
                 <p className="text-sm font-medium text-muted-foreground" dir={isAr ? 'rtl' : 'ltr'}>
-                  {isAr
-                    ? `لم يتم العثور على نتائج لـ "${query}"`
-                    : `No results found for "${query}"`}
+                  {t('palette.noResults', { query })}
                 </p>
                 <p className="text-xs text-muted-foreground/50 mt-1" dir={isAr ? 'rtl' : 'ltr'}>
-                  {isAr ? 'حاول البحث بكلمات مختلفة' : 'Try searching with different keywords'}
+                  {t('palette.tryDifferent')}
                 </p>
               </motion.div>
             )}
@@ -772,21 +756,21 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           <div className="flex items-center gap-3 text-[10px] text-muted-foreground/60" dir={isAr ? 'rtl' : 'ltr'}>
             <span className="flex items-center gap-1">
               <kbd className="rounded border border-border/60 bg-muted/50 px-1 py-px font-mono text-[9px]">
-                {isAr ? '↑' : '↑'} {isAr ? '↓' : '↓'}
+                ↑ ↓
               </kbd>
-              {isAr ? 'تنقل' : 'Navigate'}
+              {t('palette.navigate')}
             </span>
             <span className="flex items-center gap-1">
               <kbd className="rounded border border-border/60 bg-muted/50 px-1.5 py-px font-mono text-[9px]">
-                {isAr ? 'إدخال' : '↵'}
+                ↵
               </kbd>
-              {isAr ? 'اختيار' : 'Select'}
+              {t('palette.select')}
             </span>
             <span className="flex items-center gap-1">
               <kbd className="rounded border border-border/60 bg-muted/50 px-1 py-px font-mono text-[9px]">
                 esc
               </kbd>
-              {isAr ? 'إغلاق' : 'Close'}
+              {t('palette.close')}
             </span>
           </div>
           <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground/50">

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useAppStore } from '@/store/app-store'
+import { useT, type TranslationKey } from '@/lib/i18n'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -38,14 +39,16 @@ const floatingIcons = [
 ]
 
 // Features List
-const features = [
-  { en: 'Patient Management & EMR', ar: 'إدارة المرضى والسجلات الطبية', icon: User },
-  { en: 'Smart Scheduling', ar: 'جدولة ذكية', icon: Activity },
-  { en: 'Pharmacy & Prescriptions', ar: 'الصيدلة والوصفات', icon: Heart },
-  { en: 'Laboratory Integration', ar: 'ربط المختبرات', icon: Shield },
-  { en: 'Billing & Insurance', ar: 'الفوترة والتأمين', icon: Building2 },
-  { en: 'AI-Powered Insights', ar: 'رؤى مدعومة بالذكاء الاصطناعي', icon: Activity },
-]
+const featureKeys = [
+  'login.feature.patientManagement',
+  'login.feature.scheduling',
+  'login.feature.pharmacy',
+  'login.feature.lab',
+  'login.feature.billing',
+  'login.feature.ai',
+] as const
+
+const featureIcons = [User, Activity, Heart, Shield, Building2, Activity]
 
 // Validation
 function validateEmail(email: string): boolean {
@@ -55,6 +58,7 @@ function validateEmail(email: string): boolean {
 // Main Component
 export function LoginPage() {
   const { language, dir, resolveSession, setLoginPage } = useAppStore()
+  const t = useT()
   const isAr = language === 'ar'
 
   // Login state
@@ -63,30 +67,30 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
   const [loginLoading, setLoginLoading] = useState(false)
-  const [emailError, setEmailError] = useState('')
-  const [passwordError, setPasswordError] = useState('')
+  const [emailError, setEmailError] = useState<TranslationKey | null>(null)
+  const [passwordError, setPasswordError] = useState<TranslationKey | null>(null)
 
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight
 
   // Login Submit
   const handleLogin = useCallback(async () => {
     let valid = true
-    setEmailError('')
-    setPasswordError('')
+    setEmailError(null)
+    setPasswordError(null)
 
     if (!email.trim()) {
-      setEmailError(isAr ? 'البريد الإلكتروني مطلوب' : 'Email is required')
+      setEmailError('login.emailRequired')
       valid = false
     } else if (!validateEmail(email)) {
-      setEmailError(isAr ? 'صيغة البريد الإلكتروني غير صحيحة' : 'Invalid email format')
+      setEmailError('login.emailInvalid')
       valid = false
     }
 
     if (!password) {
-      setPasswordError(isAr ? 'كلمة المرور مطلوبة' : 'Password is required')
+      setPasswordError('login.passwordRequired')
       valid = false
     } else if (password.length < 6) {
-      setPasswordError(isAr ? 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' : 'Password must be at least 6 characters')
+      setPasswordError('login.passwordShort')
       valid = false
     }
 
@@ -104,20 +108,20 @@ export function LoginPage() {
       if (res.ok && data?.success && data.data?.user) {
         await resolveSession()
         setLoginPage(false)
-        toast.success(isAr ? 'تم تسجيل الدخول بنجاح' : 'Login successful!')
+        toast.success(t('login.success'))
       } else {
         const message =
           data?.error?.message ||
           data?.error ||
-          (isAr ? 'فشل تسجيل الدخول' : 'Login failed')
+          t('login.failed')
         toast.error(message)
       }
     } catch {
-      toast.error(isAr ? 'خطأ في الاتصال بالخادم' : 'Server connection error')
+      toast.error(t('login.serverError'))
     } finally {
       setLoginLoading(false)
     }
-  }, [email, password, isAr, resolveSession, setLoginPage])
+  }, [email, password, t, resolveSession, setLoginPage])
 
   // Keyboard submit
   useEffect(() => {
@@ -184,18 +188,18 @@ export function LoginPage() {
                 <span className="font-medium opacity-80">ERP</span>
               </h1>
               <p className="text-xs text-white/60 mt-0.5">
-                {isAr ? 'نظام إدارة المستشفيات والمنشآت الطبية' : 'Hospital & Medical Center Management System'}
+                {t('login.hospitalSystem')}
               </p>
             </div>
           </motion.div>
 
           {/* Features List */}
           <div className="space-y-5 max-w-md">
-            {features.map((feat, i) => {
-              const FeatIcon = feat.icon
+            {featureKeys.map((featKey, i) => {
+              const FeatIcon = featureIcons[i]!
               return (
                 <motion.div
-                  key={i}
+                  key={featKey}
                   initial={{ opacity: 0, x: isAr ? 30 : -30 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.5 + i * 0.1, duration: 0.4 }}
@@ -205,7 +209,7 @@ export function LoginPage() {
                     <FeatIcon className="text-white" size={20} />
                   </div>
                   <span className="text-white/90 text-sm font-medium">
-                    {isAr ? feat.ar : feat.en}
+                    {t(featKey)}
                   </span>
                   <ChevronRight
                     className={`text-white/40 group-hover:text-white/70 transition-colors ${
@@ -226,7 +230,7 @@ export function LoginPage() {
           >
             <p className="text-white/50 text-xs">
               &copy; {new Date().getFullYear()} MedCore ERP.{' '}
-              {isAr ? 'جميع الحقوق محفوظة.' : 'All rights reserved.'}
+              {t('login.rights')}
             </p>
           </motion.div>
         </div>
@@ -256,7 +260,7 @@ export function LoginPage() {
                 className="text-muted-foreground hover:text-[#038387] hover:bg-[#038387]/5 gap-1.5 font-medium text-sm"
               >
                 <Globe size={16} />
-                {isAr ? 'English' : 'العربية'}
+                {t('header.language')}
               </Button>
             </motion.div>
           </div>
@@ -287,12 +291,10 @@ export function LoginPage() {
             className="space-y-2 text-center lg:text-start"
           >
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
-              {isAr ? 'مرحباً بعودتك' : 'Welcome back'}
+              {t('login.welcomeBack')}
             </h2>
             <p className="text-sm text-muted-foreground">
-              {isAr
-                ? 'قم بتسجيل الدخول للوصول إلى لوحة التحكم'
-                : 'Sign in to access your dashboard'}
+              {t('login.signInPrompt')}
             </p>
           </motion.div>
 
@@ -306,7 +308,7 @@ export function LoginPage() {
             {/* Email */}
             <div className="space-y-1.5">
               <Label htmlFor="login-email" className="text-sm font-medium">
-                {isAr ? 'البريد الإلكتروني' : 'Email Address'}
+                {t('login.email')}
               </Label>
               <div className="relative">
                 <Mail className="absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" size={16} />
@@ -317,7 +319,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value)
-                    if (emailError) setEmailError('')
+                    if (emailError) setEmailError(null)
                   }}
                   className={`ps-10 h-11 transition-all duration-200 focus:ring-2 focus:ring-[#038387]/20 focus:border-[#038387] ${
                     emailError ? 'border-destructive focus:ring-destructive/20 focus:border-destructive' : ''
@@ -333,7 +335,7 @@ export function LoginPage() {
                     exit={{ opacity: 0, height: 0, y: -4 }}
                     className="text-xs text-destructive"
                   >
-                    {emailError}
+                    {emailError && t(emailError)}
                   </motion.p>
                 )}
               </AnimatePresence>
@@ -342,7 +344,7 @@ export function LoginPage() {
             {/* Password */}
             <div className="space-y-1.5">
               <Label htmlFor="login-password" className="text-sm font-medium">
-                {isAr ? 'كلمة المرور' : 'Password'}
+                {t('login.password')}
               </Label>
               <div className="relative">
                 <Lock className="absolute top-1/2 -translate-y-1/2 start-3 text-muted-foreground" size={16} />
@@ -353,7 +355,7 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value)
-                    if (passwordError) setPasswordError('')
+                    if (passwordError) setPasswordError(null)
                   }}
                   className={`ps-10 pe-10 h-11 transition-all duration-200 focus:ring-2 focus:ring-[#038387]/20 focus:border-[#038387] ${
                     passwordError ? 'border-destructive focus:ring-destructive/20 focus:border-destructive' : ''
@@ -365,7 +367,7 @@ export function LoginPage() {
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute top-1/2 -translate-y-1/2 end-3 text-muted-foreground hover:text-gray-700 transition-colors"
                   tabIndex={-1}
-                  aria-label={showPassword ? (isAr ? 'إخفاء كلمة المرور' : 'Hide password') : (isAr ? 'إظهار كلمة المرور' : 'Show password')}
+                  aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -378,7 +380,7 @@ export function LoginPage() {
                     exit={{ opacity: 0, height: 0, y: -4 }}
                     className="text-xs text-destructive"
                   >
-                    {passwordError}
+                    {passwordError && t(passwordError)}
                   </motion.p>
                 )}
               </AnimatePresence>
@@ -394,17 +396,17 @@ export function LoginPage() {
                   className="data-[state=checked]:bg-[#038387] data-[state=checked]:border-[#038387]"
                 />
                 <Label htmlFor="remember" className="text-sm text-muted-foreground cursor-pointer select-none">
-                  {isAr ? 'تذكرني' : 'Remember me'}
+                  {t('login.rememberMe')}
                 </Label>
               </div>
               <button
                 type="button"
                 onClick={() =>
-                  toast.info(isAr ? 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك' : 'Password reset link sent to your email')
+                  toast.info(t('login.resetSent'))
                 }
                 className="text-sm font-medium text-[#038387] hover:text-[#025c5f] transition-colors"
               >
-                {isAr ? 'نسيت كلمة المرور؟' : 'Forgot Password?'}
+                {t('login.forgotPassword')}
               </button>
             </div>
 
@@ -421,11 +423,11 @@ export function LoginPage() {
                 {loginLoading ? (
                   <span className="flex items-center gap-2">
                     <Loader2 className="animate-spin" size={16} />
-                    {isAr ? 'جاري تسجيل الدخول...' : 'Signing in...'}
+                    {t('login.signingIn')}
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
-                    {isAr ? 'تسجيل الدخول' : 'Sign In'}
+                    {t('login.signIn')}
                     <ArrowIcon size={16} />
                   </span>
                 )}

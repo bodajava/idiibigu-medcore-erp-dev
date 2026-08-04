@@ -10,6 +10,8 @@ import {
 import { usePatientTimeline } from '@/hooks/use-emr-api'
 import type { TimelineItem } from '@/lib/contracts/emr'
 
+import { useT } from '@/lib/i18n'
+
 const typeConfig: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; bg: string }> = {
   encounter: { icon: Stethoscope, color: 'text-[#038387]', bg: 'bg-[#038387]/10' },
   admission: { icon: BedDouble, color: 'text-violet-600', bg: 'bg-violet-500/10' },
@@ -23,6 +25,7 @@ const typeConfig: Record<string, { icon: React.ComponentType<{ className?: strin
 const defaultConfig = { icon: Stethoscope, color: 'text-[#038387]', bg: 'bg-[#038387]/10' }
 
 export function TimelineTab({ patientUuid }: { patientUuid: string }) {
+  const t = useT()
   const { data: items = [], isLoading } = usePatientTimeline(patientUuid)
 
   return (
@@ -30,7 +33,7 @@ export function TimelineTab({ patientUuid }: { patientUuid: string }) {
       <CardHeader className="pb-3">
         <CardTitle className="text-base font-semibold flex items-center gap-2">
           <History className="w-4 h-4 text-[#038387]" />
-          Patient Medical Timeline
+          {t('patientDetail.tabs.timeline')}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -43,7 +46,7 @@ export function TimelineTab({ patientUuid }: { patientUuid: string }) {
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 gap-2 text-muted-foreground">
             <History className="w-8 h-8" />
-            <p className="text-sm">No timeline entries yet</p>
+            <p className="text-sm">{t('emr.noTimeline')}</p>
           </div>
         ) : (
           <div className="relative pl-6">

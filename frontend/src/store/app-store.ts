@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist, createJSONStorage } from 'zustand/middleware'
 
 export type PageKey =
   | 'dashboard'
@@ -129,7 +130,9 @@ export interface AppState {
   closeCommandPalette: () => void
 }
 
-export const useAppStore = create<AppState>((set, get) => ({
+export const useAppStore = create<AppState>()(
+  persist(
+    (set) => ({
   currentPage: 'dashboard',
   selectedPatientId: null,
   selectedDoctorId: null,
@@ -158,7 +161,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setLanguage: (lang) => set({ language: lang, dir: lang === 'ar' ? 'rtl' : 'ltr' }),
   // Auth actions
   resolveSession: async () => {
-    try {
+    console.log("resolveSession called"); try {
       const res = await fetch('/api/auth/me', { credentials: 'include' })
       if (!res.ok) {
         set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
@@ -203,7 +206,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   login: (user) => set({ sessionState: 'authenticated', currentUser: user, loginPage: false }),
   logout: async () => {
-    try {
+    console.log("resolveSession called"); try {
       await fetch('/api/auth/logout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -232,4 +235,11 @@ export const useAppStore = create<AppState>((set, get) => ({
   commandPaletteOpen: false,
   openCommandPalette: () => set({ commandPaletteOpen: true }),
   closeCommandPalette: () => set({ commandPaletteOpen: false }),
-}))
+    }),
+    {
+      name: 'medcore-ui',
+      partialize: (state) => ({ language: state.language, dir: state.dir }),
+      storage: createJSONStorage(() => localStorage),
+    },
+  ),
+)

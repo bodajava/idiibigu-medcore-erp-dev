@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
+import { useT, fmtNumber, type TranslationKey } from '@/lib/i18n'
 import { useDoctors } from '@/hooks/use-api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -23,11 +24,46 @@ const statusColors: Record<DoctorStatus, string> = {
   'on-leave': 'bg-blue-500',
 }
 
-const statusLabels: Record<DoctorStatus, { en: string; ar: string }> = {
-  available: { en: 'Available', ar: 'متاح' },
-  busy: { en: 'Busy', ar: 'مشغول' },
-  'off-duty': { en: 'Off Duty', ar: 'غير متاح' },
-  'on-leave': { en: 'On Leave', ar: 'في إجازة' },
+function statusKey(raw: string): TranslationKey {
+  switch (raw) {
+    case 'busy': return 'dashboard.busy'
+    case 'off-duty': return 'status.offDuty'
+    case 'on-leave': return 'status.onLeave'
+    case 'in-progress': return 'status.inProgress'
+    case 'no-show': return 'status.noShow'
+    default: return `status.${raw}` as TranslationKey
+  }
+}
+
+const DEPT_KEYS: Record<string, TranslationKey> = {
+  Cardiology: 'dashboard.dept.cardiology',
+  Orthopedics: 'dashboard.dept.orthopedics',
+  Pediatrics: 'dashboard.dept.pediatrics',
+  Dermatology: 'dashboard.dept.dermatology',
+  Gynecology: 'dashboard.dept.obgyn',
+  'OB-GYN': 'dashboard.dept.obgyn',
+  Neurology: 'dashboard.dept.neurology',
+  Emergency: 'dashboard.dept.emergency',
+}
+
+function deptLabel(raw: string, t: (key: TranslationKey) => string): string {
+  const key = DEPT_KEYS[raw]
+  return key ? t(key) : raw
+}
+
+const DAY_KEYS: Record<string, TranslationKey> = {
+  Mon: 'time.day.mon',
+  Tue: 'time.day.tue',
+  Wed: 'time.day.wed',
+  Thu: 'time.day.thu',
+  Fri: 'time.day.fri',
+  Sat: 'time.day.sat',
+  Sun: 'time.day.sun',
+}
+
+function dayLabel(raw: string, t: (key: TranslationKey) => string): string {
+  const key = DAY_KEYS[raw]
+  return key ? t(key) : raw
 }
 
 interface DoctorCsvRow {
@@ -44,7 +80,7 @@ interface DoctorCsvRow {
 
 export function DoctorsPage() {
   const { language, setSelectedDoctorId, setCurrentPage } = useAppStore()
-  const isAr = language === 'ar'
+  const t = useT()
   const { data: doctors = [], isLoading, isError, refetch } = useDoctors()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
@@ -79,16 +115,16 @@ export function DoctorsPage() {
       'Phone': String(d.phone),
     }))
     exportToCSV(csvData, [
-      { key: 'Name', label: 'Name' },
-      { key: 'Specialty', label: 'Specialty' },
-      { key: 'Department', label: 'Department' },
-      { key: 'Status', label: 'Status' },
-      { key: 'Rating', label: 'Rating' },
-      { key: 'Patients Today', label: 'Patients Today' },
-      { key: 'Experience', label: 'Experience (yrs)' },
-      { key: 'Phone', label: 'Phone' },
+      { key: 'Name', label: t('common.name') },
+      { key: 'Specialty', label: t('doctors.specialty') },
+      { key: 'Department', label: t('doctors.department') },
+      { key: 'Status', label: t('common.status') },
+      { key: 'Rating', label: t('doctors.rating') },
+      { key: 'Patients Today', label: t('doctors.patientsToday') },
+      { key: 'Experience', label: t('doctors.experience') },
+      { key: 'Phone', label: t('common.phone') },
     ], 'doctors-list')
-    toast.success(isAr ? 'تم تصدير قائمة الأطباء بنجاح' : 'Doctors list exported successfully')
+    toast.success(t('doctors.exportSuccess'))
   }
 
   const handleDoctorClick = (doctor: DoctorReadDto) => {
@@ -102,19 +138,19 @@ export function DoctorsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            {isAr ? 'الأطباء' : 'Doctors'}
+            {t('doctors.title')}
           </h1>
           <p className="text-sm text-gray-500">
-            {isAr ? 'إدارة وفريق الأطباء' : 'Manage doctor team & schedules'}
+            {t('doctors.subtitle')}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={handleExport}>
             <Download className="w-3.5 h-3.5" />
-            {isAr ? 'تصدير CSV' : 'Export CSV'}
+            {t('doctors.exportCsv')}
           </Button>
           <Badge variant="outline" className="text-[#038387] border-[#038387]">
-            {filtered.length} {isAr ? 'طبيب' : 'doctors'}
+            {t('doctors.count', { n: fmtNumber(filtered.length, language) })}
           </Badge>
         </div>
       </div>
@@ -126,35 +162,35 @@ export function DoctorsPage() {
         className="flex flex-col gap-3 sm:flex-row"
       >
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <Input
-            placeholder={isAr ? 'بحث عن طبيب...' : 'Search doctors...'}
+            placeholder={t('doctors.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-10"
+            className="ps-10"
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-full sm:w-[160px]">
-            <Filter className="mr-2 h-4 w-4" />
-            <SelectValue placeholder={isAr ? 'الحالة' : 'Status'} />
+            <Filter className="me-2 h-4 w-4" />
+            <SelectValue placeholder={t('common.status')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{isAr ? 'الكل' : 'All Statuses'}</SelectItem>
-            <SelectItem value="available">{isAr ? 'متاح' : 'Available'}</SelectItem>
-            <SelectItem value="busy">{isAr ? 'مشغول' : 'Busy'}</SelectItem>
-            <SelectItem value="off-duty">{isAr ? 'غير متاح' : 'Off Duty'}</SelectItem>
-            <SelectItem value="on-leave">{isAr ? 'في إجازة' : 'On Leave'}</SelectItem>
+            <SelectItem value="all">{t('doctors.filter.allStatuses')}</SelectItem>
+            <SelectItem value="available">{t(statusKey('available'))}</SelectItem>
+            <SelectItem value="busy">{t(statusKey('busy'))}</SelectItem>
+            <SelectItem value="off-duty">{t(statusKey('off-duty'))}</SelectItem>
+            <SelectItem value="on-leave">{t(statusKey('on-leave'))}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={specialtyFilter} onValueChange={setSpecialtyFilter}>
           <SelectTrigger className="w-full sm:w-[180px]">
-            <SelectValue placeholder={isAr ? 'التخصص' : 'Specialty'} />
+            <SelectValue placeholder={t('doctors.specialty')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{isAr ? 'كل التخصصات' : 'All Specialties'}</SelectItem>
+            <SelectItem value="all">{t('doctors.filter.allSpecialties')}</SelectItem>
             {specialties.map((s: string) => (
-              <SelectItem key={s} value={s}>{s}</SelectItem>
+              <SelectItem key={s} value={s}>{deptLabel(s, t)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -181,14 +217,14 @@ export function DoctorsPage() {
                         {doctor.name.split(' ').slice(-2).map((n) => n[0]).join('')}
                       </AvatarFallback>
                     </Avatar>
-                    <span className={`absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full border-2 border-white ${statusColors[doctor.status]}`} />
+                    <span className={`absolute -bottom-1 -end-1 h-3.5 w-3.5 rounded-full border-2 border-white ${statusColors[doctor.status]}`} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-gray-900 truncate">
-                      {isAr && doctor.nameAr ? doctor.nameAr : doctor.name}
+                      {doctor.nameAr && language === 'ar' ? doctor.nameAr : doctor.name}
                     </h3>
-                    <p className="text-sm text-[#038387] font-medium">{doctor.specialty}</p>
-                    <p className="text-xs text-gray-500">{doctor.department}</p>
+                    <p className="text-sm text-[#038387] font-medium">{deptLabel(doctor.specialty, t)}</p>
+                    <p className="text-xs text-gray-500">{deptLabel(doctor.department, t)}</p>
                   </div>
                 </div>
 
@@ -198,8 +234,8 @@ export function DoctorsPage() {
                     variant="secondary"
                     className={`${statusColors[doctor.status]}/15 text-gray-700 text-xs`}
                   >
-                    <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${statusColors[doctor.status]}`} />
-                    {statusLabels[doctor.status][language]}
+                    <span className={`me-1.5 inline-block h-2 w-2 rounded-full ${statusColors[doctor.status]}`} />
+                    {t(statusKey(doctor.status))}
                   </Badge>
                 </div>
 
@@ -208,28 +244,28 @@ export function DoctorsPage() {
                   <div className="text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
-                      <span className="text-sm font-semibold">{doctor.rating}</span>
+                      <span className="text-sm font-semibold">{fmtNumber(doctor.rating, language)}</span>
                     </div>
                     <p className="text-[10px] text-gray-400 mt-0.5">
-                      {isAr ? 'التقييم' : 'Rating'}
+                      {t('doctors.rating')}
                     </p>
                   </div>
                   <div className="text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Users className="h-3.5 w-3.5 text-[#038387]" />
-                      <span className="text-sm font-semibold">{doctor.patientsToday}</span>
+                      <span className="text-sm font-semibold">{fmtNumber(doctor.patientsToday, language)}</span>
                     </div>
                     <p className="text-[10px] text-gray-400 mt-0.5">
-                      {isAr ? 'اليوم' : 'Today'}
+                      {t('common.today')}
                     </p>
                   </div>
                   <div className="text-center">
                     <div className="flex items-center justify-center gap-1">
                       <Clock className="h-3.5 w-3.5 text-gray-500" />
-                      <span className="text-sm font-semibold">{doctor.experience}</span>
+                      <span className="text-sm font-semibold">{fmtNumber(doctor.experience, language)}</span>
                     </div>
                     <p className="text-[10px] text-gray-400 mt-0.5">
-                      {isAr ? 'سنوات خبرة' : 'Yrs Exp'}
+                      {t('doctors.yearsExp')}
                     </p>
                   </div>
                 </div>
@@ -242,7 +278,7 @@ export function DoctorsPage() {
                       className="inline-flex items-center gap-1 rounded-md bg-gray-50 px-2 py-0.5 text-[10px] text-gray-600"
                     >
                       <Calendar className="h-2.5 w-2.5" />
-                      {item.day} {item.start}-{item.end}
+                      {dayLabel(item.day, t)} {item.start}-{item.end}
                     </span>
                   ))}
                 </div>
@@ -267,8 +303,8 @@ export function DoctorsPage() {
           className="flex flex-col items-center justify-center py-16 text-gray-400"
         >
           <Users className="h-12 w-12 mb-3" />
-          <p className="text-lg font-medium">{isAr ? 'لا توجد نتائج' : 'No doctors found'}</p>
-          <p className="text-sm">{isAr ? 'حاول تغيير معايير البحث' : 'Try adjusting your search criteria'}</p>
+          <p className="text-lg font-medium">{t('doctors.noResults')}</p>
+          <p className="text-sm">{t('doctors.noResultsSub')}</p>
         </motion.div>
       )}
     </div>

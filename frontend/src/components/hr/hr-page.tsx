@@ -1,4 +1,5 @@
 'use client'
+import { useT } from '@/lib/i18n';
 
 import { useAppStore } from '@/store/app-store'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -176,11 +177,11 @@ const recentTransactions = [
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function getStatusBadge(status: string, isAr: boolean) {
+function getStatusBadge(status: string, t: (key: string) => string) {
   const map: Record<string, { label: string; color: string }> = {
-    active: { label: isAr ? 'نشط' : 'Active', color: 'bg-emerald-500/10 text-emerald-600' },
-    'on-leave': { label: isAr ? 'إجازة' : 'On Leave', color: 'bg-amber-500/10 text-amber-600' },
-    terminated: { label: isAr ? 'منتهي' : 'Terminated', color: 'bg-rose-500/10 text-rose-600' },
+    active: { label: t('hr.Active'), color: 'bg-emerald-500/10 text-emerald-600' },
+    'on-leave': { label: t('hr.OnLeave'), color: 'bg-amber-500/10 text-amber-600' },
+    terminated: { label: t('hr.Terminated'), color: 'bg-rose-500/10 text-rose-600' },
   }
   return map[status] || map.active
 }
@@ -270,6 +271,7 @@ function CustomPieTooltip({ active, payload }: { active?: boolean; payload?: Arr
 
 export function HRPage() {
   const { language } = useAppStore()
+  const t = useT()
   const isAr = language === 'ar'
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
@@ -312,23 +314,23 @@ export function HRPage() {
   const deptColors = ['#038387', '#0a5e61', '#05a3a8', '#14b8a6', '#2dd4bf', '#5eead4', '#99f6e4', '#b2f5ea']
 
   const kpiCards = [
-    { label: isAr ? 'إجمالي الموظفين' : 'Total Employees', value: totalEmployees, icon: Users, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+2', up: true },
-    { label: isAr ? 'موظفون نشطون' : 'Active', value: activeEmployees, icon: UserCheck, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: `${Math.round((activeEmployees / totalEmployees) * 100)}%`, up: true },
-    { label: isAr ? 'في إجازة' : 'On Leave', value: onLeaveCount, icon: UserX, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '-1', up: false },
-    { label: isAr ? 'الأقسام' : 'Departments', value: departments.length - 1, icon: Building2, color: 'text-violet-600', bg: 'bg-violet-500/10', change: '', up: true },
+    { label: t('hr.TotalEmployees'), value: totalEmployees, icon: Users, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+2', up: true },
+    { label: t('hr.Active'), value: activeEmployees, icon: UserCheck, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: `${Math.round((activeEmployees / totalEmployees) * 100)}%`, up: true },
+    { label: t('hr.OnLeave'), value: onLeaveCount, icon: UserX, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '-1', up: false },
+    { label: t('hr.Departments'), value: departments.length - 1, icon: Building2, color: 'text-violet-600', bg: 'bg-violet-500/10', change: '', up: true },
   ]
 
   const selectedPosition = recruitmentPositions.find(p => p.id === selectedRecPosition)
 
   const scheduleData = [
-    { name: 'Dr. Sarah Johnson', role: isAr ? 'طبيب أطفال' : 'Pediatrician', shifts: ['morning', 'morning', 'afternoon', 'morning', 'morning', null, null] },
-    { name: 'Dr. Ahmed Al-Rashid', role: isAr ? 'جراح قلب' : 'Cardiologist', shifts: ['morning', 'afternoon', 'morning', 'afternoon', null, null, 'morning'] },
-    { name: 'Nurse Emily Chen', role: isAr ? 'ممرضة' : 'RN', shifts: ['night', 'night', null, null, 'morning', 'morning', 'afternoon'] },
-    { name: 'Dr. Maria Garcia', role: isAr ? 'طبيبة جلدية' : 'Dermatologist', shifts: ['afternoon', 'morning', 'morning', 'afternoon', 'morning', null, null] },
-    { name: 'Dr. James Wilson', role: isAr ? 'طبيب طوارئ' : 'ER Physician', shifts: ['night', null, 'night', 'night', null, 'morning', 'afternoon'] },
-    { name: 'Nurse Fatima Hassan', role: isAr ? 'ممرضة مخبر' : 'Lab Nurse', shifts: ['morning', 'morning', 'afternoon', 'morning', 'morning', 'afternoon', null] },
-    { name: 'Dr. Li Wei', role: isAr ? 'طبيب أعصاب' : 'Neurologist', shifts: ['morning', null, 'afternoon', 'morning', 'afternoon', null, 'morning'] },
-    { name: 'Nurse Omar Al-Farsi', role: isAr ? 'ممرضة عناية مركزة' : 'ICU Nurse', shifts: ['night', 'night', 'night', null, null, 'morning', 'morning'] },
+    { name: 'Dr. Sarah Johnson', role: t('hr.Pediatrician'), shifts: ['morning', 'morning', 'afternoon', 'morning', 'morning', null, null] },
+    { name: 'Dr. Ahmed Al-Rashid', role: t('hr.Cardiologist'), shifts: ['morning', 'afternoon', 'morning', 'afternoon', null, null, 'morning'] },
+    { name: 'Nurse Emily Chen', role: t('hr.RN'), shifts: ['night', 'night', null, null, 'morning', 'morning', 'afternoon'] },
+    { name: 'Dr. Maria Garcia', role: t('hr.Dermatologist'), shifts: ['afternoon', 'morning', 'morning', 'afternoon', 'morning', null, null] },
+    { name: 'Dr. James Wilson', role: t('hr.ERPhysician'), shifts: ['night', null, 'night', 'night', null, 'morning', 'afternoon'] },
+    { name: 'Nurse Fatima Hassan', role: t('hr.LabNurse'), shifts: ['morning', 'morning', 'afternoon', 'morning', 'morning', 'afternoon', null] },
+    { name: 'Dr. Li Wei', role: t('hr.Neurologist'), shifts: ['morning', null, 'afternoon', 'morning', 'afternoon', null, 'morning'] },
+    { name: 'Nurse Omar Al-Farsi', role: t('hr.ICUNurse'), shifts: ['night', 'night', 'night', null, null, 'morning', 'morning'] },
   ]
 
   return (
@@ -336,19 +338,19 @@ export function HRPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'إدارة الموارد البشرية' : 'Human Resources'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{t('hr.HumanResources')}</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            {isAr ? 'إدارة الموظفين والأقسام والرواتب' : 'Employee management, departments, and payroll'}
+            {t('hr.EmployeeManagementDe')}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button size="sm" variant="outline">
             <FileCheck className="w-4 h-4 me-2" />
-            {isAr ? 'تقارير' : 'Reports'}
+            {t('hr.Reports')}
           </Button>
           <Button size="sm" className="bg-[#038387] hover:bg-[#038387]/90 text-white">
             <Plus className="w-4 h-4 me-2" />
-            {isAr ? 'إضافة موظف' : 'Add Employee'}
+            {t('hr.AddEmployee')}
           </Button>
         </div>
       </div>
@@ -403,14 +405,14 @@ export function HRPage() {
               <div>
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
                   <Briefcase className="w-4 h-4 text-[#038387]" />
-                  {isAr ? 'خط التوظيف' : 'Recruitment Pipeline'}
+                  {t('hr.RecruitmentPipeline')}
                 </CardTitle>
                 <CardDescription className="text-xs mt-1">
-                  {isAr ? `${recruitmentPositions.length} وظائف مفتوحة · ${totalCandidatesAll} متقدم` : `${recruitmentPositions.length} open positions · ${totalCandidatesAll} candidates`}
+                  {t('hr.RecruitmentPositions')}
                 </CardDescription>
               </div>
               <Badge variant="secondary" className="text-xs bg-[#038387]/10 text-[#038387]">
-                {isAr ? 'مفتوح' : 'Open'}: {recruitmentPositions.length}
+                {t('hr.Open')}: {recruitmentPositions.length}
               </Badge>
             </div>
           </CardHeader>
@@ -474,7 +476,7 @@ export function HRPage() {
                         </p>
                       </div>
                       <Badge variant="secondary" className="text-[9px] px-1.5 py-0 shrink-0 ms-2 bg-[#038387]/10 text-[#038387]">
-                        {pos.postedDays}d {isAr ? 'ago' : ''}
+                        {pos.postedDays}d {t('hr.key852')}
                         {!isAr && `ago`}
                       </Badge>
                     </div>
@@ -496,11 +498,11 @@ export function HRPage() {
                     </div>
                     <div className="flex items-center justify-between">
                       <p className="text-[10px] text-muted-foreground">
-                        {pos.totalCandidates} {isAr ? 'متقدم' : 'candidates'}
+                        {pos.totalCandidates} {t('hr.candidates')}
                       </p>
                       {latestStage && (
                         <p className="text-[10px] font-medium text-[#038387]">
-                          {isAr ? 'أحدث مرحلة' : 'Latest'}: {latestStage.name}
+                          {t('hr.Latest')}: {latestStage.name}
                         </p>
                       )}
                     </div>
@@ -520,7 +522,7 @@ export function HRPage() {
                 >
                   <Separator className="my-3" />
                   <div className="p-3 rounded-lg bg-muted/30 border">
-                    <p className="text-sm font-semibold mb-2">{selectedPosition.title} — {isAr ? 'تفاصيل' : 'Stage Breakdown'}</p>
+                    <p className="text-sm font-semibold mb-2">{selectedPosition.title} — {t('hr.StageBreakdown')}</p>
                     <div className="flex items-center gap-3">
                       {selectedPosition.stages.map((stage, idx) => {
                         const pct = selectedPosition.totalCandidates > 0
@@ -552,9 +554,9 @@ export function HRPage() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <UserX className="w-4 h-4 text-amber-500" />
-              {isAr ? "من في إجازة" : "Who's Out"}
+              {t('hr.WhoSOut')}
             </CardTitle>
-            <CardDescription className="text-xs">{isAr ? 'الموظفون الحاليون في إجازة' : 'Currently on leave'}</CardDescription>
+            <CardDescription className="text-xs">{t('hr.CurrentlyOnLeave')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -581,7 +583,7 @@ export function HRPage() {
                         {emp.leaveType}
                       </Badge>
                       <p className="text-[10px] text-muted-foreground">
-                        {isAr ? 'يعود' : 'Returns'}: {emp.returnDate}
+                        {t('hr.Returns')}: {emp.returnDate}
                       </p>
                     </div>
                   </div>
@@ -589,13 +591,13 @@ export function HRPage() {
                     <p className={`text-sm font-bold ${emp.daysRemaining <= 7 ? 'text-rose-500' : emp.daysRemaining <= 14 ? 'text-amber-500' : 'text-emerald-500'}`}>
                       {emp.daysRemaining}d
                     </p>
-                    <p className="text-[9px] text-muted-foreground">{isAr ? 'متبقي' : 'left'}</p>
+                    <p className="text-[9px] text-muted-foreground">{t('hr.left')}</p>
                   </div>
                 </motion.div>
               ))}
             </div>
             <Button variant="ghost" size="sm" className="w-full mt-3 text-xs text-muted-foreground">
-              {isAr ? 'عرض جميع الإجازات' : 'View all leaves'} →
+              {t('hr.ViewAllLeaves')} →
             </Button>
           </CardContent>
         </Card>
@@ -610,9 +612,9 @@ export function HRPage() {
               <div>
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-[#038387]" />
-                  {isAr ? 'ملخص الرواتب' : 'Payroll Summary'}
+                  {t('hr.PayrollSummary')}
                 </CardTitle>
-                <CardDescription className="text-xs">{isAr ? 'يناير 2025' : 'January 2025'}</CardDescription>
+                <CardDescription className="text-xs">{t('hr.January2025')}</CardDescription>
               </div>
               <Badge variant="secondary" className="text-xs">${totalMonthlyPayroll.toLocaleString()}</Badge>
             </div>
@@ -621,15 +623,15 @@ export function HRPage() {
             {/* Payroll KPIs */}
             <div className="grid grid-cols-3 gap-3 mb-4">
               <div className="p-3 rounded-lg bg-[#038387]/5 border border-[#038387]/10">
-                <p className="text-[10px] text-muted-foreground font-medium">{isAr ? 'إجمالي الرواتب الشهرية' : 'Monthly Payroll'}</p>
+                <p className="text-[10px] text-muted-foreground font-medium">{t('hr.MonthlyPayroll')}</p>
                 <p className="text-lg font-extrabold text-[#038387]">${totalMonthlyPayroll.toLocaleString()}</p>
               </div>
               <div className="p-3 rounded-lg bg-amber-500/5 border border-amber-500/10">
-                <p className="text-[10px] text-muted-foreground font-medium">{isAr ? 'ساعات إضافية هذا الشهر' : 'Overtime Hours'}</p>
+                <p className="text-[10px] text-muted-foreground font-medium">{t('hr.OvertimeHours')}</p>
                 <p className="text-lg font-extrabold text-amber-600">{totalOvertimeHours}h</p>
               </div>
               <div className="p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
-                <p className="text-[10px] text-muted-foreground font-medium">{isAr ? 'تسجيل المنافع' : 'Benefits Enrolled'}</p>
+                <p className="text-[10px] text-muted-foreground font-medium">{t('hr.BenefitsEnrolled')}</p>
                 <p className="text-lg font-extrabold text-emerald-600">{benefitsEnrolled}/{totalBenefits}</p>
                 <Progress value={(benefitsEnrolled / totalBenefits) * 100} className="h-1 mt-1" />
               </div>
@@ -643,7 +645,7 @@ export function HRPage() {
                   <XAxis type="number" tick={{ fontSize: 10 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} className="text-muted-foreground" />
                   <YAxis type="category" dataKey="name" tick={{ fontSize: 10 }} width={80} className="text-muted-foreground" />
                   <Tooltip content={<CustomBarTooltip />} />
-                  <Bar dataKey="amount" name={isAr ? 'الراتب' : 'Salary'} radius={[0, 4, 4, 0]}>
+                  <Bar dataKey="amount" name={t('hr.Salary')} radius={[0, 4, 4, 0]}>
                     {payrollData.map((entry, index) => (
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
@@ -654,7 +656,7 @@ export function HRPage() {
 
             {/* Recent Transactions */}
             <Separator className="my-3" />
-            <p className="text-xs font-semibold mb-2">{isAr ? 'المعاملات الأخيرة' : 'Recent Transactions'}</p>
+            <p className="text-xs font-semibold mb-2">{t('hr.RecentTransactions')}</p>
             <div className="space-y-2 max-h-[140px] overflow-y-auto">
               {recentTransactions.map((tx) => (
                 <div key={tx.id} className="flex items-center justify-between py-1.5">
@@ -690,9 +692,9 @@ export function HRPage() {
             <CardHeader className="pb-2">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#038387]" />
-                {isAr ? 'نظرة عامة على الحضور' : 'Attendance Overview'}
+                {t('hr.AttendanceOverview')}
               </CardTitle>
-              <CardDescription className="text-xs">{isAr ? 'حضور اليوم' : "Today's attendance"}</CardDescription>
+              <CardDescription className="text-xs">{t('hr.TodaySAttendance')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-center mb-4">
@@ -718,7 +720,7 @@ export function HRPage() {
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
                     <p className="text-2xl font-extrabold">{totalEmployees}</p>
-                    <p className="text-[10px] text-muted-foreground">{isAr ? 'إجمالي' : 'Total'}</p>
+                    <p className="text-[10px] text-muted-foreground">{t('hr.Total')}</p>
                   </div>
                 </div>
               </div>
@@ -745,7 +747,7 @@ export function HRPage() {
                     <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
                       <UserCheck className="w-4 h-4 text-emerald-500" />
                     </div>
-                    <span className="text-xs font-medium">{isAr ? 'حاضرون' : 'Present'}</span>
+                    <span className="text-xs font-medium">{t('hr.Present')}</span>
                   </div>
                   <span className="text-sm font-bold text-emerald-600">{Math.round(totalEmployees * 85 / 100)}</span>
                 </div>
@@ -754,7 +756,7 @@ export function HRPage() {
                     <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
                       <Wifi className="w-4 h-4 text-blue-500" />
                     </div>
-                    <span className="text-xs font-medium">{isAr ? 'عن بعد' : 'Remote'}</span>
+                    <span className="text-xs font-medium">{t('hr.Remote')}</span>
                   </div>
                   <span className="text-sm font-bold text-blue-600">{Math.round(totalEmployees * 8 / 100)}</span>
                 </div>
@@ -763,7 +765,7 @@ export function HRPage() {
                     <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
                       <Coffee className="w-4 h-4 text-amber-500" />
                     </div>
-                    <span className="text-xs font-medium">{isAr ? 'في إجازة' : 'On Leave'}</span>
+                    <span className="text-xs font-medium">{t('hr.OnLeave')}</span>
                   </div>
                   <span className="text-sm font-bold text-amber-600">{Math.round(totalEmployees * 5 / 100)}</span>
                 </div>
@@ -772,7 +774,7 @@ export function HRPage() {
                     <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center">
                       <AlertTriangle className="w-4 h-4 text-rose-500" />
                     </div>
-                    <span className="text-xs font-medium">{isAr ? 'غائبون' : 'Absent'}</span>
+                    <span className="text-xs font-medium">{t('hr.Absent')}</span>
                   </div>
                   <span className="text-sm font-bold text-rose-600">{Math.round(totalEmployees * 2 / 100)}</span>
                 </div>
@@ -789,9 +791,9 @@ export function HRPage() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <GraduationCap className="w-4 h-4 text-[#038387]" />
-              {isAr ? 'التدريبات القادمة' : 'Upcoming Trainings'}
+              {t('hr.UpcomingTrainings')}
             </CardTitle>
-            <CardDescription className="text-xs">{isAr ? 'جلسات التدريب المجدولة' : 'Scheduled training sessions'}</CardDescription>
+            <CardDescription className="text-xs">{t('hr.ScheduledTrainingSes')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -812,9 +814,9 @@ export function HRPage() {
                       </p>
                     </div>
                     <Badge variant="secondary" className={`text-[9px] px-1.5 py-0 ms-2 shrink-0 ${getTrainingStatusStyle(training.status)}`}>
-                      {training.status === 'upcoming' ? (isAr ? 'قادم' : 'Upcoming') :
-                       training.status === 'in-progress' ? (isAr ? 'جاري' : 'In Progress') :
-                       (isAr ? 'مكتمل' : 'Completed')}
+                      {training.status === 'upcoming' ? (t('hr.Upcoming')) :
+                       training.status === 'in-progress' ? (t('hr.InProgress')) :
+                       (t('hr.Completed'))}
                     </Badge>
                   </div>
                   <div className="flex items-center justify-between">
@@ -843,9 +845,9 @@ export function HRPage() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <Shield className="w-4 h-4 text-amber-500" />
-              {isAr ? 'شهادات تنتهي قريباً' : 'Expiring Certifications'}
+              {t('hr.ExpiringCertificatio')}
             </CardTitle>
-            <CardDescription className="text-xs">{isAr ? 'تحتاج إلى التجديد' : 'Needs renewal soon'}</CardDescription>
+            <CardDescription className="text-xs">{t('hr.NeedsRenewalSoon')}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -886,7 +888,7 @@ export function HRPage() {
                       className="h-1.5"
                     />
                     <p className="text-[9px] text-muted-foreground mt-1">
-                      {isAr ? 'ينتهي في' : 'Expires in'} {cert.daysLeft} {isAr ? 'يوم' : 'days'}
+                      {t('hr.ExpiresIn')} {cert.daysLeft} {t('hr.days')}
                     </p>
                   </div>
                 </motion.div>
@@ -901,12 +903,12 @@ export function HRPage() {
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <CardTitle className="text-base font-semibold">{isAr ? 'دليل الموظفين' : 'Employee Directory'}</CardTitle>
+              <CardTitle className="text-base font-semibold">{t('hr.EmployeeDirectory')}</CardTitle>
               <CardDescription className="text-xs mt-1">
-                {isAr ? `${filteredEmployees.length} من ${totalEmployees} موظف` : `${filteredEmployees.length} of ${totalEmployees} employees`}
+                {t('hr.FilteredEmployeesLen')}
               </CardDescription>
             </div>
-            <Badge variant="secondary" className="text-xs">{filteredEmployees.length} {isAr ? 'موظف' : 'employees'}</Badge>
+            <Badge variant="secondary" className="text-xs">{filteredEmployees.length} {t('hr.employees')}</Badge>
           </div>
         </CardHeader>
         <CardContent>
@@ -916,7 +918,7 @@ export function HRPage() {
               <div className="relative flex-1 max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder={isAr ? 'بحث عن موظف...' : 'Search employees...'}
+                  placeholder={t('hr.SearchEmployees')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="ps-9 h-9 text-sm"
@@ -950,7 +952,7 @@ export function HRPage() {
                         : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                     }`}
                   >
-                    {dept === 'all' ? (isAr ? 'جميع الأقسام' : 'All Departments') : dept}
+                    {dept === 'all' ? (t('hr.AllDepartments')) : dept}
                   </button>
                 ))}
               </div>
@@ -964,18 +966,18 @@ export function HRPage() {
               <thead>
                 <tr className="border-b">
                   <th className="text-start text-xs font-medium text-muted-foreground pb-3 w-8"></th>
-                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الموظف' : 'Employee'}</th>
-                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الدور' : 'Role'}</th>
-                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'القسم' : 'Department'}</th>
-                  <th className="text-start text-xs font-medium text-muted-foreground pb-3 hidden md:table-cell">{isAr ? 'الأداء' : 'Rating'}</th>
-                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الحالة' : 'Status'}</th>
-                  <th className="text-start text-xs font-medium text-muted-foreground pb-3 hidden md:table-cell">{isAr ? 'تاريخ الانضمام' : 'Join Date'}</th>
-                  <th className="text-end text-xs font-medium text-muted-foreground pb-3">{isAr ? 'الراتب' : 'Salary'}</th>
+                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{t('hr.Employee')}</th>
+                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{t('hr.Role')}</th>
+                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{t('hr.Department')}</th>
+                  <th className="text-start text-xs font-medium text-muted-foreground pb-3 hidden md:table-cell">{t('hr.Rating')}</th>
+                  <th className="text-start text-xs font-medium text-muted-foreground pb-3">{t('hr.Status')}</th>
+                  <th className="text-start text-xs font-medium text-muted-foreground pb-3 hidden md:table-cell">{t('hr.JoinDate')}</th>
+                  <th className="text-end text-xs font-medium text-muted-foreground pb-3">{t('hr.Salary')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {filteredEmployees.map((emp) => {
-                  const statusInfo = getStatusBadge(emp.status, isAr)
+                  const statusInfo = getStatusBadge(emp.status, t)
                   const isExpanded = expandedRow === emp.id
                   return (
                     <motion.tr
@@ -1067,7 +1069,7 @@ export function HRPage() {
                         <div>
                           <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
                             <Phone className="w-3 h-3" />
-                            {isAr ? 'معلومات الاتصال' : 'Contact Info'}
+                            {t('hr.ContactInfo')}
                           </p>
                           <div className="space-y-1.5">
                             <div className="flex items-center gap-2 text-xs">
@@ -1088,7 +1090,7 @@ export function HRPage() {
                         <div>
                           <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
                             <BookOpen className="w-3 h-3" />
-                            {isAr ? 'المهارات' : 'Skills'}
+                            {t('hr.Skills')}
                           </p>
                           <div className="flex flex-wrap gap-1.5">
                             {emp.skills.map((skill) => (
@@ -1102,7 +1104,7 @@ export function HRPage() {
                         <div>
                           <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
                             <Award className="w-3 h-3" />
-                            {isAr ? 'الشهادات' : 'Certifications'}
+                            {t('hr.Certifications')}
                           </p>
                           <div className="space-y-1.5">
                             {emp.certifications.map((cert) => (
@@ -1111,7 +1113,7 @@ export function HRPage() {
                                   <Shield className="w-3 h-3 text-[#038387] shrink-0" />
                                   <span className="font-medium">{cert.name}</span>
                                 </div>
-                                <span className="text-muted-foreground text-[10px]">{isAr ? 'تنتهي' : 'Exp'}: {cert.expiry}</span>
+                                <span className="text-muted-foreground text-[10px]">{t('hr.Exp')}: {cert.expiry}</span>
                               </div>
                             ))}
                           </div>
@@ -1133,15 +1135,15 @@ export function HRPage() {
             <div>
               <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <CalendarDays className="w-4 h-4 text-[#038387]" />
-                {isAr ? 'جدول الموظفين الأسبوعي' : 'Weekly Staff Schedule'}
+                {t('hr.WeeklyStaffSchedule')}
               </CardTitle>
               <CardDescription className="text-xs mt-0.5">
-                {isAr ? 'عرض وتعديل المناوبات الأسبوعية' : 'View and manage weekly shift assignments'}
+                {t('hr.ViewAndManageWeeklyS')}
               </CardDescription>
             </div>
             <Button size="sm" className="h-8 text-xs gap-1.5 bg-[#038387] hover:bg-[#038387]/90">
               <Plus className="w-3.5 h-3.5" />
-              {isAr ? 'إضافة مناوبة' : 'Add Shift'}
+              {t('hr.AddShift')}
             </Button>
           </div>
         </CardHeader>
@@ -1151,7 +1153,7 @@ export function HRPage() {
               {/* Schedule Header */}
               <div className="grid grid-cols-8 border-b bg-muted/30">
                 <div className="p-2.5 text-xs font-semibold text-muted-foreground border-r">
-                  {isAr ? 'الموظف' : 'Staff'}
+                  {t('hr.Staff')}
                 </div>
                 {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
                   <div key={day} className="p-2.5 text-xs font-semibold text-muted-foreground text-center">
@@ -1188,10 +1190,10 @@ export function HRPage() {
                             'bg-gray-100 text-gray-500 dark:bg-gray-800/30 dark:text-gray-400'
                           }`}
                         >
-                          {shift === 'morning' ? (isAr ? 'صباحي' : 'AM') :
-                           shift === 'afternoon' ? (isAr ? 'مسائي' : 'PM') :
-                           shift === 'night' ? (isAr ? 'ليلي' : 'Night') :
-                           (isAr ? 'إجازة' : 'Off')}
+                          {shift === 'morning' ? (t('hr.AM')) :
+                           shift === 'afternoon' ? (t('hr.PM')) :
+                           shift === 'night' ? (t('hr.Night')) :
+                           (t('hr.Off'))}
                         </Badge>
                       ) : (
                         <span className="text-muted-foreground/30 text-xs">—</span>
@@ -1204,11 +1206,11 @@ export function HRPage() {
           </div>
           {/* Legend */}
           <div className="flex items-center gap-4 px-4 py-3 border-t bg-muted/20 text-xs text-muted-foreground">
-            <span className="font-medium">{isAr ? 'دليل المناوبات:' : 'Shift Legend:'}</span>
-            <span className="flex items-center gap-1"><Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-[9px] border-0 h-4 px-1.5">AM</Badge> {isAr ? 'صباحي' : 'Morning'}</span>
-            <span className="flex items-center gap-1"><Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 text-[9px] border-0 h-4 px-1.5">PM</Badge> {isAr ? 'مسائي' : 'Afternoon'}</span>
-            <span className="flex items-center gap-1"><Badge className="bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400 text-[9px] border-0 h-4 px-1.5">Night</Badge> {isAr ? 'ليلي' : 'Night'}</span>
-            <span className="flex items-center gap-1"><Badge className="bg-gray-100 text-gray-500 dark:bg-gray-800/30 dark:text-gray-400 text-[9px] border-0 h-4 px-1.5">Off</Badge> {isAr ? 'إجازة' : 'Day Off'}</span>
+            <span className="font-medium">{t('hr.ShiftLegend')}</span>
+            <span className="flex items-center gap-1"><Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-[9px] border-0 h-4 px-1.5">AM</Badge> {t('hr.Morning')}</span>
+            <span className="flex items-center gap-1"><Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 text-[9px] border-0 h-4 px-1.5">PM</Badge> {t('hr.Afternoon')}</span>
+            <span className="flex items-center gap-1"><Badge className="bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400 text-[9px] border-0 h-4 px-1.5">Night</Badge> {t('hr.Night')}</span>
+            <span className="flex items-center gap-1"><Badge className="bg-gray-100 text-gray-500 dark:bg-gray-800/30 dark:text-gray-400 text-[9px] border-0 h-4 px-1.5">Off</Badge> {t('hr.DayOff')}</span>
           </div>
         </CardContent>
       </Card>

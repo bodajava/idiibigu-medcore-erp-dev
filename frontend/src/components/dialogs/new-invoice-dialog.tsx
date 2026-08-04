@@ -1,4 +1,5 @@
 'use client'
+import { useT } from '@/lib/i18n';
 
 import { useState, useMemo } from 'react'
 import { useAppStore } from '@/store/app-store'
@@ -28,6 +29,7 @@ interface InvoiceItem {
 
 export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { language } = useAppStore()
+  const t = useT()
   const isAr = language === 'ar'
   const { data: patients = [] } = usePatients()
   const createInvoice = useCreateInvoice()
@@ -60,12 +62,12 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
 
   const handleSubmit = () => {
     if (!patientId) {
-      toast.error(isAr ? 'يرجى اختيار المريض' : 'Please select a patient')
+      toast.error(t('new-invoice.PleaseSelectAPatient'))
       return
     }
     const validItems = items.filter(item => item.name.trim() && item.unitPrice > 0)
     if (validItems.length === 0) {
-      toast.error(isAr ? 'يرجى إضافة عنصر واحد على الأقل' : 'Please add at least one item')
+      toast.error(t('new-invoice.PleaseAddAtLeastOneI'))
       return
     }
     const result = buildInvoicePayload({ patientId, items: validItems, notes })
@@ -99,10 +101,10 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
           <DialogHeader>
             <DialogTitle className="text-white text-lg flex items-center gap-2">
               <Receipt className="w-5 h-5" />
-              {isAr ? 'إنشاء فاتورة جديدة' : 'Create New Invoice'}
+              {t('new-invoice.CreateNewInvoice')}
             </DialogTitle>
             <DialogDescription className="text-white/70 text-sm">
-              {isAr ? 'إنشاء فاتورة لخدمات المريض' : 'Create an invoice for patient services'}
+              {t('new-invoice.CreateAnInvoiceForPa')}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -110,10 +112,10 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
         <div className="px-6 py-4 space-y-5 overflow-y-auto max-h-[calc(90vh-200px)]">
           {/* Section 1: Patient Selection */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'المريض *' : 'Patient *'}</Label>
+            <Label className="text-xs font-medium">{t('new-invoice.Patient')}</Label>
             <Select value={patientId} onValueChange={setPatientId}>
               <SelectTrigger className="h-10">
-                <SelectValue placeholder={isAr ? 'اختر المريض...' : 'Select patient...'} />
+                <SelectValue placeholder={t('new-invoice.SelectPatient')} />
               </SelectTrigger>
               <SelectContent>
                 {patients.map(p => (
@@ -129,9 +131,9 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
             {selectedPatient && (
               <div className="flex items-center gap-3 p-2.5 rounded-lg bg-muted/50 text-xs">
                 <div className="flex-1 grid grid-cols-2 gap-1.5">
-                  <span className="text-muted-foreground">{isAr ? 'التأمين' : 'Insurance'}:</span>
+                  <span className="text-muted-foreground">{t('new-invoice.Insurance')}:</span>
                   <span className="font-medium">{selectedPatient.insurance}</span>
-                  <span className="text-muted-foreground">{isAr ? 'الرصيد' : 'Balance'}:</span>
+                  <span className="text-muted-foreground">{t('new-invoice.Balance')}:</span>
                   <span className="font-medium">${selectedPatient.balance.toLocaleString()}</span>
                 </div>
               </div>
@@ -145,21 +147,21 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
             <div className="flex items-center justify-between">
               <Label className="text-sm font-semibold flex items-center gap-1.5">
                 <Calculator className="w-4 h-4 text-[#038387]" />
-                {isAr ? 'عناصر الفاتورة' : 'Invoice Items'}
+                {t('new-invoice.InvoiceItems')}
               </Label>
               <Button variant="outline" size="sm" className="h-7 text-xs" onClick={addItem}>
                 <Plus className="w-3 h-3 mr-1" />
-                {isAr ? 'إضافة عنصر' : 'Add Item'}
+                {t('new-invoice.AddItem')}
               </Button>
             </div>
 
             {/* Table header */}
             <div className="hidden md:grid md:grid-cols-12 gap-2 px-3 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
-              <div className="col-span-3">{isAr ? 'الخدمة' : 'Service'}</div>
-              <div className="col-span-3">{isAr ? 'الوصف' : 'Description'}</div>
-              <div className="col-span-2">{isAr ? 'الكمية' : 'Qty'}</div>
-              <div className="col-span-2">{isAr ? 'السعر' : 'Unit Price'}</div>
-              <div className="col-span-1 text-right">{isAr ? 'الإجمالي' : 'Total'}</div>
+              <div className="col-span-3">{t('new-invoice.Service')}</div>
+              <div className="col-span-3">{t('new-invoice.Description')}</div>
+              <div className="col-span-2">{t('new-invoice.Qty')}</div>
+              <div className="col-span-2">{t('new-invoice.UnitPrice')}</div>
+              <div className="col-span-1 text-right">{t('new-invoice.Total')}</div>
               <div className="col-span-1" />
             </div>
 
@@ -169,7 +171,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
                 <div key={index} className="p-3 rounded-lg border bg-muted/20 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-semibold text-muted-foreground">
-                      {isAr ? 'عنصر' : 'Item'} #{index + 1}
+                      {t('new-invoice.Item')} #{index + 1}
                     </span>
                     {items.length > 1 && (
                       <button
@@ -184,20 +186,20 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
                   {/* Mobile: Stacked layout */}
                   <div className="md:hidden space-y-2">
                     <Input
-                      placeholder={isAr ? 'اسم الخدمة *' : 'Service Name *'}
+                      placeholder={t('new-invoice.ServiceName')}
                       className="h-8 text-xs"
                       value={item.name}
                       onChange={e => updateItem(index, 'name', e.target.value)}
                     />
                     <Input
-                      placeholder={isAr ? 'الوصف' : 'Description'}
+                      placeholder={t('new-invoice.Description')}
                       className="h-8 text-xs"
                       value={item.description}
                       onChange={e => updateItem(index, 'description', e.target.value)}
                     />
                     <div className="grid grid-cols-3 gap-2">
                       <div className="space-y-1">
-                        <Label className="text-[10px] text-muted-foreground">{isAr ? 'الكمية' : 'Qty'}</Label>
+                        <Label className="text-[10px] text-muted-foreground">{t('new-invoice.Qty')}</Label>
                         <Input
                           type="number"
                           min={1}
@@ -207,7 +209,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[10px] text-muted-foreground">{isAr ? 'السعر' : 'Price'}</Label>
+                        <Label className="text-[10px] text-muted-foreground">{t('new-invoice.Price')}</Label>
                         <Input
                           type="number"
                           min={0}
@@ -217,7 +219,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[10px] text-muted-foreground">{isAr ? 'الإجمالي' : 'Total'}</Label>
+                        <Label className="text-[10px] text-muted-foreground">{t('new-invoice.Total')}</Label>
                         <div className="h-8 flex items-center text-xs font-semibold px-2 border rounded-md bg-muted/50">
                           ${(item.quantity * item.unitPrice).toFixed(2)}
                         </div>
@@ -229,7 +231,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
                   <div className="hidden md:grid md:grid-cols-12 gap-2 items-center">
                     <div className="col-span-3">
                       <Input
-                        placeholder={isAr ? 'اسم الخدمة' : 'Service Name'}
+                        placeholder={t('new-invoice.ServiceName')}
                         className="h-8 text-xs"
                         value={item.name}
                         onChange={e => updateItem(index, 'name', e.target.value)}
@@ -237,7 +239,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
                     </div>
                     <div className="col-span-3">
                       <Input
-                        placeholder={isAr ? 'الوصف' : 'Description'}
+                        placeholder={t('new-invoice.Description')}
                         className="h-8 text-xs"
                         value={item.description}
                         onChange={e => updateItem(index, 'description', e.target.value)}
@@ -285,18 +287,18 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
           {/* Section 3: Summary */}
           <div className="rounded-lg border bg-muted/30 p-4 space-y-2.5">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">{isAr ? 'المجموع الفرعي' : 'Subtotal'}</span>
+              <span className="text-muted-foreground">{t('new-invoice.Subtotal')}</span>
               <span className="font-medium">${subtotal.toFixed(2)}</span>
             </div>
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">
-                {isAr ? 'الضريبة (15%)' : 'Tax (15%)'}
+                {t('new-invoice.Tax15')}
               </span>
               <span className="font-medium">${taxAmount.toFixed(2)}</span>
             </div>
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground flex items-center gap-2">
-                {isAr ? 'خصم' : 'Discount'}
+                {t('new-invoice.Discount')}
                 <Input
                   type="number"
                   min={0}
@@ -311,7 +313,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
             </div>
             <Separator />
             <div className="flex items-center justify-between text-lg font-bold">
-              <span className="text-[#038387]">{isAr ? 'الإجمالي' : 'Total'}</span>
+              <span className="text-[#038387]">{t('new-invoice.Total')}</span>
               <span className="text-[#038387]">${total.toFixed(2)}</span>
             </div>
           </div>
@@ -321,23 +323,23 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
           {/* Section 4: Payment Method & Notes */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-xs font-medium">{isAr ? 'طريقة الدفع *' : 'Payment Method *'}</Label>
+              <Label className="text-xs font-medium">{t('new-invoice.PaymentMethod')}</Label>
               <Select value={paymentMethod} onValueChange={setPaymentMethod}>
                 <SelectTrigger className="h-10">
-                  <SelectValue placeholder={isAr ? 'اختر طريقة الدفع...' : 'Select payment method...'} />
+                  <SelectValue placeholder={t('new-invoice.SelectPaymentMethod')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cash">{isAr ? 'نقدي' : 'Cash'}</SelectItem>
-                  <SelectItem value="card">{isAr ? 'بطاقة ائتمان' : 'Credit Card'}</SelectItem>
-                  <SelectItem value="insurance">{isAr ? 'تأمين' : 'Insurance'}</SelectItem>
-                  <SelectItem value="bank">{isAr ? 'تحويل بنكي' : 'Bank Transfer'}</SelectItem>
+                  <SelectItem value="cash">{t('new-invoice.Cash')}</SelectItem>
+                  <SelectItem value="card">{t('new-invoice.CreditCard')}</SelectItem>
+                  <SelectItem value="insurance">{t('new-invoice.Insurance')}</SelectItem>
+                  <SelectItem value="bank">{t('new-invoice.BankTransfer')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium">{isAr ? 'ملاحظات' : 'Notes'}</Label>
+              <Label className="text-xs font-medium">{t('new-invoice.Notes')}</Label>
               <Textarea
-                placeholder={isAr ? 'ملاحظات إضافية...' : 'Additional notes...'}
+                placeholder={t('new-invoice.AdditionalNotes')}
                 rows={3}
                 className="text-xs resize-none"
                 value={notes}
@@ -350,7 +352,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 px-6 pb-4 pt-2 border-t">
           <Button variant="outline" onClick={() => { resetForm(); onOpenChange(false) }} className="text-sm">
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('new-invoice.Cancel')}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -362,7 +364,7 @@ export function NewInvoiceDialog({ open, onOpenChange }: { open: boolean; onOpen
             ) : (
               <Receipt className="w-4 h-4 mr-2" />
             )}
-            {createInvoice.isPending ? (isAr ? 'جارٍ الإنشاء...' : 'Creating...') : (isAr ? 'إنشاء الفاتورة' : 'Create Invoice')}
+            {createInvoice.isPending ? (t('new-invoice.Creating')) : (t('new-invoice.CreateInvoice'))}
           </Button>
         </div>
       </DialogContent>

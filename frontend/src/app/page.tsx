@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useHydrated } from '@/hooks/use-hydrated'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useAppStore } from '@/store/app-store'
+import { useT } from '@/lib/i18n'
 import { AppSidebar } from '@/components/layout/sidebar'
 import { AppHeader } from '@/components/layout/header'
 import { DashboardPage } from '@/components/dashboard/dashboard-page'
@@ -37,6 +39,9 @@ import { CommandPalette } from '@/components/layout/command-palette'
 import { PageBreadcrumb } from '@/components/layout/page-breadcrumb'
 import { LoginPage } from '@/components/auth/login-page'
 import { motion } from 'framer-motion'
+import { Toaster } from '@/components/ui/sonner'
+
+
 
 const pageComponents: Record<string, React.ComponentType> = {
   'dashboard': DashboardPage,
@@ -73,8 +78,20 @@ const queryClient = new QueryClient({
 })
 
 export default function Home() {
-  const { currentPage, sidebarOpen, language, dir, sessionState, loginPage, patientDialogOpen, appointmentDialogOpen, labOrderDialogOpen, prescriptionDialogOpen, invoiceDialogOpen, reorderDialogOpen, commandPaletteOpen, closePatientDialog, closeAppointmentDialog, closeLabOrderDialog, closePrescriptionDialog, closeInvoiceDialog, closeReorderDialog, openCommandPalette, closeCommandPalette } = useAppStore()
+  const { currentPage, sidebarOpen, language, dir, sessionState, loginPage, resolveSession, patientDialogOpen, appointmentDialogOpen, labOrderDialogOpen, prescriptionDialogOpen, invoiceDialogOpen, reorderDialogOpen, commandPaletteOpen, closePatientDialog, closeAppointmentDialog, closeLabOrderDialog, closePrescriptionDialog, closeInvoiceDialog, closeReorderDialog, openCommandPalette, closeCommandPalette } = useAppStore()
+  // Expose store on window for E2E testing
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      (window as unknown as { useAppStore: typeof useAppStore }).useAppStore = useAppStore
+    }
+  }, [])
 
+  const t = useT()
+
+  // Gate rendering until hydration: the persisted language is only known on the client
+  const mounted = useHydrated()
+
+  // Sync document dir/lang whenever locale changes (separate from mount detection)
   useEffect(() => {
     document.documentElement.dir = dir
     document.documentElement.lang = language
@@ -82,8 +99,9 @@ export default function Home() {
 
   // Resolve the real Laravel Sanctum session once on startup
   useEffect(() => {
-    void useAppStore.getState().resolveSession()
-  }, [])
+    console.log("Triggering resolveSession from useEffect");
+    void resolveSession()
+  }, [resolveSession])
 
   // Keyboard shortcut: Ctrl+K / Cmd+K opens command palette
   useEffect(() => {
@@ -107,7 +125,7 @@ export default function Home() {
             <div className="w-10 h-10 rounded-xl gradient-brand flex items-center justify-center shadow-sm">
               <span className="text-white font-bold">M</span>
             </div>
-            <p className="text-sm text-muted-foreground">{language === 'ar' ? 'جارٍ التحقق من الجلسة...' : 'Checking session...'}</p>
+            <p className="text-sm text-muted-foreground">{mounted ? t('session.checking') : null}</p>
           </div>
         </div>
       </QueryClientProvider>
@@ -134,7 +152,7 @@ export default function Home() {
             marginLeft: dir === 'ltr' && sidebarOpen ? 272 : 0,
           }}
           transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-          className="min-h-screen flex flex-col"
+          className="min-h-screen flex flex-col min-w-0 w-full overflow-x-hidden"
         >
           <AppHeader />
           <motion.div
@@ -142,7 +160,7 @@ export default function Home() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
-            className="flex-1 p-4 md:p-6"
+            className="flex-1 p-4 md:p-6 min-w-0 w-full flex flex-col"
           >
             <PageBreadcrumb />
             <PageComponent />
@@ -155,10 +173,10 @@ export default function Home() {
                 <div className="w-5 h-5 rounded-md gradient-brand flex items-center justify-center shadow-sm">
                   <span className="text-white text-[8px] font-bold">M</span>
                 </div>
-                <span>MedCore ERP v1.0 — {language === 'ar' ? 'منصة إدارة الرعاية الصحية' : 'Enterprise Healthcare Platform'}</span>
+                <span>MedCore ERP v1.0 — {t('app.tagline')}</span>
               </div>
               <div className="flex items-center gap-3">
-                <span>Built by <span className="font-semibold text-gradient-brand">idiibi</span></span>
+                <span>{t('footer.builtBy')} <span className="font-semibold text-gradient-brand">idiibi</span></span>
                 <span className="hidden sm:inline">·</span>
                 <span className="hidden sm:inline">© {new Date().getFullYear()}</span>
               </div>

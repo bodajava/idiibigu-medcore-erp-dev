@@ -1,4 +1,5 @@
 'use client'
+import { useT } from '@/lib/i18n';
 
 import { useState } from 'react'
 import { useAppStore } from '@/store/app-store'
@@ -19,6 +20,7 @@ import { buildAppointmentPayload } from '@/lib/payload-builders'
 
 export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { language, activeBranchUuid, branches } = useAppStore()
+  const t = useT()
   const isAr = language === 'ar'
   const { data: patients = [] } = usePatients()
   const { data: doctors = [] } = useDoctors()
@@ -40,12 +42,12 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
 
   const handleSubmit = () => {
     if (!formData.patientId || !formData.doctorId || !formData.date || !formData.time) {
-      toast.error(isAr ? 'يرجى ملء جميع الحقول المطلوبة' : 'Please fill all required fields')
+      toast.error(t('new-appointment.PleaseFillAllRequire'))
       return
     }
     const branchUuid = activeBranchUuid ?? branches[0]?.uuid ?? ''
     if (!branchUuid) {
-      toast.error(isAr ? 'لا يوجد فرع نشط. يرجى تعيين السياق أولاً.' : 'No active branch. Please set your context first.')
+      toast.error(t('new-appointment.NoActiveBranchPlease'))
       return
     }
     const result = buildAppointmentPayload({
@@ -74,10 +76,10 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
           <DialogHeader>
             <DialogTitle className="text-white text-lg flex items-center gap-2">
               <CalendarPlus className="w-5 h-5" />
-              {isAr ? 'موعد جديد' : 'New Appointment'}
+              {t('new-appointment.NewAppointment')}
             </DialogTitle>
             <DialogDescription className="text-white/70 text-sm">
-              {isAr ? 'جدول موعد مع طبيب' : 'Schedule an appointment with a doctor'}
+              {t('new-appointment.ScheduleAnAppointmen')}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -87,10 +89,10 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
           <div className="space-y-2">
             <Label className="text-xs font-medium flex items-center gap-1.5">
               <User className="w-3.5 h-3.5" />
-              {isAr ? 'المريض *' : 'Patient *'}
+              {t('new-appointment.Patient')}
             </Label>
             <Select value={formData.patientId} onValueChange={v => updateField('patientId', v)}>
-              <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر المريض' : 'Select patient'} /></SelectTrigger>
+              <SelectTrigger className="h-10"><SelectValue placeholder={t('new-appointment.SelectPatient')} /></SelectTrigger>
               <SelectContent>
                 {patients.map(p => (
                   <SelectItem key={p.id} value={p.id}>
@@ -101,7 +103,7 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
                   </SelectItem>
                 ))}
                 {patients.length === 0 && (
-                  <SelectItem value="" disabled>{isAr ? 'لا يوجد مرضى' : 'No patients available'}</SelectItem>
+                  <SelectItem value="" disabled>{t('new-appointment.NoPatientsAvailable')}</SelectItem>
                 )}
               </SelectContent>
             </Select>
@@ -111,10 +113,10 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
           <div className="space-y-2">
             <Label className="text-xs font-medium flex items-center gap-1.5">
               <Stethoscope className="w-3.5 h-3.5" />
-              {isAr ? 'الطبيب *' : 'Doctor *'}
+              {t('new-appointment.Doctor')}
             </Label>
             <Select value={formData.doctorId} onValueChange={v => updateField('doctorId', v)}>
-              <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر الطبيب' : 'Select doctor'} /></SelectTrigger>
+              <SelectTrigger className="h-10"><SelectValue placeholder={t('new-appointment.SelectDoctor')} /></SelectTrigger>
               <SelectContent>
                 {availableDoctors.map(d => (
                   <SelectItem key={d.id} value={d.id}>
@@ -125,7 +127,7 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
                   </SelectItem>
                 ))}
                 {availableDoctors.length === 0 && (
-                  <SelectItem value="" disabled>{isAr ? 'لا يوجد أطباب متاحين' : 'No available doctors'}</SelectItem>
+                  <SelectItem value="" disabled>{t('new-appointment.NoAvailableDoctors')}</SelectItem>
                 )}
               </SelectContent>
             </Select>
@@ -136,14 +138,14 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
             <div className="space-y-2">
               <Label className="text-xs font-medium flex items-center gap-1.5">
                 <CalendarPlus className="w-3.5 h-3.5" />
-                {isAr ? 'التاريخ *' : 'Date *'}
+                {t('new-appointment.Date')}
               </Label>
               <Input type="date" className="h-10" value={formData.date} onChange={e => updateField('date', e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label className="text-xs font-medium flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
-                {isAr ? 'الوقت *' : 'Time *'}
+                {t('new-appointment.Time')}
               </Label>
               <Input type="time" className="h-10" value={formData.time} onChange={e => updateField('time', e.target.value)} />
             </div>
@@ -152,7 +154,7 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
           {/* Duration & Type */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label className="text-xs font-medium">{isAr ? 'المدة' : 'Duration'}</Label>
+              <Label className="text-xs font-medium">{t('new-appointment.Duration')}</Label>
               <Select value={formData.duration} onValueChange={v => updateField('duration', v)}>
                 <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -165,16 +167,16 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium">{isAr ? 'نوع الموعد' : 'Type'}</Label>
+              <Label className="text-xs font-medium">{t('new-appointment.Type')}</Label>
               <Select value={formData.type} onValueChange={v => updateField('type', v)}>
                 <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="consultation">{isAr ? 'استشارة' : 'Consultation'}</SelectItem>
-                  <SelectItem value="follow-up">{isAr ? 'متابعة' : 'Follow-up'}</SelectItem>
-                  <SelectItem value="emergency">{isAr ? 'طوارئ' : 'Emergency'}</SelectItem>
-                  <SelectItem value="telemedicine">{isAr ? 'طب عن بعد' : 'Telemedicine'}</SelectItem>
-                  <SelectItem value="lab">{isAr ? 'تحليل' : 'Lab'}</SelectItem>
-                  <SelectItem value="imaging">{isAr ? 'أشعة' : 'Imaging'}</SelectItem>
+                  <SelectItem value="consultation">{t('new-appointment.Consultation')}</SelectItem>
+                  <SelectItem value="follow-up">{t('new-appointment.FollowUp')}</SelectItem>
+                  <SelectItem value="emergency">{t('new-appointment.Emergency')}</SelectItem>
+                  <SelectItem value="telemedicine">{t('new-appointment.Telemedicine')}</SelectItem>
+                  <SelectItem value="lab">{t('new-appointment.Lab')}</SelectItem>
+                  <SelectItem value="imaging">{t('new-appointment.Imaging')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -184,7 +186,7 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
           <div className="space-y-2">
             <Label className="text-xs font-medium flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5" />
-              {isAr ? 'الفرع' : 'Branch'}
+              {t('new-appointment.Branch')}
             </Label>
             <Input
               className="h-10 text-xs bg-muted/40"
@@ -195,14 +197,14 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
 
           {/* Notes */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'ملاحظات' : 'Notes'}</Label>
-            <Textarea placeholder={isAr ? 'ملاحظات إضافية...' : 'Additional notes...'} rows={2} value={formData.notes} onChange={e => updateField('notes', e.target.value)} />
+            <Label className="text-xs font-medium">{t('new-appointment.Notes')}</Label>
+            <Textarea placeholder={t('new-appointment.AdditionalNotes')} rows={2} value={formData.notes} onChange={e => updateField('notes', e.target.value)} />
           </div>
         </div>
 
         <div className="flex items-center justify-end gap-2 px-6 pb-4 pt-2 border-t">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="text-sm">
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('new-appointment.Cancel')}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -214,7 +216,7 @@ export function NewAppointmentDialog({ open, onOpenChange }: { open: boolean; on
             ) : (
               <CalendarPlus className="w-4 h-4 mr-2" />
             )}
-            {createAppointment.isPending ? (isAr ? 'جارٍ الجدولة...' : 'Scheduling...') : (isAr ? 'جدول الموعد' : 'Schedule')}
+            {createAppointment.isPending ? (t('new-appointment.Scheduling')) : (t('new-appointment.Schedule'))}
           </Button>
         </div>
       </DialogContent>

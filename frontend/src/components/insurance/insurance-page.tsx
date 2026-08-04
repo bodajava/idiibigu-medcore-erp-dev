@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
+import { useT, fmtCurrency, fmtNumber, fmtDate, type TranslationKey } from '@/lib/i18n'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -10,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import {
   Shield, FileText, Search, CheckCircle2, AlertTriangle, Clock, DollarSign,
   Send, CheckCheck, Scale, RotateCcw, Lock, ArrowUpRight, ArrowDownRight,
-  Wallet, CalendarDays, Percent
+  Wallet, CalendarDays, Percent, type LucideIcon
 } from 'lucide-react'
 import {
   useInsuranceDashboard,
@@ -19,7 +20,16 @@ import {
   useInsuranceClaimAction,
 } from '@/hooks/use-financial-clinical-api'
 import type { InsuranceClaim } from '@/lib/contracts/financial-clinical'
-import { toast } from 'sonner'
+
+function statusKey(raw: string): TranslationKey {
+  switch (raw) {
+    case 'under_review': return 'status.underReview'
+    case 'partially_accepted': return 'status.partiallyAccepted'
+    case 'partially_paid': return 'status.partiallyPaid'
+    case 'resubmission_required': return 'status.resubmissionRequired'
+    default: return `status.${raw}` as TranslationKey
+  }
+}
 
 function getStatusBadge(status: string) {
   const styles: Record<string, string> = {
@@ -41,26 +51,6 @@ function getStatusBadge(status: string) {
   return styles[status] || styles.draft
 }
 
-function getStatusLabel(status: string, isAr: boolean) {
-  const labels: Record<string, { en: string; ar: string }> = {
-    draft: { en: 'Draft', ar: 'مسودة' },
-    ready: { en: 'Ready', ar: 'جاهزة' },
-    submitted: { en: 'Submitted', ar: 'مقدمة' },
-    acknowledged: { en: 'Acknowledged', ar: 'مؤكدة' },
-    under_review: { en: 'Under Review', ar: 'قيد المراجعة' },
-    accepted: { en: 'Accepted', ar: 'مقبولة' },
-    partially_accepted: { en: 'Partial', ar: 'جزئية' },
-    denied: { en: 'Denied', ar: 'مرفوضة' },
-    resubmission_required: { en: 'Resubmission', ar: 'إعادة إرسال' },
-    resubmitted: { en: 'Resubmitted', ar: 'أعيد إرسالها' },
-    partially_paid: { en: 'Partial Payment', ar: 'دفع جزئي' },
-    paid: { en: 'Paid', ar: 'مدفوعة' },
-    closed: { en: 'Closed', ar: 'مغلقة' },
-    cancelled: { en: 'Cancelled', ar: 'ملغاة' },
-  }
-  return isAr ? labels[status]?.ar : labels[status]?.en || status
-}
-
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { staggerChildren: 0.08 } },
@@ -71,9 +61,38 @@ const itemVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' as const } },
 }
 
+interface KpiCard {
+  labelKey: TranslationKey
+  value: string
+  icon: LucideIcon
+  color: string
+  bg: string
+  change: string
+  changeType: 'up' | 'down'
+  changeLabelKey: TranslationKey
+}
+
+interface AgingBucket {
+  key: string
+  labelKey: TranslationKey
+  color: string
+}
+
+interface FilterOption {
+  key: string
+  labelKey: TranslationKey
+}
+
+const agingBuckets: AgingBucket[] = [
+  { key: 'days_0_30', labelKey: 'insurance.aging.days0_30', color: 'text-emerald-600' },
+  { key: 'days_31_60', labelKey: 'insurance.aging.days31_60', color: 'text-amber-600' },
+  { key: 'days_61_90', labelKey: 'insurance.aging.days61_90', color: 'text-orange-600' },
+  { key: 'days_90_plus', labelKey: 'insurance.aging.days90Plus', color: 'text-rose-600' },
+]
+
 export function InsurancePage() {
   const { language } = useAppStore()
-  const isAr = language === 'ar'
+  const t = useT()
   const [searchQuery, setSearchQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState('all')
 
@@ -87,12 +106,12 @@ export function InsurancePage() {
   const closeClaim = useInsuranceClaimAction('close')
   const cancelClaim = useInsuranceClaimAction('cancel')
 
-  const filters = [
-    { key: 'all', label: 'All', labelAr: 'الكل' },
-    { key: 'under_review', label: 'Under Review', labelAr: 'قيد المراجعة' },
-    { key: 'submitted', label: 'Submitted', labelAr: 'مقدمة' },
-    { key: 'paid', label: 'Paid', labelAr: 'مدفوعة' },
-    { key: 'denied', label: 'Denied', labelAr: 'مرفوضة' },
+  const filters: FilterOption[] = [
+    { key: 'all', labelKey: 'common.all' },
+    { key: 'under_review', labelKey: 'status.underReview' },
+    { key: 'submitted', labelKey: 'status.submitted' },
+    { key: 'paid', labelKey: 'status.paid' },
+    { key: 'denied', labelKey: 'status.denied' },
   ]
 
   const filteredClaims = claims.filter(claim => {
@@ -110,46 +129,46 @@ export function InsurancePage() {
   const totalPaid = claims.reduce((s, c) => s + Number(c.total_paid || 0), 0)
   const unpaidClaims = claims.filter(c => ['submitted', 'acknowledged', 'under_review', 'accepted', 'partially_accepted'].includes(c.status)).length
 
-  const kpiCards = [
+  const kpiCards: KpiCard[] = [
     {
-      label: isAr ? 'مطالبات معلقة' : 'Outstanding Claims',
-      value: String(dashboard?.outstanding_claims ?? claims.length),
+      labelKey: 'insurance.kpi.outstandingClaims',
+      value: fmtNumber(dashboard?.outstanding_claims ?? claims.length, language),
       icon: FileText,
       color: 'text-[#038387]',
       bg: 'bg-[#038387]/10',
-      change: `${unpaidClaims}`,
-      changeType: 'down' as const,
-      changeLabel: isAr ? 'غير مدفوعة' : 'unpaid',
+      change: fmtNumber(unpaidClaims, language),
+      changeType: 'down',
+      changeLabelKey: 'insurance.kpi.unpaid',
     },
     {
-      label: isAr ? 'إجمالي المطالبات' : 'Total Claimed',
-      value: `$${totalClaimed.toLocaleString()}`,
+      labelKey: 'insurance.kpi.totalClaimed',
+      value: fmtCurrency(totalClaimed, language, 'USD'),
       icon: DollarSign,
       color: 'text-amber-600',
       bg: 'bg-amber-500/10',
-      change: `${claims.length}`,
-      changeType: 'up' as const,
-      changeLabel: isAr ? 'مطالبة' : 'claims',
+      change: fmtNumber(claims.length, language),
+      changeType: 'up',
+      changeLabelKey: 'insurance.kpi.claims',
     },
     {
-      label: isAr ? 'المبلغ المعتمد' : 'Approved Amount',
-      value: `$${totalApproved.toLocaleString()}`,
+      labelKey: 'insurance.kpi.approvedAmount',
+      value: fmtCurrency(totalApproved, language, 'USD'),
       icon: CheckCircle2,
       color: 'text-emerald-600',
       bg: 'bg-emerald-500/10',
-      change: `${dashboard?.denial_rate ?? 0}%`,
-      changeType: 'down' as const,
-      changeLabel: isAr ? 'نسبة الرفض' : 'denial rate',
+      change: `${fmtNumber(Number(dashboard?.denial_rate ?? 0), language)}%`,
+      changeType: 'down',
+      changeLabelKey: 'insurance.kpi.denialRate',
     },
     {
-      label: isAr ? 'المدفوع من التأمين' : 'Paid by Insurance',
-      value: `$${totalPaid.toLocaleString()}`,
+      labelKey: 'insurance.kpi.paidByInsurance',
+      value: fmtCurrency(totalPaid, language, 'USD'),
       icon: Wallet,
       color: 'text-violet-600',
       bg: 'bg-violet-500/10',
-      change: `${remittances.length}`,
-      changeType: 'up' as const,
-      changeLabel: isAr ? 'تحصيل' : 'remittances',
+      change: fmtNumber(remittances.length, language),
+      changeType: 'up',
+      changeLabelKey: 'insurance.kpi.remittances',
     },
   ]
 
@@ -171,12 +190,12 @@ export function InsurancePage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">{isAr ? 'التأمين ودورة الإيرادات' : 'Insurance & Revenue Cycle'}</h1>
-          <p className="text-muted-foreground text-sm mt-1">{isAr ? 'إدارة مطالبات التأمين والتحصيلات' : 'Manage insurance claims, remittances, and collections'}</p>
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">{t('insurance.title')}</h1>
+          <p className="text-muted-foreground text-sm mt-1">{t('insurance.subtitle')}</p>
         </div>
         <Badge variant="outline" className="bg-[#038387]/10 text-[#038387] border-[#038387]/30 px-3 py-1.5">
-          <Shield className="w-3.5 h-3.5 mr-1.5" />
-          {isAr ? 'دورة كاملة متكاملة' : 'Full Revenue Cycle'}
+          <Shield className="w-3.5 h-3.5 me-1.5" />
+          {t('insurance.fullRevenueCycle')}
         </Badge>
       </div>
 
@@ -190,17 +209,17 @@ export function InsurancePage() {
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon
           return (
-            <motion.div key={kpi.label} variants={itemVariants}>
+            <motion.div key={kpi.labelKey} variants={itemVariants}>
               <Card className="medical-card kpi-card">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <p className="text-xs text-muted-foreground">{kpi.label}</p>
+                      <p className="text-xs text-muted-foreground">{t(kpi.labelKey)}</p>
                       <p className="text-xl font-bold mt-1 tabular-nums">{kpi.value}</p>
                       <div className={`flex items-center gap-0.5 mt-1.5 text-[11px] font-medium ${kpi.changeType === 'up' ? 'text-emerald-600' : 'text-amber-600'}`}>
                         {kpi.changeType === 'up' ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                         <span>{kpi.change}</span>
-                        <span className="text-muted-foreground font-normal">{kpi.changeLabel}</span>
+                        <span className="text-muted-foreground font-normal">{t(kpi.changeLabelKey)}</span>
                       </div>
                     </div>
                     <div className={`w-11 h-11 rounded-xl ${kpi.bg} flex items-center justify-center shrink-0`}>
@@ -223,21 +242,16 @@ export function InsurancePage() {
                 <Clock className="w-5 h-5 text-[#038387]" />
               </div>
               <div>
-                <p className="text-sm font-semibold">{isAr ? 'تقادم المطالبات' : 'Claim Aging'}</p>
-                <p className="text-xs text-muted-foreground">{isAr ? 'توزيع المطالبات حسب عمرها منذ الإرسال' : 'Claims distribution by days since submission'}</p>
+                <p className="text-sm font-semibold">{t('insurance.aging.title')}</p>
+                <p className="text-xs text-muted-foreground">{t('insurance.aging.subtitle')}</p>
               </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-              {[
-                { key: 'days_0_30', label: isAr ? '0-30 يوم' : '0-30 days', color: 'text-emerald-600' },
-                { key: 'days_31_60', label: isAr ? '31-60 يوم' : '31-60 days', color: 'text-amber-600' },
-                { key: 'days_61_90', label: isAr ? '61-90 يوم' : '61-90 days', color: 'text-orange-600' },
-                { key: 'days_90_plus', label: isAr ? '+90 يوم' : '90+ days', color: 'text-rose-600' },
-              ].map(bucket => (
+              {agingBuckets.map(bucket => (
                 <div key={bucket.key}>
-                  <p className="text-xs text-muted-foreground">{bucket.label}</p>
+                  <p className="text-xs text-muted-foreground">{t(bucket.labelKey)}</p>
                   <p className={`text-2xl font-bold mt-1 tabular-nums ${bucket.color}`}>
-                    {dashboard?.aging?.[bucket.key as keyof typeof dashboard.aging] ?? 0}
+                    {fmtNumber(dashboard?.aging?.[bucket.key as keyof typeof dashboard.aging] ?? 0, language)}
                   </p>
                 </div>
               ))}
@@ -245,9 +259,7 @@ export function InsurancePage() {
             {dashboard && Number(dashboard.average_days_to_adjudication) > 0 && (
               <div className="flex items-center gap-1.5 mt-3 text-[11px] text-muted-foreground">
                 <Percent className="w-3 h-3 text-[#038387]" />
-                {isAr
-                  ? `متوسط أيام التسوية: ${dashboard.average_days_to_adjudication} يوم`
-                  : `Average days to adjudication: ${dashboard.average_days_to_adjudication}`}
+                {t('insurance.aging.averageDaysToAdjudication', { n: fmtNumber(Number(dashboard.average_days_to_adjudication), language) })}
               </div>
             )}
           </CardContent>
@@ -258,12 +270,12 @@ export function InsurancePage() {
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder={isAr ? 'بحث برقم المطالبة أو المريض أو الشركة...' : 'Search by claim #, patient, or payer...'}
+              placeholder={t('insurance.searchPlaceholder')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="pl-9 h-9"
+              className="ps-9 h-9"
             />
           </div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
@@ -275,7 +287,7 @@ export function InsurancePage() {
                 onClick={() => setActiveFilter(f.key)}
                 className={activeFilter === f.key ? 'bg-[#038387] hover:bg-[#038387]/90' : ''}
               >
-                {isAr ? f.labelAr : f.label}
+                {t(f.labelKey)}
               </Button>
             ))}
           </div>
@@ -287,7 +299,7 @@ export function InsurancePage() {
         {isLoading && (
           <Card className="medical-card">
             <CardContent className="p-8 flex items-center justify-center text-sm text-muted-foreground">
-              {isAr ? 'جارٍ تحميل المطالبات...' : 'Loading claims...'}
+              {t('insurance.loading')}
             </CardContent>
           </Card>
         )}
@@ -295,7 +307,7 @@ export function InsurancePage() {
           <Card className="medical-card border-rose-200 dark:border-rose-800/50">
             <CardContent className="p-6 flex items-center gap-3 text-sm text-rose-600">
               <AlertTriangle className="w-5 h-5" />
-              {isAr ? 'تعذر تحميل المطالبات' : 'Failed to load claims'}
+              {t('insurance.failedToLoadClaims')}
             </CardContent>
           </Card>
         )}
@@ -323,7 +335,7 @@ export function InsurancePage() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-sm font-semibold">{claim.claim_number}</h3>
                             <Badge className={`text-[10px] ${getStatusBadge(claim.status)}`}>
-                              {getStatusLabel(claim.status, isAr)}
+                              {t(statusKey(claim.status))}
                             </Badge>
                             {claim.version && Number(claim.version) > 1 && (
                               <Badge variant="outline" className="text-[10px] text-violet-600 bg-violet-500/10">
@@ -338,12 +350,12 @@ export function InsurancePage() {
                           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                             <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
                               <CalendarDays className="w-3 h-3" />
-                              {claim.submitted_at ? new Date(claim.submitted_at).toLocaleDateString() : (isAr ? 'لم تُرسل بعد' : 'Not submitted yet')}
+                              {claim.submitted_at ? fmtDate(claim.submitted_at, language) : t('insurance.notSubmittedYet')}
                             </span>
                             {claim.total_denied && Number(claim.total_denied) > 0 && (
                               <span className="flex items-center gap-1 text-[10px] text-rose-600">
                                 <AlertTriangle className="w-3 h-3" />
-                                {isAr ? 'مرفوض' : 'Denied'}: ${Number(claim.total_denied).toLocaleString()}
+                                {t('status.denied')}: {fmtCurrency(Number(claim.total_denied), language, 'USD')}
                               </span>
                             )}
                           </div>
@@ -351,53 +363,53 @@ export function InsurancePage() {
                       </div>
 
                       <div className="flex items-center gap-4 lg:gap-6 shrink-0">
-                        <div className="text-right">
-                          <p className="text-[10px] text-muted-foreground">{isAr ? 'مطالب' : 'Claimed'}</p>
-                          <p className="text-sm font-bold tabular-nums">${Number(claim.total_claimed).toLocaleString()}</p>
+                        <div className="text-end">
+                          <p className="text-[10px] text-muted-foreground">{t('insurance.col.claimed')}</p>
+                          <p className="text-sm font-bold tabular-nums">{fmtCurrency(Number(claim.total_claimed), language, 'USD')}</p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-[10px] text-muted-foreground">{isAr ? 'معتمد' : 'Approved'}</p>
+                        <div className="text-end">
+                          <p className="text-[10px] text-muted-foreground">{t('status.approved')}</p>
                           <p className={`text-sm font-bold tabular-nums ${Number(claim.total_approved || 0) > 0 ? 'text-emerald-600' : 'text-muted-foreground'}`}>
-                            ${Number(claim.total_approved || 0).toLocaleString()}
+                            {fmtCurrency(Number(claim.total_approved || 0), language, 'USD')}
                           </p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-[10px] text-muted-foreground">{isAr ? 'مدفوع' : 'Paid'}</p>
+                        <div className="text-end">
+                          <p className="text-[10px] text-muted-foreground">{t('status.paid')}</p>
                           <p className={`text-sm font-bold tabular-nums ${Number(claim.total_paid || 0) > 0 ? 'text-violet-600' : 'text-muted-foreground'}`}>
-                            ${Number(claim.total_paid || 0).toLocaleString()}
+                            {fmtCurrency(Number(claim.total_paid || 0), language, 'USD')}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0 lg:ml-2">
+                      <div className="flex items-center gap-2 shrink-0 lg:ms-2">
                         {canValidate(claim) && (
                           <Button variant="outline" size="sm" onClick={() => handleAction('validate', claim)} disabled={validateClaim.isPending}>
-                            <CheckCheck className="w-3.5 h-3.5 mr-1.5" />
-                            {isAr ? 'تحقق' : 'Validate'}
+                            <CheckCheck className="w-3.5 h-3.5 me-1.5" />
+                            {t('insurance.action.validate')}
                           </Button>
                         )}
                         {canSubmit(claim) && (
                           <Button size="sm" className="bg-[#038387] hover:bg-[#038387]/90 text-white" onClick={() => handleAction('submit', claim)} disabled={submitClaim.isPending}>
-                            <Send className="w-3.5 h-3.5 mr-1.5" />
-                            {isAr ? 'إرسال' : 'Submit'}
+                            <Send className="w-3.5 h-3.5 me-1.5" />
+                            {t('insurance.action.submit')}
                           </Button>
                         )}
                         {canAcknowledge(claim) && (
                           <Button variant="outline" size="sm" onClick={() => handleAction('acknowledge', claim)} disabled={acknowledgeClaim.isPending}>
-                            <CheckCheck className="w-3.5 h-3.5 mr-1.5" />
-                            {isAr ? 'تأكيد' : 'Acknowledge'}
+                            <CheckCheck className="w-3.5 h-3.5 me-1.5" />
+                            {t('insurance.action.acknowledge')}
                           </Button>
                         )}
                         {canClose(claim) && (
                           <Button variant="outline" size="sm" className="text-emerald-600" onClick={() => handleAction('close', claim)} disabled={closeClaim.isPending}>
-                            <Lock className="w-3.5 h-3.5 mr-1.5" />
-                            {isAr ? 'إغلاق' : 'Close'}
+                            <Lock className="w-3.5 h-3.5 me-1.5" />
+                            {t('common.close')}
                           </Button>
                         )}
                         {canCancel(claim) && (
                           <Button variant="ghost" size="sm" className="text-rose-600" onClick={() => handleAction('cancel', claim)} disabled={cancelClaim.isPending}>
-                            <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
-                            {isAr ? 'إلغاء' : 'Cancel'}
+                            <RotateCcw className="w-3.5 h-3.5 me-1.5" />
+                            {t('common.cancel')}
                           </Button>
                         )}
                       </div>
@@ -412,7 +424,7 @@ export function InsurancePage() {
           <Card className="medical-card">
             <CardContent className="p-8 flex flex-col items-center gap-2 text-sm text-muted-foreground">
               <Scale className="w-8 h-8 opacity-40" />
-              {isAr ? 'لا توجد مطالبات مطابقة' : 'No matching claims'}
+              {t('insurance.noMatchingClaims')}
             </CardContent>
           </Card>
         )}
@@ -425,9 +437,9 @@ export function InsurancePage() {
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
                 <Wallet className="w-4 h-4 text-[#038387]" />
-                {isAr ? 'التحصيلات (Remittances)' : 'Remittances'}
+                {t('insurance.remittances.title')}
               </CardTitle>
-              <CardDescription className="text-xs">{isAr ? 'تحصيلات شركات التأمين' : 'Payments received from insurance payers'}</CardDescription>
+              <CardDescription className="text-xs">{t('insurance.remittances.subtitle')}</CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
               <div className="divide-y divide-border/60">
@@ -443,8 +455,8 @@ export function InsurancePage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-4 shrink-0">
-                      <Badge className={`text-[10px] ${getStatusBadge(rem.status)}`}>{getStatusLabel(rem.status, isAr)}</Badge>
-                      <p className="text-sm font-bold tabular-nums">${Number(rem.total_amount).toLocaleString()}</p>
+                      <Badge className={`text-[10px] ${getStatusBadge(rem.status)}`}>{t(statusKey(rem.status))}</Badge>
+                      <p className="text-sm font-bold tabular-nums">{fmtCurrency(Number(rem.total_amount), language, 'USD')}</p>
                     </div>
                   </div>
                 ))}
@@ -455,8 +467,8 @@ export function InsurancePage() {
       )}
 
       <p className="text-[11px] text-muted-foreground text-center">
-        <Shield className="w-3 h-3 inline mr-1 opacity-60" />
-        {isAr ? 'بيانات التأمين مقدمة من النظام الخلفي عبر بوابة BFF الآمنة' : 'Insurance data served from the Laravel backend through the secure BFF proxy'}
+        <Shield className="w-3 h-3 inline me-1 opacity-60" />
+        {t('insurance.dataSourceNote')}
       </p>
     </div>
   )

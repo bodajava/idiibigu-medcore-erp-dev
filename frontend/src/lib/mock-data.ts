@@ -1,3 +1,5 @@
+import type { TranslationKey } from '@/lib/i18n'
+
 export interface Patient {
   id: string
   name: string
@@ -455,23 +457,40 @@ export const revenueData = [
 
 // Department distribution
 export const departmentData = [
-  { name: 'Cardiology', value: 320, color: '#038387' },
-  { name: 'Orthopedics', value: 250, color: '#0a5e61' },
-  { name: 'Pediatrics', value: 410, color: '#05a3a8' },
-  { name: 'Dermatology', value: 190, color: '#14b8a6' },
-  { name: 'OB-GYN', value: 280, color: '#2dd4bf' },
-  { name: 'Neurology', value: 210, color: '#5eead4' },
-  { name: 'Emergency', value: 180, color: '#99f6e4' },
-]
+  { nameKey: 'dashboard.dept.cardiology' as const, value: 320, color: '#038387' },
+  { nameKey: 'dashboard.dept.orthopedics' as const, value: 250, color: '#0a5e61' },
+  { nameKey: 'dashboard.dept.pediatrics' as const, value: 410, color: '#05a3a8' },
+  { nameKey: 'dashboard.dept.dermatology' as const, value: 190, color: '#14b8a6' },
+  { nameKey: 'dashboard.dept.obgyn' as const, value: 280, color: '#2dd4bf' },
+  { nameKey: 'dashboard.dept.neurology' as const, value: 210, color: '#5eead4' },
+  { nameKey: 'dashboard.dept.emergency' as const, value: 180, color: '#99f6e4' },
+] as const
 
 // Live activity feed
-export const liveActivities = [
-  { id: 1, type: 'appointment' as const, message: 'Sarah Johnson checked in for Cardiology', time: '2 min ago', icon: 'Calendar' },
-  { id: 2, type: 'lab' as const, message: 'CBC results ready for Ahmed Al-Rashid', time: '5 min ago', icon: 'FlaskConical' },
-  { id: 3, type: 'billing' as const, message: 'Payment of $750 received from Fatima Hassan', time: '8 min ago', icon: 'CreditCard' },
-  { id: 4, type: 'emergency' as const, message: 'Emergency admission - James Wilson (Chest Pain)', time: '12 min ago', icon: 'AlertTriangle' },
-  { id: 5, type: 'prescription' as const, message: 'Prescription RX003 created for James Wilson', time: '15 min ago', icon: 'FileText' },
-  { id: 6, type: 'room' as const, message: 'Room 102 cleaned and ready', time: '18 min ago', icon: 'BedDouble' },
-  { id: 7, type: 'appointment' as const, message: 'Chen Wei completed Pediatrics follow-up', time: '22 min ago', icon: 'CalendarCheck' },
-  { id: 8, type: 'lab' as const, message: 'Thyroid Panel ordered for Fatima Hassan', time: '25 min ago', icon: 'TestTubes' },
+export interface LiveActivity {
+  id: number
+  type: 'appointment' | 'lab' | 'billing' | 'emergency' | 'prescription' | 'room'
+  messageKey: TranslationKey
+  name?: string
+  test?: string
+  amount?: string
+  reason?: string
+  rxId?: string
+  room?: string
+  departmentKey?: TranslationKey
+  timeKey: TranslationKey
+  timeMinutes?: number
+  timeHours?: number
+  icon: string
+}
+
+export const liveActivities: LiveActivity[] = [
+  { id: 1, type: 'appointment', messageKey: 'dashboard.activity.checkin', name: 'Sarah Johnson', departmentKey: 'dashboard.dept.cardiology', timeKey: 'time.agoMinutes', timeMinutes: 2, icon: 'Calendar' },
+  { id: 2, type: 'lab', messageKey: 'dashboard.activity.labResults', test: 'CBC', name: 'Ahmed Al-Rashid', timeKey: 'time.agoMinutes', timeMinutes: 5, icon: 'FlaskConical' },
+  { id: 3, type: 'billing', messageKey: 'dashboard.activity.payment', amount: '$750', name: 'Fatima Hassan', timeKey: 'time.agoMinutes', timeMinutes: 8, icon: 'CreditCard' },
+  { id: 4, type: 'emergency', messageKey: 'dashboard.activity.emergency', name: 'James Wilson', reason: 'Chest Pain', timeKey: 'time.agoMinutes', timeMinutes: 12, icon: 'AlertTriangle' },
+  { id: 5, type: 'prescription', messageKey: 'dashboard.activity.prescription', rxId: 'RX003', name: 'James Wilson', timeKey: 'time.agoMinutes', timeMinutes: 15, icon: 'FileText' },
+  { id: 6, type: 'room', messageKey: 'dashboard.activity.roomReady', room: '102', timeKey: 'time.agoMinutes', timeMinutes: 18, icon: 'BedDouble' },
+  { id: 7, type: 'appointment', messageKey: 'dashboard.activity.followUpDone', name: 'Chen Wei', departmentKey: 'dashboard.dept.pediatrics', timeKey: 'time.agoMinutes', timeMinutes: 22, icon: 'CalendarCheck' },
+  { id: 8, type: 'lab', messageKey: 'dashboard.activity.labOrdered', test: 'Thyroid Panel', name: 'Fatima Hassan', timeKey: 'time.agoMinutes', timeMinutes: 25, icon: 'TestTubes' },
 ]

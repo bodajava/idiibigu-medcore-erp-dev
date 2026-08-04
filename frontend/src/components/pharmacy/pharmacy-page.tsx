@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
+import { useT, fmtNumber, fmtCurrency, fmtDate, type TranslationKey } from '@/lib/i18n'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,29 +12,19 @@ import { Progress } from '@/components/ui/progress'
 import {
   Pill, Package, AlertTriangle, CheckCircle2, Plus, Search,
   ShoppingCart, PackageOpen, Clock, RotateCcw, BarChart3,
-  ArrowUpRight, ClipboardCheck, PackageSearch, HandHelping
+  ArrowUpRight, ClipboardCheck, PackageSearch, HandHelping, type LucideIcon
 } from 'lucide-react'
 import { useMedications } from '@/hooks/use-financial-clinical-api'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
 import { MedicationManagementSection } from '@/components/pharmacy/medication-management-section'
 
-function getStockLevel(stock: number, minStock: number): { percent: number; color: string; barColor: string; label: string; labelAr: string } {
-  const percent = Math.min((stock / (minStock * 3)) * 100, 100)
-  if (stock === 0) return { percent: 0, color: 'text-rose-600', barColor: 'bg-rose-500', label: 'Out of Stock', labelAr: 'نفد المخزون' }
-  if (stock <= minStock) return { percent, color: 'text-amber-600', barColor: 'bg-amber-500', label: 'Low Stock', labelAr: 'مخزون منخفض' }
-  return { percent, color: 'text-emerald-600', barColor: 'bg-emerald-500', label: 'In Stock', labelAr: 'متوفر' }
-}
-
-function getStockBarColor(stock: number): string {
-  if (stock < 50) return 'bg-rose-500'
-  if (stock <= 100) return 'bg-amber-500'
-  return 'bg-emerald-500'
-}
-
-function getStockTextColor(stock: number): string {
-  if (stock < 50) return 'text-rose-600'
-  if (stock <= 100) return 'text-amber-600'
-  return 'text-emerald-600'
+function statusKey(raw: string): TranslationKey {
+  switch (raw) {
+    case 'in-stock': return 'status.inStock'
+    case 'low-stock': return 'status.lowStock'
+    case 'out-of-stock': return 'status.outOfStock'
+    default: return `status.${raw}` as TranslationKey
+  }
 }
 
 function getStatusBadge(status: string) {
@@ -44,17 +35,6 @@ function getStatusBadge(status: string) {
     'expired': 'bg-gray-500/10 text-gray-600',
   }
   return styles[status] || styles['in-stock']
-}
-
-function getStatusLabel(status: string, isAr: boolean) {
-  const labels: Record<string, { en: string; ar: string }> = {
-    'in-stock': { en: 'In Stock', ar: 'متوفر' },
-    'low-stock': { en: 'Low Stock', ar: 'منخفض' },
-    'out-of-stock': { en: 'Out of Stock', ar: 'نفد' },
-    'expired': { en: 'Expired', ar: 'منتهي' },
-  }
-  const entry = labels[status]
-  return entry ? (isAr ? entry.ar : entry.en) : status
 }
 
 const containerVariants = {
@@ -72,17 +52,50 @@ const itemVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' as const } },
 }
 
+interface FilterTab {
+  key: string
+  labelKey: TranslationKey
+}
+
+interface KpiCard {
+  labelKey: TranslationKey
+  value: string
+  icon: LucideIcon
+  color: string
+  bg: string
+  change: string
+  changeType: 'up' | 'down'
+  isAlert: boolean
+  isEmpty: boolean
+}
+
+interface TopSellingItem {
+  name: string
+  sold: number
+  total: number
+  categoryKey: TranslationKey
+}
+
+interface StockAlertItem {
+  name: string
+  categoryKey: TranslationKey
+  currentStock: number
+  minStock: number
+  expiry: string
+}
+
 export function PharmacyPage() {
   const { language, openReorderDialog } = useAppStore()
   const isAr = language === 'ar'
+  const t = useT()
   const [searchQuery, setSearchQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState('all')
 
-  const filters = [
-    { key: 'all', label: 'All', labelAr: 'الكل' },
-    { key: 'in-stock', label: 'In Stock', labelAr: 'متوفر' },
-    { key: 'low-stock', label: 'Low Stock', labelAr: 'منخفض' },
-    { key: 'out-of-stock', label: 'Out of Stock', labelAr: 'نفد' },
+  const filters: FilterTab[] = [
+    { key: 'all', labelKey: 'common.all' },
+    { key: 'in-stock', labelKey: 'status.inStock' },
+    { key: 'low-stock', labelKey: 'status.lowStock' },
+    { key: 'out-of-stock', labelKey: 'status.outOfStock' },
   ]
 
   const { data: medications = [], isLoading, error } = useMedications()
@@ -115,63 +128,69 @@ export function PharmacyPage() {
   const monthlyDispensed = 1847
 
   // Top selling medicines (mock data based on stock usage)
-  const topSelling = useMemo(() => {
-    return [
-      { name: 'Paracetamol 500mg', sold: 4200, total: 5000, category: isAr ? 'مسكن' : 'Analgesic' },
-      { name: 'Metformin 500mg', sold: 3100, total: 4500, category: isAr ? 'مضاد سكري' : 'Antidiabetic' },
-      { name: 'Aspirin 81mg', sold: 2800, total: 3500, category: isAr ? 'مضاد صفيح' : 'Antiplatelet' },
-      { name: 'Omeprazole 20mg', sold: 2600, total: 3200, category: isAr ? 'مثبط مضخة' : 'PPI' },
-      { name: 'Lisinopril 10mg', sold: 2100, total: 2800, category: isAr ? 'مثبط ACE' : 'ACE Inhibitor' },
-    ]
-  }, [isAr])
+  const topSelling: TopSellingItem[] = [
+    { name: 'Paracetamol 500mg', sold: 4200, total: 5000, categoryKey: 'pharmacy.category.analgesic' },
+    { name: 'Metformin 500mg', sold: 3100, total: 4500, categoryKey: 'pharmacy.category.antidiabetic' },
+    { name: 'Aspirin 81mg', sold: 2800, total: 3500, categoryKey: 'pharmacy.category.antiplatelet' },
+    { name: 'Omeprazole 20mg', sold: 2600, total: 3200, categoryKey: 'pharmacy.category.ppi' },
+    { name: 'Lisinopril 10mg', sold: 2100, total: 2800, categoryKey: 'pharmacy.category.aceInhibitor' },
+  ]
 
   // KPI cards data
-  const kpiCards = [
+  const kpiCards: KpiCard[] = [
     {
-      label: isAr ? 'إجمالي الأدوية' : 'Total Medicines',
-      value: medications.length,
+      labelKey: 'pharmacy.kpi.totalMedicines',
+      value: fmtNumber(medications.length, language),
       icon: Pill,
       color: 'text-[#038387]',
       bg: 'bg-[#038387]/10',
       change: '+3',
-      changeType: 'up' as const,
+      changeType: 'up',
+      isAlert: false,
+      isEmpty: false,
     },
     {
-      label: isAr ? 'تنبيه مخزون منخفض' : 'Low Stock Alert',
-      value: lowStock,
+      labelKey: 'pharmacy.kpi.lowStockAlert',
+      value: fmtNumber(lowStock, language),
       icon: AlertTriangle,
       color: 'text-amber-600',
       bg: 'bg-amber-500/10',
       change: lowStock > 0 ? `+${lowStock}` : '0',
-      changeType: 'down' as const,
+      changeType: 'down',
+      isAlert: true,
+      isEmpty: lowStock === 0,
     },
     {
-      label: isAr ? 'تنتهي قريباً' : 'Expiring Soon',
-      value: expiringMedicines.length,
+      labelKey: 'pharmacy.kpi.expiringSoon',
+      value: fmtNumber(expiringMedicines.length, language),
       icon: Clock,
       color: 'text-rose-600',
       bg: 'bg-rose-500/10',
       change: expiringMedicines.length > 0 ? `+${expiringMedicines.length}` : '0',
-      changeType: 'down' as const,
+      changeType: 'down',
+      isAlert: true,
+      isEmpty: expiringMedicines.length === 0,
     },
     {
-      label: isAr ? 'مصروف شهرياً' : 'Monthly Dispensed',
-      value: monthlyDispensed.toLocaleString(),
+      labelKey: 'pharmacy.kpi.monthlyDispensed',
+      value: fmtNumber(monthlyDispensed, language),
       icon: PackageOpen,
       color: 'text-violet-600',
       bg: 'bg-violet-500/10',
       change: '+5.8%',
-      changeType: 'up' as const,
+      changeType: 'up',
+      isAlert: false,
+      isEmpty: false,
     },
   ]
 
-  const stockAlerts = [
-    { name: 'Amoxicillin 500mg', category: 'Antibiotic', categoryAr: 'مضاد حيوي', currentStock: 15, minStock: 50, expiry: '2026-08-15' },
-    { name: 'Ibuprofen 400mg', category: 'Analgesic', categoryAr: 'مسكن', currentStock: 8, minStock: 30, expiry: '2026-09-20' },
-    { name: 'Metformin 850mg', category: 'Antidiabetic', categoryAr: 'مضاد سكري', currentStock: 22, minStock: 40, expiry: '2026-07-30' },
-    { name: 'Omeprazole 20mg', category: 'Antacid', categoryAr: 'مضاد حموضة', currentStock: 5, minStock: 25, expiry: '2026-10-05' },
-    { name: 'Lisinopril 10mg', category: 'Antihypertensive', categoryAr: 'خافض ضغط', currentStock: 18, minStock: 35, expiry: '2026-08-28' },
-    { name: 'Atorvastatin 20mg', category: 'Statins', categoryAr: 'ستاتين', currentStock: 3, minStock: 20, expiry: '2026-11-12' },
+  const stockAlerts: StockAlertItem[] = [
+    { name: 'Amoxicillin 500mg', categoryKey: 'pharmacy.category.antibiotic', currentStock: 15, minStock: 50, expiry: '2026-08-15' },
+    { name: 'Ibuprofen 400mg', categoryKey: 'pharmacy.category.analgesic', currentStock: 8, minStock: 30, expiry: '2026-09-20' },
+    { name: 'Metformin 850mg', categoryKey: 'pharmacy.category.antidiabetic', currentStock: 22, minStock: 40, expiry: '2026-07-30' },
+    { name: 'Omeprazole 20mg', categoryKey: 'pharmacy.category.antacid', currentStock: 5, minStock: 25, expiry: '2026-10-05' },
+    { name: 'Lisinopril 10mg', categoryKey: 'pharmacy.category.antihypertensive', currentStock: 18, minStock: 35, expiry: '2026-08-28' },
+    { name: 'Atorvastatin 20mg', categoryKey: 'pharmacy.category.statins', currentStock: 3, minStock: 20, expiry: '2026-11-12' },
   ]
   const lowStockItems = stockAlerts.filter(i => i.currentStock <= i.minStock)
   const expiringSoonItems = stockAlerts.filter(i => {
@@ -186,13 +205,13 @@ export function PharmacyPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">{isAr ? 'الصيدلية' : 'Pharmacy'}</h1>
-          <p className="text-muted-foreground text-sm mt-1">{isAr ? 'إدارة المخزون والأدوية' : 'Drug inventory & dispensing management'}</p>
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">{t('pharmacy.title')}</h1>
+          <p className="text-muted-foreground text-sm mt-1">{t('pharmacy.subtitle')}</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm">
-            <ShoppingCart className="w-4 h-4 mr-2" />
-            {isAr ? 'طلب شراء' : 'Purchase Order'}
+            <ShoppingCart className="w-4 h-4 me-2" />
+            {t('pharmacy.purchaseOrder')}
           </Button>
           <Button
             variant="outline"
@@ -200,12 +219,12 @@ export function PharmacyPage() {
             className="border-amber-300 text-amber-700 hover:bg-amber-50"
             onClick={openReorderDialog}
           >
-            <RotateCcw className="w-4 h-4 mr-2" />
-            {isAr ? 'إعادة طلب' : 'Reorder'}
+            <RotateCcw className="w-4 h-4 me-2" />
+            {t('pharmacy.reorder')}
           </Button>
           <Button className="bg-[#038387] hover:bg-[#038387]/90 text-white" size="sm">
-            <Plus className="w-4 h-4 mr-2" />
-            {isAr ? 'إضافة دواء' : 'Add Medicine'}
+            <Plus className="w-4 h-4 me-2" />
+            {t('pharmacy.addMedicine')}
           </Button>
         </div>
       </div>
@@ -219,15 +238,14 @@ export function PharmacyPage() {
       >
         {kpiCards.map((kpi) => {
           const Icon = kpi.icon
-          const isAlertCard = kpi.label.includes(isAr ? 'تنبيه' : 'Alert') || kpi.label.includes(isAr ? 'تنتهي' : 'Expiring')
-          const isGood = !isAlertCard || kpi.value === 0
+          const isGood = !kpi.isAlert || kpi.isEmpty
           return (
-            <motion.div key={kpi.label} variants={itemVariants}>
+            <motion.div key={kpi.labelKey} variants={itemVariants}>
               <Card className="medical-card kpi-card">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <p className="text-xs text-muted-foreground">{kpi.label}</p>
+                      <p className="text-xs text-muted-foreground">{t(kpi.labelKey)}</p>
                       <p className="text-xl font-bold mt-1 tabular-nums">{kpi.value}</p>
                       <div className={`flex items-center gap-0.5 mt-1.5 text-[11px] font-medium ${
                         isGood ? 'text-emerald-600' : 'text-rose-600'
@@ -237,8 +255,8 @@ export function PharmacyPage() {
                         ) : (
                           <AlertTriangle className="w-3 h-3" />
                         )}
-                        <span>{isGood && isAlertCard ? (isAr ? 'جيد' : 'Good') : kpi.change}</span>
-                        <span className="text-muted-foreground font-normal">{isAr ? 'هذا الشهر' : 'this month'}</span>
+                        <span>{isGood && kpi.isAlert ? t('pharmacy.good') : kpi.change}</span>
+                        <span className="text-muted-foreground font-normal">{t('pharmacy.thisMonth')}</span>
                       </div>
                     </div>
                     <div className={`w-11 h-11 rounded-xl ${kpi.bg} flex items-center justify-center shrink-0`}>
@@ -262,8 +280,8 @@ export function PharmacyPage() {
         >
           <Card className="medical-card h-full">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">{isAr ? 'إجراءات سريعة' : 'Quick Actions'}</CardTitle>
-              <CardDescription className="text-xs">{isAr ? 'عمليات شائعة' : 'Common operations'}</CardDescription>
+              <CardTitle className="text-sm">{t('pharmacy.quickActions')}</CardTitle>
+              <CardDescription className="text-xs">{t('pharmacy.commonOperations')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2.5">
               <Button
@@ -272,9 +290,9 @@ export function PharmacyPage() {
                 <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
                   <HandHelping className="w-4 h-4" />
                 </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold">{isAr ? 'صرف دواء' : 'Dispense Medicine'}</p>
-                  <p className="text-[10px] opacity-80">{isAr ? 'صرف وصفة طبية' : 'Fill a prescription'}</p>
+                <div className="text-start">
+                  <p className="text-sm font-semibold">{t('pharmacy.dispenseMedicine')}</p>
+                  <p className="text-[10px] opacity-80">{t('pharmacy.dispenseMedicineDesc')}</p>
                 </div>
               </Button>
               <Button
@@ -285,9 +303,9 @@ export function PharmacyPage() {
                 <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
                   <RotateCcw className="w-4 h-4 text-amber-600" />
                 </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold">{isAr ? 'إعادة طلب مخزون' : 'Reorder Stock'}</p>
-                  <p className="text-[10px] text-muted-foreground">{isAr ? 'طلب أدوية جديدة' : 'Order new supplies'}</p>
+                <div className="text-start">
+                  <p className="text-sm font-semibold">{t('pharmacy.reorderStock')}</p>
+                  <p className="text-[10px] text-muted-foreground">{t('pharmacy.reorderStockDesc')}</p>
                 </div>
               </Button>
               <Button
@@ -297,9 +315,9 @@ export function PharmacyPage() {
                 <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
                   <ClipboardCheck className="w-4 h-4 text-violet-600" />
                 </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold">{isAr ? 'جرد المخزون' : 'Inventory Check'}</p>
-                  <p className="text-[10px] text-muted-foreground">{isAr ? 'مراجعة المخزون الفعلي' : 'Review physical stock'}</p>
+                <div className="text-start">
+                  <p className="text-sm font-semibold">{t('pharmacy.inventoryCheck')}</p>
+                  <p className="text-[10px] text-muted-foreground">{t('pharmacy.inventoryCheckDesc')}</p>
                 </div>
               </Button>
             </CardContent>
@@ -325,13 +343,13 @@ export function PharmacyPage() {
                     )}
                   </div>
                   <div>
-                    <CardTitle className="text-sm">{isAr ? 'تنبيه إعادة الطلب' : 'Reorder Alert'}</CardTitle>
-                    <CardDescription className="text-xs">{isAr ? 'أدوية تحت الحد الأدنى' : 'Medicines below minimum stock'}</CardDescription>
+                    <CardTitle className="text-sm">{t('pharmacy.reorderAlert')}</CardTitle>
+                    <CardDescription className="text-xs">{t('pharmacy.reorderAlertDesc')}</CardDescription>
                   </div>
                 </div>
                 {reorderAlertMedicines.length > 0 && (
                   <Badge className="text-[10px] bg-amber-500/10 text-amber-600 badge-critical">
-                    {reorderAlertMedicines.length} {isAr ? 'دواء' : 'items'}
+                    {t('pharmacy.alertItems', { n: fmtNumber(reorderAlertMedicines.length, language) })}
                   </Badge>
                 )}
               </div>
@@ -340,7 +358,7 @@ export function PharmacyPage() {
               {reorderAlertMedicines.length === 0 ? (
                 <div className="text-center py-6 text-sm text-muted-foreground">
                   <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                  <p>{isAr ? 'جميع الأدوية فوق الحد الأدنى' : 'All medicines above minimum stock'}</p>
+                  <p>{t('pharmacy.allAboveMin')}</p>
                 </div>
               ) : (
                 <div className="space-y-2 max-h-48 overflow-y-auto scroll-fade-bottom">
@@ -362,12 +380,12 @@ export function PharmacyPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
-                        <div className="text-right">
+                        <div className="text-end">
                           <p className="text-sm font-bold tabular-nums text-amber-600">
                             10
                           </p>
                           <p className="text-[10px] text-muted-foreground">
-                            / 20 {isAr ? 'حد أدنى' : 'min'}
+                            / 20 {t('pharmacy.minShort')}
                           </p>
                         </div>
                         <Button
@@ -376,8 +394,8 @@ export function PharmacyPage() {
                           className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/30"
                           onClick={(e) => { e.stopPropagation(); openReorderDialog() }}
                         >
-                          <RotateCcw className="w-3 h-3 mr-1" />
-                          {isAr ? 'طلب' : 'Order'}
+                          <RotateCcw className="w-3 h-3 me-1" />
+                          {t('pharmacy.order')}
                         </Button>
                       </div>
                     </motion.div>
@@ -396,10 +414,10 @@ export function PharmacyPage() {
         >
           <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
           <p className="text-sm text-amber-800 dark:text-amber-200 flex-1">
-            {isAr ? `${lowStock} أدوية تحتاج إعادة طلب` : `${lowStock} medicines below minimum stock level`}
+            {t('pharmacy.lowStockBanner', { n: fmtNumber(lowStock, language) })}
           </p>
           <Button variant="outline" size="sm" className="h-7 text-xs border-amber-300 text-amber-700" onClick={openReorderDialog}>
-            {isAr ? 'إعادة طلب' : 'Reorder Now'}
+            {t('pharmacy.reorderNow')}
           </Button>
         </motion.div>
       )}
@@ -416,12 +434,12 @@ export function PharmacyPage() {
                     <Clock className="w-4 h-4 text-rose-600" />
                   </div>
                   <div>
-                    <CardTitle className="text-sm">{isAr ? 'تتبع انتهاء الصلاحية' : 'Expiry Tracking'}</CardTitle>
-                    <CardDescription className="text-xs">{isAr ? 'أدوية تنتهي خلال 3 أشهر' : 'Medicines expiring within 3 months'}</CardDescription>
+                    <CardTitle className="text-sm">{t('pharmacy.expiryTracking')}</CardTitle>
+                    <CardDescription className="text-xs">{t('pharmacy.expiryTrackingDesc')}</CardDescription>
                   </div>
                 </div>
                 <Badge className={`text-[10px] ${expiringMedicines.length > 0 ? 'bg-rose-500/10 text-rose-600 badge-critical' : 'bg-emerald-500/10 text-emerald-600'}`}>
-                  {expiringMedicines.length} {isAr ? 'أدوية' : 'items'}
+                  {t('pharmacy.expiringItems', { n: fmtNumber(expiringMedicines.length, language) })}
                 </Badge>
               </div>
             </CardHeader>
@@ -429,7 +447,7 @@ export function PharmacyPage() {
               {expiringMedicines.length === 0 ? (
                 <div className="text-center py-6 text-sm text-muted-foreground">
                   <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-                  <p>{isAr ? 'لا توجد أدوية تنتهي قريباً' : 'No medicines expiring soon'}</p>
+                  <p>{t('pharmacy.noExpiringSoon')}</p>
                 </div>
               ) : (
                 expiringMedicines.map((med, i) => {
@@ -446,15 +464,15 @@ export function PharmacyPage() {
                           <p className="text-sm font-medium truncate">{med.generic_name}</p>
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          BATCH-001 · 100 {isAr ? 'وحدة' : 'units'}
+                          BATCH-001 · {t('pharmacy.units', { n: fmtNumber(100, language) })}
                         </p>
                       </div>
-                      <div className="text-right shrink-0 ml-3">
+                      <div className="text-end shrink-0 ms-3">
                         <p className="text-sm font-semibold text-amber-600">
                           2026-12
                         </p>
                         <p className="text-[10px] text-muted-foreground">
-                          120 {isAr ? 'يوم متبقي' : 'days left'}
+                          {t('pharmacy.daysLeft', { n: fmtNumber(120, language) })}
                         </p>
                       </div>
                     </motion.div>
@@ -475,8 +493,8 @@ export function PharmacyPage() {
                     <BarChart3 className="w-5 h-5 text-[#038387]" />
                   </div>
                   <div>
-                    <CardTitle className="text-sm">{isAr ? 'الأكثر مبيعاً' : 'Top Selling Medicines'}</CardTitle>
-                    <CardDescription className="text-xs">{isAr ? 'الأدوية الأكثر طلباً هذا الشهر' : 'Most requested medicines this month'}</CardDescription>
+                    <CardTitle className="text-sm">{t('pharmacy.topSelling')}</CardTitle>
+                    <CardDescription className="text-xs">{t('pharmacy.topSellingDesc')}</CardDescription>
                   </div>
                 </div>
               </div>
@@ -497,14 +515,14 @@ export function PharmacyPage() {
                         <span className="w-5 h-5 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold text-muted-foreground">{i + 1}</span>
                         <div>
                           <p className="text-sm font-medium">{item.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{item.category}</p>
+                          <p className="text-[10px] text-muted-foreground">{t(item.categoryKey)}</p>
                         </div>
                       </div>
-                      <span className="text-xs font-semibold text-[#038387] tabular-nums">{item.sold.toLocaleString()} {isAr ? 'وحدة' : 'units'}</span>
+                      <span className="text-xs font-semibold text-[#038387] tabular-nums">{t('pharmacy.units', { n: fmtNumber(item.sold, language) })}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Progress value={percent} className="h-2 flex-1" />
-                      <span className="text-[10px] text-muted-foreground w-8 text-right tabular-nums">{percent}%</span>
+                      <span className="text-[10px] text-muted-foreground w-8 text-end tabular-nums">{percent}%</span>
                     </div>
                   </motion.div>
                 )
@@ -532,15 +550,15 @@ export function PharmacyPage() {
                   : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
               }`}
             >
-              {isAr ? f.labelAr : f.label}
+              {t(f.labelKey)}
               {f.key !== 'all' && (
-                <span className="ml-1 opacity-60">({medications.filter(m => m.status === f.key).length})</span>
+                <span className="ms-1 opacity-60">({fmtNumber(medications.filter(m => m.status === f.key).length, language)})</span>
               )}
               <AnimatePresence>
                 {activeFilter === f.key && (
                   <motion.div
                     layoutId="pharmacy-filter-underline"
-                    className="absolute bottom-0 left-2 right-2 h-0.5 bg-[#038387] rounded-full"
+                    className="absolute bottom-0 start-2 end-2 h-0.5 bg-[#038387] rounded-full"
                     initial={{ opacity: 0, scaleX: 0 }}
                     animate={{ opacity: 1, scaleX: 1 }}
                     exit={{ opacity: 0, scaleX: 0 }}
@@ -552,9 +570,9 @@ export function PharmacyPage() {
           ))}
         </div>
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder={isAr ? 'بحث بالاسم أو الفئة...' : 'Search by name or category...'}
-            className="pl-10 h-9 text-sm input-focus-glow" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder={t('pharmacy.searchPlaceholder')}
+            className="ps-10 h-9 text-sm input-focus-glow" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
         </div>
       </motion.div>
 
@@ -570,14 +588,14 @@ export function PharmacyPage() {
               <table className="w-full text-sm table-medical-enhanced">
                 <thead>
                   <tr className="border-b bg-muted/30">
-                    <th className="text-left py-3 px-4 font-medium text-muted-foreground text-xs">{isAr ? 'الدواء' : 'Medicine'}</th>
-                    <th className="text-left py-3 px-4 font-medium text-muted-foreground text-xs hidden md:table-cell">{isAr ? 'الفئة' : 'Category'}</th>
-                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden md:table-cell">{isAr ? 'الشكل' : 'Form'}</th>
-                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs">{isAr ? 'المخزون' : 'Stock Level'}</th>
-                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden lg:table-cell">{isAr ? 'مستوى إعادة الطلب' : 'Reorder Level'}</th>
-                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden lg:table-cell">{isAr ? 'السعر' : 'Price'}</th>
-                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden lg:table-cell">{isAr ? 'الانتهاء' : 'Expiry'}</th>
-                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs">{isAr ? 'الحالة' : 'Status'}</th>
+                    <th className="text-start py-3 px-4 font-medium text-muted-foreground text-xs">{t('pharmacy.col.medicine')}</th>
+                    <th className="text-start py-3 px-4 font-medium text-muted-foreground text-xs hidden md:table-cell">{t('pharmacy.col.category')}</th>
+                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden md:table-cell">{t('pharmacy.col.form')}</th>
+                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs">{t('pharmacy.col.stockLevel')}</th>
+                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden lg:table-cell">{t('pharmacy.col.reorderLevel')}</th>
+                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden lg:table-cell">{t('pharmacy.col.price')}</th>
+                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs hidden lg:table-cell">{t('pharmacy.col.expiry')}</th>
+                    <th className="text-center py-3 px-4 font-medium text-muted-foreground text-xs">{t('common.status')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -629,7 +647,7 @@ export function PharmacyPage() {
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-center hidden lg:table-cell font-medium tabular-nums">$15.00</td>
+                        <td className="py-3 px-4 text-center hidden lg:table-cell font-medium tabular-nums">{fmtCurrency(15, language, 'USD')}</td>
                         <td className="py-3 px-4 text-center hidden lg:table-cell">
                           <span className="text-xs text-muted-foreground">
                             2026-12
@@ -638,13 +656,13 @@ export function PharmacyPage() {
                         <td className="py-3 px-4 text-center">
                           <div className="flex items-center justify-center gap-1">
                             <Badge className={`text-[10px] badge-animate ${getStatusBadge(med.status || 'active')} ${needsReorder ? 'badge-critical' : ''}`}>
-                              {getStatusLabel(med.status || 'active', isAr)}
+                              {t(statusKey(med.status || 'active'))}
                             </Badge>
                             {needsReorder && med.status !== 'out-of-stock' && (
                               <button
                                 onClick={(e) => { e.stopPropagation(); openReorderDialog() }}
                                 className="w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center hover:bg-amber-200 dark:hover:bg-amber-900/50 transition-colors"
-                                title={isAr ? 'إعادة طلب' : 'Reorder'}
+                                title={t('pharmacy.reorder')}
                               >
                                 <RotateCcw className="w-3 h-3 text-amber-600" />
                               </button>
@@ -666,7 +684,7 @@ export function PharmacyPage() {
         <Card>
           <CardContent className="p-8 text-center">
             <PackageSearch className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-            <p className="text-sm text-muted-foreground">{isAr ? 'لا توجد أدوية' : 'No medicines found'}</p>
+            <p className="text-sm text-muted-foreground">{t('pharmacy.noResults')}</p>
           </CardContent>
         </Card>
       )}
@@ -678,18 +696,18 @@ export function PharmacyPage() {
             <div>
               <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <Package className="w-4 h-4 text-[#038387]" />
-                {isAr ? 'تنبيهات المخزون' : 'Stock Alerts'}
+                {t('pharmacy.stockAlerts')}
               </CardTitle>
               <CardDescription className="text-xs mt-0.5">
-                {isAr ? 'أدوية تحتاج إعادة طلب أو تقريب انتهاء الصلاحية' : 'Medicines needing reorder or near expiry'}
+                {t('pharmacy.stockAlertsDesc')}
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
               <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border-0 text-xs">
-                {lowStockItems.length} {isAr ? 'منخفض المخزون' : 'Low Stock'}
+                {fmtNumber(lowStockItems.length, language)} {t('pharmacy.lowStockBadge')}
               </Badge>
               <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-0 text-xs">
-                {expiringSoonItems.length} {isAr ? 'تقرب انتهاء الصلاحية' : 'Expiring Soon'}
+                {fmtNumber(expiringSoonItems.length, language)} {t('pharmacy.expiringSoonBadge')}
               </Badge>
             </div>
           </div>
@@ -699,13 +717,13 @@ export function PharmacyPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="text-xs font-semibold">{isAr ? 'الدواء' : 'Medicine'}</TableHead>
-                <TableHead className="text-xs font-semibold hidden md:table-cell">{isAr ? 'الفئة' : 'Category'}</TableHead>
-                <TableHead className="text-xs font-semibold">{isAr ? 'المخزون الحالي' : 'Current Stock'}</TableHead>
-                <TableHead className="text-xs font-semibold hidden sm:table-cell">{isAr ? 'الحد الأدنى' : 'Min Stock'}</TableHead>
-                <TableHead className="text-xs font-semibold hidden md:table-cell">{isAr ? 'الصلاحية' : 'Expiry'}</TableHead>
-                <TableHead className="text-xs font-semibold">{isAr ? 'الحالة' : 'Status'}</TableHead>
-                <TableHead className="text-xs font-semibold text-end hidden sm:table-cell">{isAr ? 'إجراء' : 'Action'}</TableHead>
+                <TableHead className="text-xs font-semibold">{t('pharmacy.col.medicine')}</TableHead>
+                <TableHead className="text-xs font-semibold hidden md:table-cell">{t('pharmacy.col.category')}</TableHead>
+                <TableHead className="text-xs font-semibold">{t('pharmacy.col.currentStock')}</TableHead>
+                <TableHead className="text-xs font-semibold hidden sm:table-cell">{t('pharmacy.col.minStock')}</TableHead>
+                <TableHead className="text-xs font-semibold hidden md:table-cell">{t('pharmacy.col.expiry')}</TableHead>
+                <TableHead className="text-xs font-semibold">{t('common.status')}</TableHead>
+                <TableHead className="text-xs font-semibold text-end hidden sm:table-cell">{t('pharmacy.col.action')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -723,29 +741,29 @@ export function PharmacyPage() {
                       <span className="text-sm font-medium">{item.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell"><span className="text-xs text-muted-foreground">{isAr ? item.categoryAr : item.category}</span></TableCell>
+                  <TableCell className="hidden md:table-cell"><span className="text-xs text-muted-foreground">{t(item.categoryKey)}</span></TableCell>
                   <TableCell>
                     <span className={`text-sm font-semibold tabular-nums ${item.currentStock <= item.minStock ? 'text-rose-600' : 'text-amber-600'}`}>
                       {item.currentStock}
                     </span>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell"><span className="text-xs text-muted-foreground tabular-nums">{item.minStock}</span></TableCell>
-                  <TableCell className="hidden md:table-cell"><span className="text-xs">{item.expiry}</span></TableCell>
+                  <TableCell className="hidden md:table-cell"><span className="text-xs">{fmtDate(item.expiry, language)}</span></TableCell>
                   <TableCell>
                     {item.currentStock <= item.minStock ? (
                       <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border-0 text-[10px]">
-                        {isAr ? 'منخفض' : 'Low'}
+                        {t('pharmacy.low')}
                       </Badge>
                     ) : (
                       <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-0 text-[10px]">
-                        {isAr ? 'تنبيه' : 'Alert'}
+                        {t('pharmacy.alert')}
                       </Badge>
                     )}
                   </TableCell>
                   <TableCell className="text-end hidden sm:table-cell">
                     <Button variant="ghost" size="sm" className="h-7 text-[10px] gap-1 text-[#038387] hover:text-[#038387] hover:bg-[#038387]/10">
                       <Package className="w-3 h-3" />
-                      {isAr ? 'أعد الطلب' : 'Reorder'}
+                      {t('pharmacy.reorder')}
                     </Button>
                   </TableCell>
                 </motion.tr>

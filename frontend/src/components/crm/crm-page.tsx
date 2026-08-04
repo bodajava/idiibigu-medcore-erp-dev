@@ -1,4 +1,5 @@
 'use client'
+import { useT } from '@/lib/i18n';
 
 import { useAppStore } from '@/store/app-store'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -199,6 +200,7 @@ function StarRating({ rating }: { rating: number }) {
 
 export function CRMPage() {
   const { language } = useAppStore()
+  const t = useT()
   const isAr = language === 'ar'
   const [activeFunnelStage, setActiveFunnelStage] = useState<string | null>(null)
   const [selectedReferral, setSelectedReferral] = useState<string | null>(null)
@@ -214,12 +216,12 @@ export function CRMPage() {
   const avgResponseTime = '2.4h'
 
   const kpiCards = [
-    { label: isAr ? 'العملاء المحتملون' : 'Total Leads', value: totalLeads, icon: Users, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+12%', up: true },
-    { label: isAr ? 'معدل التحويل' : 'Conversion Rate', value: `${conversionRate}%`, icon: Target, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: '+5.2%', up: true },
-    { label: isAr ? 'الحملات النشطة' : 'Active Campaigns', value: activeCampaigns, icon: Megaphone, color: 'text-violet-600', bg: 'bg-violet-500/10', change: `${campaigns.length} ${isAr ? 'إجمالي' : 'total'}`, up: true },
-    { label: isAr ? 'رضا المرضى' : 'Satisfaction', value: `${satisfactionScore}/5`, icon: Star, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '+0.2', up: true },
-    { label: isAr ? 'قيمة خط المبيعات' : 'Pipeline Value', value: `$${totalPipelineValue.toLocaleString()}`, icon: DollarSign, color: 'text-teal-600', bg: 'bg-teal-500/10', change: '+18%', up: true },
-    { label: isAr ? 'وقت الاستجابة' : 'Avg Response', value: avgResponseTime, icon: Timer, color: 'text-orange-600', bg: 'bg-orange-500/10', change: '-15%', up: false },
+    { label: t('crm.TotalLeads'), value: totalLeads, icon: Users, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+12%', up: true },
+    { label: t('crm.ConversionRate'), value: `${conversionRate}%`, icon: Target, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: '+5.2%', up: true },
+    { label: t('crm.ActiveCampaigns'), value: activeCampaigns, icon: Megaphone, color: 'text-violet-600', bg: 'bg-violet-500/10', change: `${campaigns.length} ${t('crm.total')}`, up: true },
+    { label: t('crm.Satisfaction'), value: `${satisfactionScore}/5`, icon: Star, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '+0.2', up: true },
+    { label: t('crm.PipelineValue'), value: `$${totalPipelineValue.toLocaleString()}`, icon: DollarSign, color: 'text-teal-600', bg: 'bg-teal-500/10', change: '+18%', up: true },
+    { label: t('crm.AvgResponse'), value: avgResponseTime, icon: Timer, color: 'text-orange-600', bg: 'bg-orange-500/10', change: '-15%', up: false },
   ]
 
   return (
@@ -228,19 +230,19 @@ export function CRMPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">{isAr ? 'إدارة العلاقات والتسويق' : 'CRM & Marketing'}</h1>
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">{t('crm.CRMMarketing')}</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            {isAr ? 'إدارة العملاء المحتملين والحملات التسويقية' : 'Lead management, campaigns, and patient engagement analytics'}
+            {t('crm.LeadManagementCampai')}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm" className="hover-elevate">
-            <BarChart3 className={`w-4 h-4 ${isAr ? 'ms-2' : 'me-2'}`} />
-            {isAr ? 'التقارير' : 'Analytics'}
+            <BarChart3 className={`w-4 h-4 ${t('crm.me2')}`} />
+            {t('crm.Analytics')}
           </Button>
           <Button size="sm" className="bg-[#038387] hover:bg-[#038387]/90 text-white hover-elevate">
-            <Plus className={`w-4 h-4 ${isAr ? 'ms-2' : 'me-2'}`} />
-            {isAr ? 'عميل جديد' : 'New Lead'}
+            <Plus className={`w-4 h-4 ${t('crm.me2')}`} />
+            {t('crm.NewLead')}
           </Button>
         </div>
       </div>
@@ -294,14 +296,14 @@ export function CRMPage() {
                   <Zap className="w-5 h-5 text-[#038387]" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-semibold">{isAr ? 'قمع تفاعل المرضى' : 'Patient Engagement Funnel'}</CardTitle>
+                  <CardTitle className="text-base font-semibold">{t('crm.PatientEngagementFun')}</CardTitle>
                   <CardDescription className="text-xs">
-                    {isAr ? 'رحلة المريض الكاملة من الوعي إلى الاحتفاظ' : 'Complete patient journey from awareness to retention'}
+                    {t('crm.CompletePatientJourn')}
                   </CardDescription>
                 </div>
               </div>
               <Badge variant="secondary" className="text-xs">
-                {isAr ? 'إجمالي' : 'Total'}: {(funnelStages[0]?.count ?? 0).toLocaleString()} {isAr ? 'مرشح' : 'prospects'}
+                {t('crm.Total')}: {(funnelStages[0]?.count ?? 0).toLocaleString()} {t('crm.prospects')}
               </Badge>
             </div>
           </CardHeader>
@@ -347,7 +349,7 @@ export function CRMPage() {
                               </Badge>
                               {convRate !== null && (
                                 <span className="text-[10px] text-muted-foreground">
-                                  {isAr ? 'تحويل' : 'conv'} {convRate}%
+                                  {t('crm.conv')} {convRate}%
                                 </span>
                               )}
                             </div>
@@ -356,8 +358,8 @@ export function CRMPage() {
                       </motion.div>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p className="text-xs font-medium">{isAr ? stage.labelAr : stage.label}: {stage.count.toLocaleString()} {isAr ? 'مرشح' : 'prospects'}</p>
-                      {convRate !== null && <p className="text-[10px] text-muted-foreground">{isAr ? 'معدل التحويل من المرحلة السابقة' : 'Conversion from previous stage'}: {convRate}%</p>}
+                      <p className="text-xs font-medium">{isAr ? stage.labelAr : stage.label}: {stage.count.toLocaleString()} {t('crm.prospects')}</p>
+                      {convRate !== null && <p className="text-[10px] text-muted-foreground">{t('crm.ConversionFromPrevio')}: {convRate}%</p>}
                     </TooltipContent>
                   </Tooltip>
                 )
@@ -367,15 +369,15 @@ export function CRMPage() {
             <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
               <div className="flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
-                <span>{isAr ? 'إجمالي معدل التحويل' : 'Overall Conversion'}: <strong className="text-foreground">{funnelStages[funnelStages.length - 1]?.pct ?? 0}%</strong></span>
+                <span>{t('crm.OverallConversion')}: <strong className="text-foreground">{funnelStages[funnelStages.length - 1]?.pct ?? 0}%</strong></span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-[#038387]" />
-                <span>{isAr ? 'المرضى المحتجزون' : 'Retained Patients'}: <strong className="text-foreground">{(funnelStages[funnelStages.length - 1]?.count ?? 0).toLocaleString()}</strong></span>
+                <span>{t('crm.RetainedPatients')}: <strong className="text-foreground">{(funnelStages[funnelStages.length - 1]?.count ?? 0).toLocaleString()}</strong></span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Target className="w-3.5 h-3.5 text-violet-500" />
-                <span>{isAr ? 'أعلى معدل تحويل' : 'Best Conversion'}: <strong className="text-foreground">{isAr ? 'الوعي → الاهتمام' : 'Awareness → Interest'} (59%)</strong></span>
+                <span>{t('crm.BestConversion')}: <strong className="text-foreground">{t('crm.AwarenessInterest')} (59%)</strong></span>
               </div>
             </div>
           </CardContent>
@@ -392,14 +394,14 @@ export function CRMPage() {
                   <Target className="w-5 h-5 text-[#038387]" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-semibold">{isAr ? 'خط أنابيب العملاء المحتملين' : 'Lead Pipeline'}</CardTitle>
+                  <CardTitle className="text-base font-semibold">{t('crm.LeadPipeline')}</CardTitle>
                   <CardDescription className="text-xs">
-                    {isAr ? 'لوحة كانبان لإدارة مراحل العملاء' : 'Kanban board for lead stage management'}
+                    {t('crm.KanbanBoardForLeadSt')}
                   </CardDescription>
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant="secondary" className="text-xs">${totalPipelineValue.toLocaleString()} {isAr ? 'إجمالي' : 'total'}</Badge>
+                <Badge variant="secondary" className="text-xs">${totalPipelineValue.toLocaleString()} {t('crm.total')}</Badge>
               </div>
             </div>
           </CardHeader>
@@ -441,7 +443,7 @@ export function CRMPage() {
                               <span className="text-xs font-bold text-[#038387]">${lead.value.toLocaleString()}</span>
                               {'won' in lead && (
                                 <Badge className={`text-[9px] px-1 py-0 ${lead.won ? 'bg-emerald-500/10 text-emerald-600' : 'bg-rose-500/10 text-rose-600'}`}>
-                                  {lead.won ? (isAr ? 'مكتسب' : 'Won') : (isAr ? 'خاسر' : 'Lost')}
+                                  {lead.won ? (t('crm.Won')) : (t('crm.Lost'))}
                                 </Badge>
                               )}
                             </div>
@@ -456,7 +458,7 @@ export function CRMPage() {
                                     <Phone className="w-3 h-3 text-blue-500" />
                                   </Button>
                                 </TooltipTrigger>
-                                <TooltipContent><p className="text-[10px]">{isAr ? 'اتصال' : 'Call'}</p></TooltipContent>
+                                <TooltipContent><p className="text-[10px]">{t('crm.Call')}</p></TooltipContent>
                               </Tooltip>
                               <Tooltip>
                                 <TooltipTrigger asChild>
@@ -464,7 +466,7 @@ export function CRMPage() {
                                     <Mail className="w-3 h-3 text-violet-500" />
                                   </Button>
                                 </TooltipTrigger>
-                                <TooltipContent><p className="text-[10px]">{isAr ? 'بريد' : 'Email'}</p></TooltipContent>
+                                <TooltipContent><p className="text-[10px]">{t('crm.Email')}</p></TooltipContent>
                               </Tooltip>
                               <Tooltip>
                                 <TooltipTrigger asChild>
@@ -472,7 +474,7 @@ export function CRMPage() {
                                     <Calendar className="w-3 h-3 text-amber-500" />
                                   </Button>
                                 </TooltipTrigger>
-                                <TooltipContent><p className="text-[10px]">{isAr ? 'موعد' : 'Schedule'}</p></TooltipContent>
+                                <TooltipContent><p className="text-[10px]">{t('crm.Schedule')}</p></TooltipContent>
                               </Tooltip>
                             </div>
                           </div>
@@ -497,15 +499,15 @@ export function CRMPage() {
                   <Megaphone className="w-5 h-5 text-[#038387]" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-semibold">{isAr ? 'أداء الحملات التسويقية' : 'Campaign Performance'}</CardTitle>
+                  <CardTitle className="text-base font-semibold">{t('crm.CampaignPerformance')}</CardTitle>
                   <CardDescription className="text-xs">
-                    {isAr ? 'مقارنة العائد على الاستثمار والتكاليف لكل حملة' : 'ROI comparison and cost metrics per campaign'}
+                    {t('crm.ROIComparisonAndCost')}
                   </CardDescription>
                 </div>
               </div>
               <Button variant="outline" size="sm" className="hover-elevate">
-                <Megaphone className={`w-4 h-4 ${isAr ? 'ms-2' : 'me-2'}`} />
-                {isAr ? 'حملة جديدة' : 'New Campaign'}
+                <Megaphone className={`w-4 h-4 ${t('crm.me2')}`} />
+                {t('crm.NewCampaign')}
               </Button>
             </div>
           </CardHeader>
@@ -525,7 +527,7 @@ export function CRMPage() {
                         <div className="flex items-center gap-1.5 mt-1">
                           <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{c.type}</Badge>
                           <Badge className={`text-[10px] px-1.5 py-0 ${c.status === 'active' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-gray-100 text-gray-500'}`}>
-                            {c.status === 'active' ? (isAr ? 'نشط' : 'Active') : (isAr ? 'مكتمل' : 'Completed')}
+                            {c.status === 'active' ? (t('crm.Active')) : (t('crm.Completed'))}
                           </Badge>
                         </div>
                       </div>
@@ -546,15 +548,15 @@ export function CRMPage() {
                     <div className="grid grid-cols-3 gap-2">
                       <div className="text-center p-1.5 rounded-md bg-muted/40">
                         <p className="text-xs font-bold">{c.leads}</p>
-                        <p className="text-[9px] text-muted-foreground">{isAr ? 'عملاء' : 'Leads'}</p>
+                        <p className="text-[9px] text-muted-foreground">{t('crm.Leads')}</p>
                       </div>
                       <div className="text-center p-1.5 rounded-md bg-muted/40">
                         <p className="text-xs font-bold">${cpl}</p>
-                        <p className="text-[9px] text-muted-foreground">{isAr ? 'تكلفة/عميل' : 'CPL'}</p>
+                        <p className="text-[9px] text-muted-foreground">{t('crm.CPL')}</p>
                       </div>
                       <div className="text-center p-1.5 rounded-md bg-muted/40">
                         <p className="text-xs font-bold">${cpc}</p>
-                        <p className="text-[9px] text-muted-foreground">{isAr ? 'تكلفة/تحويل' : 'CPC'}</p>
+                        <p className="text-[9px] text-muted-foreground">{t('crm.CPC')}</p>
                       </div>
                     </div>
                     {/* Revenue & conversions */}
@@ -562,12 +564,12 @@ export function CRMPage() {
                       <div className="flex items-center gap-1">
                         <DollarSign className="w-3 h-3 text-emerald-500" />
                         <span className="text-xs font-semibold text-emerald-600">${c.revenue.toLocaleString()}</span>
-                        <span className="text-[10px] text-muted-foreground">{isAr ? 'إيرادات' : 'revenue'}</span>
+                        <span className="text-[10px] text-muted-foreground">{t('crm.revenue')}</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-[#038387]" />
                         <span className="text-xs font-semibold">{c.conversions}</span>
-                        <span className="text-[10px] text-muted-foreground">{isAr ? 'تحويلات' : 'convs'}</span>
+                        <span className="text-[10px] text-muted-foreground">{t('crm.convs')}</span>
                       </div>
                     </div>
                   </motion.div>
@@ -577,17 +579,17 @@ export function CRMPage() {
 
             {/* Channel Performance Bar Chart */}
             <div className="rounded-xl border bg-muted/20 p-4">
-              <p className="text-sm font-semibold mb-3">{isAr ? 'مقارنة أداء القنوات' : 'Channel Performance Comparison'}</p>
+              <p className="text-sm font-semibold mb-3">{t('crm.ChannelPerformanceCo')}</p>
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={channelData} barGap={4}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                  <XAxis dataKey={isAr ? 'nameAr' : 'name'} tick={{ fontSize: 11 }} />
+                  <XAxis dataKey={t('crm.name')} tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
                   <RTooltip
                     contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid hsl(var(--border))' }}
                     formatter={(value: number, name: string) => [
                       `$${value.toLocaleString()}`,
-                      name === 'revenue' ? (isAr ? 'الإيرادات' : 'Revenue') : (isAr ? 'التكلفة' : 'Cost')
+                      name === 'revenue' ? (t('crm.Revenue')) : (t('crm.Cost'))
                     ]}
                   />
                   <Bar dataKey="revenue" fill="#038387" radius={[4, 4, 0, 0]} name="revenue" />
@@ -612,9 +614,9 @@ export function CRMPage() {
                     <Clock className="w-5 h-5 text-amber-600" />
                   </div>
                   <div>
-                    <CardTitle className="text-base font-semibold">{isAr ? 'تذكيرات المتابعة' : 'Follow-up Reminders'}</CardTitle>
+                    <CardTitle className="text-base font-semibold">{t('crm.FollowUpReminders')}</CardTitle>
                     <CardDescription className="text-xs">
-                      {followUps.filter(f => f.overdue).length} {isAr ? 'متأخر' : 'overdue'}
+                      {followUps.filter(f => f.overdue).length} {t('crm.overdue')}
                     </CardDescription>
                   </div>
                 </div>
@@ -635,8 +637,8 @@ export function CRMPage() {
                             <p className="text-sm font-medium truncate">{fu.patient}</p>
                             {fu.overdue && (
                               <Badge className="bg-rose-500/10 text-rose-600 text-[9px] px-1 py-0 border border-rose-500/20">
-                                <AlertCircle className={`w-2.5 h-2.5 ${isAr ? 'ms-0.5' : 'me-0.5'}`} />
-                                {isAr ? 'متأخر' : 'Overdue'}
+                                <AlertCircle className={`w-2.5 h-2.5 ${t('crm.me05')}`} />
+                                {t('crm.Overdue')}
                               </Badge>
                             )}
                           </div>
@@ -655,7 +657,7 @@ export function CRMPage() {
                                 <Phone className="w-3.5 h-3.5" />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent><p className="text-[10px]">{isAr ? 'اتصال' : 'Call'}</p></TooltipContent>
+                            <TooltipContent><p className="text-[10px]">{t('crm.Call')}</p></TooltipContent>
                           </Tooltip>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -663,7 +665,7 @@ export function CRMPage() {
                                 <Send className="w-3.5 h-3.5" />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent><p className="text-[10px]">{isAr ? 'رسالة' : 'Message'}</p></TooltipContent>
+                            <TooltipContent><p className="text-[10px]">{t('crm.Message')}</p></TooltipContent>
                           </Tooltip>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -671,7 +673,7 @@ export function CRMPage() {
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent><p className="text-[10px]">{isAr ? 'تم' : 'Done'}</p></TooltipContent>
+                            <TooltipContent><p className="text-[10px]">{t('crm.Done')}</p></TooltipContent>
                           </Tooltip>
                         </div>
                       </div>
@@ -692,9 +694,9 @@ export function CRMPage() {
                   <Heart className="w-5 h-5 text-amber-600" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-semibold">{isAr ? 'رضا المرضى' : 'Patient Satisfaction'}</CardTitle>
+                  <CardTitle className="text-base font-semibold">{t('crm.PatientSatisfaction')}</CardTitle>
                   <CardDescription className="text-xs">
-                    {isAr ? 'التقييمات والتعليقات الأخيرة' : 'Ratings and recent feedback'}
+                    {t('crm.RatingsAndRecentFeed')}
                   </CardDescription>
                 </div>
               </div>
@@ -711,21 +713,21 @@ export function CRMPage() {
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1.5">
                       <ThumbsUp className="w-3 h-3 text-emerald-500" />
-                      <span>{isAr ? 'promoters' : 'Promoters'}</span>
+                      <span>{t('crm.Promoters')}</span>
                     </div>
                     <span className="font-semibold">72%</span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1.5">
                       <ThumbsDown className="w-3 h-3 text-rose-500" />
-                      <span>{isAr ? 'detractors' : 'Detractors'}</span>
+                      <span>{t('crm.Detractors')}</span>
                     </div>
                     <span className="font-semibold">0%</span>
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-1.5">
                       <MessageSquare className="w-3 h-3 text-amber-500" />
-                      <span>{isAr ? 'neutral' : 'Passives'}</span>
+                      <span>{t('crm.Passives')}</span>
                     </div>
                     <span className="font-semibold">28%</span>
                   </div>
@@ -737,13 +739,13 @@ export function CRMPage() {
                     ))}
                   </div>
                   <p className="text-xs font-bold mt-1">{satisfactionScore}/5</p>
-                  <p className="text-[10px] text-muted-foreground">{ratingDistribution.reduce((s, r) => s + r.count, 0)} {isAr ? 'تقييم' : 'reviews'}</p>
+                  <p className="text-[10px] text-muted-foreground">{ratingDistribution.reduce((s, r) => s + r.count, 0)} {t('crm.reviews')}</p>
                 </div>
               </div>
 
               {/* Star Distribution Bar Chart */}
               <div>
-                <p className="text-xs font-semibold mb-2">{isAr ? 'توزيع التقييمات' : 'Rating Distribution'}</p>
+                <p className="text-xs font-semibold mb-2">{t('crm.RatingDistribution')}</p>
                 <div className="space-y-1.5">
                   {ratingDistribution.map((r) => {
                     const maxCount = ratingDistribution[0]?.count ?? 1
@@ -772,7 +774,7 @@ export function CRMPage() {
 
               {/* Recent Reviews */}
               <div>
-                <p className="text-xs font-semibold mb-2">{isAr ? 'أحدث التعليقات' : 'Recent Reviews'}</p>
+                <p className="text-xs font-semibold mb-2">{t('crm.RecentReviews')}</p>
                 <div className="space-y-2 max-h-[180px] overflow-y-auto">
                   {reviews.map((r) => (
                     <div key={r.id} className="p-2.5 rounded-lg border bg-background hover-elevate cursor-pointer">
@@ -804,9 +806,9 @@ export function CRMPage() {
                   <UserCheck className="w-5 h-5 text-[#038387]" />
                 </div>
                 <div>
-                  <CardTitle className="text-base font-semibold">{isAr ? 'مصادر الإحالات' : 'Referral Sources'}</CardTitle>
+                  <CardTitle className="text-base font-semibold">{t('crm.ReferralSources')}</CardTitle>
                   <CardDescription className="text-xs">
-                    {isAr ? 'من أين يأتي المرضى' : 'Where patients come from'}
+                    {t('crm.WherePatientsComeFro')}
                   </CardDescription>
                 </div>
               </div>
@@ -817,7 +819,7 @@ export function CRMPage() {
                   <Pie
                     data={referralSources}
                     dataKey="value"
-                    nameKey={isAr ? 'nameAr' : 'name'}
+                    nameKey={t('crm.name')}
                     cx="50%"
                     cy="50%"
                     outerRadius={90}
@@ -838,7 +840,7 @@ export function CRMPage() {
                   </Pie>
                   <RTooltip
                     contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid hsl(var(--border))' }}
-                    formatter={(value: number) => [value, isAr ? 'عدد المرضى' : 'Patients']}
+                    formatter={(value: number) => [value, t('crm.Patients')]}
                   />
                 </PieChart>
               </ResponsiveContainer>

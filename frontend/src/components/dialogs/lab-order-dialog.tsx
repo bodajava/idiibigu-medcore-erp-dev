@@ -1,4 +1,5 @@
 'use client'
+import { useT } from '@/lib/i18n';
 
 import { useState, useMemo } from 'react'
 import { useAppStore } from '@/store/app-store'
@@ -19,6 +20,7 @@ import { buildLabOrderPayload } from '@/lib/payload-builders'
 
 export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { language } = useAppStore()
+  const t = useT()
   const isAr = language === 'ar'
   const { data: patients = [] } = usePatients()
   const { data: doctors = [] } = useDoctors()
@@ -40,7 +42,7 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 
   const handleSubmit = () => {
     if (!formData.patientId || !formData.testUuid) {
-      toast.error(isAr ? 'يرجى الملء الحقول المطلوبة' : 'Please fill in the required fields')
+      toast.error(t('lab-order.PleaseFillInTheRequi'))
       return
     }
     const result = buildLabOrderPayload({
@@ -64,10 +66,10 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <DialogHeader>
             <DialogTitle className="text-white text-lg flex items-center gap-2">
               <FlaskConical className="w-5 h-5" />
-              {isAr ? 'طلب تحليل جديد' : 'New Lab Order'}
+              {t('lab-order.NewLabOrder')}
             </DialogTitle>
             <DialogDescription className="text-white/70 text-sm">
-              {isAr ? 'اطلب تحليل مخبري للمريض' : 'Order a laboratory test for the patient'}
+              {t('lab-order.OrderALaboratoryTest')}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -75,9 +77,9 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         <div className="px-6 py-4 space-y-4">
           {/* Patient */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'المريض *' : 'Patient *'}</Label>
+            <Label className="text-xs font-medium">{t('lab-order.Patient')}</Label>
             <Select value={formData.patientId} onValueChange={v => updateField('patientId', v)}>
-              <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر المريض' : 'Select patient'} /></SelectTrigger>
+              <SelectTrigger className="h-10"><SelectValue placeholder={t('lab-order.SelectPatient')} /></SelectTrigger>
               <SelectContent>
                 {patients.map(p => (
                   <SelectItem key={p.id} value={p.id}>
@@ -88,7 +90,7 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                   </SelectItem>
                 ))}
                 {patients.length === 0 && (
-                  <SelectItem value="" disabled>{isAr ? 'لا يوجد مرضى' : 'No patients available'}</SelectItem>
+                  <SelectItem value="" disabled>{t('lab-order.NoPatientsAvailable')}</SelectItem>
                 )}
               </SelectContent>
             </Select>
@@ -96,9 +98,9 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 
           {/* Ordering Doctor */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'الطبيب الطالب *' : 'Ordering Doctor'}</Label>
+            <Label className="text-xs font-medium">{t('lab-order.OrderingDoctor')}</Label>
             <Select value={formData.doctorId} onValueChange={v => updateField('doctorId', v)}>
-              <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر الطبيب' : 'Select doctor'} /></SelectTrigger>
+              <SelectTrigger className="h-10"><SelectValue placeholder={t('lab-order.SelectDoctor')} /></SelectTrigger>
               <SelectContent>
                 {doctors.map(d => (
                   <SelectItem key={d.id} value={d.id}>
@@ -109,7 +111,7 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                   </SelectItem>
                 ))}
                 {doctors.length === 0 && (
-                  <SelectItem value="" disabled>{isAr ? 'لا يوجد أطباب' : 'No doctors available'}</SelectItem>
+                  <SelectItem value="" disabled>{t('lab-order.NoDoctorsAvailable')}</SelectItem>
                 )}
               </SelectContent>
             </Select>
@@ -117,9 +119,9 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 
           {/* Lab Test */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'التحليل *' : 'Test *'}</Label>
+            <Label className="text-xs font-medium">{t('lab-order.Test')}</Label>
             <Select value={formData.testUuid} onValueChange={v => updateField('testUuid', v)}>
-              <SelectTrigger className="h-10"><SelectValue placeholder={isAr ? 'اختر التحليل' : 'Select test'} /></SelectTrigger>
+              <SelectTrigger className="h-10"><SelectValue placeholder={t('lab-order.SelectTest')} /></SelectTrigger>
               <SelectContent>
                 {activeTests.map(t => (
                   <SelectItem key={t.uuid} value={t.uuid}>
@@ -130,7 +132,7 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                   </SelectItem>
                 ))}
                 {activeTests.length === 0 && (
-                  <SelectItem value="" disabled>{isAr ? 'لا توجد فحوصات' : 'No tests available'}</SelectItem>
+                  <SelectItem value="" disabled>{t('lab-order.NoTestsAvailable')}</SelectItem>
                 )}
               </SelectContent>
             </Select>
@@ -139,22 +141,22 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <div className="space-y-2">
             <Label className="text-xs font-medium flex items-center gap-1.5">
               <AlertTriangle className="w-3 h-3" />
-              {isAr ? 'الأولوية' : 'Priority'}
+              {t('lab-order.Priority')}
             </Label>
             <Select value={formData.priority} onValueChange={v => updateField('priority', v)}>
               <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="routine">{isAr ? 'عادي' : 'Routine'}</SelectItem>
-                <SelectItem value="urgent">{isAr ? 'عاجل' : 'Urgent'}</SelectItem>
-                <SelectItem value="stat">{isAr ? 'إسعافي' : 'STAT'}</SelectItem>
+                <SelectItem value="routine">{t('lab-order.Routine')}</SelectItem>
+                <SelectItem value="urgent">{t('lab-order.Urgent')}</SelectItem>
+                <SelectItem value="stat">{t('lab-order.STAT')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'ملاحظات سريرية' : 'Clinical Notes'}</Label>
+            <Label className="text-xs font-medium">{t('lab-order.ClinicalNotes')}</Label>
             <Textarea
-              placeholder={isAr ? 'ملاحظات إضافية...' : 'Additional notes...'}
+              placeholder={t('lab-order.AdditionalNotes')}
               rows={2}
               value={formData.notes}
               onChange={e => updateField('notes', e.target.value)}
@@ -164,7 +166,7 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 
         <div className="flex items-center justify-end gap-2 px-6 pb-4">
           <Button variant="outline" onClick={() => onOpenChange(false)} className="text-sm">
-            {isAr ? 'إلغاء' : 'Cancel'}
+            {t('lab-order.Cancel')}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -176,7 +178,7 @@ export function LabOrderDialog({ open, onOpenChange }: { open: boolean; onOpenCh
             ) : (
               <FlaskConical className="w-4 h-4 mr-2" />
             )}
-            {createLabOrder.isPending ? (isAr ? 'جارٍ الطلب...' : 'Ordering...') : (isAr ? 'طلب التحليل' : 'Order Test')}
+            {createLabOrder.isPending ? (t('lab-order.Ordering')) : (t('lab-order.OrderTest'))}
           </Button>
         </div>
       </DialogContent>

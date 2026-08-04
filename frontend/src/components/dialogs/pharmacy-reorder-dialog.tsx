@@ -1,4 +1,5 @@
 'use client'
+import { useT } from '@/lib/i18n';
 
 import { useState, useMemo } from 'react'
 import { useAppStore } from '@/store/app-store'
@@ -19,6 +20,7 @@ import { useMedications } from '@/hooks/use-financial-clinical-api'
 
 export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { language } = useAppStore()
+  const t = useT()
   const isAr = language === 'ar'
   const [medicineId, setMedicineId] = useState('')
   const [reorderQty, setReorderQty] = useState(50)
@@ -41,9 +43,9 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
 
   const getPriorityLabel = (p: string) => {
     switch (p) {
-      case 'normal': return isAr ? 'عادي' : 'Normal'
-      case 'urgent': return isAr ? 'عاجل' : 'Urgent'
-      case 'critical': return isAr ? 'حرج' : 'Critical'
+      case 'normal': return t('pharmacy-reorder.Normal')
+      case 'urgent': return t('pharmacy-reorder.Urgent')
+      case 'critical': return t('pharmacy-reorder.Critical')
       default: return ''
     }
   }
@@ -65,10 +67,10 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
           <DialogHeader>
             <DialogTitle className="text-white text-lg flex items-center gap-2">
               <ShoppingCart className="w-5 h-5" />
-              {isAr ? 'إعادة طلب دواء' : 'Reorder Medicine'}
+              {t('pharmacy-reorder.ReorderMedicine')}
             </DialogTitle>
             <DialogDescription className="text-white/70 text-sm">
-              {isAr ? 'طلب إعادة توريد للأدوية' : 'Submit a reorder request for medicines'}
+              {t('pharmacy-reorder.SubmitAReorderReques')}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -79,22 +81,20 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
             <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
               <p className="text-xs font-medium text-amber-800 dark:text-amber-200">
-                {isAr ? 'لم يتم دمج طلبات إعادة التوريد بعد' : 'Reorder submission not yet integrated'}
+                {t('pharmacy-reorder.ReorderSubmissionNot')}
               </p>
               <p className="text-[10px] text-amber-700 dark:text-amber-300">
-                {isAr
-                  ? 'لا يوجد نقطة نهاية خلفية لإنشاء طلبات إعادة توريد. تم إيقاف الإرسال.'
-                  : 'There is no backend endpoint to create purchase/reorder requests. Submission is disabled.'}
+                {t('pharmacy-reorder.ThereIsNoBackendEndp')}
               </p>
             </div>
           </div>
 
           {/* Medicine Selection */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'الدواء *' : 'Medicine *'}</Label>
+            <Label className="text-xs font-medium">{t('pharmacy-reorder.Medicine')}</Label>
             <Select value={medicineId} onValueChange={(v) => setMedicineId(v)} disabled>
               <SelectTrigger className="h-10">
-                <SelectValue placeholder={isAr ? 'اختر الدواء...' : 'Select medicine...'} />
+                <SelectValue placeholder={t('pharmacy-reorder.SelectMedicine')} />
               </SelectTrigger>
               <SelectContent>
                 {realMedications.map(m => (
@@ -115,7 +115,7 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Info className="w-4 h-4 text-[#038387]" />
-                  <span className="text-sm font-semibold">{isAr ? 'تفاصيل الدواء' : 'Medicine Details'}</span>
+                  <span className="text-sm font-semibold">{t('pharmacy-reorder.MedicineDetails')}</span>
                 </div>
                 {selectedMedicine.status && (
                   <Badge variant="secondary" className="text-[10px]">
@@ -125,26 +125,24 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
               </div>
               <div className="grid grid-cols-2 gap-4 text-xs">
                 <div>
-                  <span className="text-muted-foreground">{isAr ? 'اسم التجاري' : 'Generic'}:</span>
+                  <span className="text-muted-foreground">{t('pharmacy-reorder.Generic')}:</span>
                   <span className="font-medium ml-1">{selectedMedicine.generic_name}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">{isAr ? 'الشكل الدوائي' : 'Form'}:</span>
+                  <span className="text-muted-foreground">{t('pharmacy-reorder.Form')}:</span>
                   <span className="font-medium ml-1">{selectedMedicine.dosage_form}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">{isAr ? 'القوة' : 'Strength'}:</span>
+                  <span className="text-muted-foreground">{t('pharmacy-reorder.Strength')}:</span>
                   <span className="font-medium ml-1">{selectedMedicine.strength}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">{isAr ? 'الوحدة' : 'Unit'}:</span>
+                  <span className="text-muted-foreground">{t('pharmacy-reorder.Unit')}:</span>
                   <span className="font-medium ml-1">{selectedMedicine.unit || '—'}</span>
                 </div>
               </div>
               <p className="text-[10px] text-muted-foreground">
-                {isAr
-                  ? 'مستويات المخزون تُدار في وحدة المخزون.'
-                  : 'Stock levels are managed in the Inventory module.'}
+                {t('pharmacy-reorder.StockLevelsAreManage')}
               </p>
             </div>
           )}
@@ -153,7 +151,7 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
 
           {/* Reorder Quantity */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'كمية إعادة الطلب *' : 'Reorder Quantity *'}</Label>
+            <Label className="text-xs font-medium">{t('pharmacy-reorder.ReorderQuantity')}</Label>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setReorderQty(Math.max(1, reorderQty - 10))} disabled>
                 <span className="sr-only">-</span>−
@@ -174,9 +172,9 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
 
           {/* Supplier */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'المورد' : 'Supplier'}</Label>
+            <Label className="text-xs font-medium">{t('pharmacy-reorder.Supplier')}</Label>
             <Input
-              placeholder={isAr ? 'اسم المورد...' : 'Supplier name...'}
+              placeholder={t('pharmacy-reorder.SupplierName')}
               className="h-10 text-sm"
               value={supplier}
               onChange={e => setSupplier(e.target.value)}
@@ -187,22 +185,22 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
           {/* Priority & Delivery Date */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label className="text-xs font-medium">{isAr ? 'الأولوية' : 'Priority'}</Label>
+              <Label className="text-xs font-medium">{t('pharmacy-reorder.Priority')}</Label>
               <Select value={priority} onValueChange={setPriority} disabled>
                 <SelectTrigger className="h-10">
-                  <SelectValue placeholder={isAr ? 'اختر الأولوية...' : 'Select priority...'} />
+                  <SelectValue placeholder={t('pharmacy-reorder.SelectPriority')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="normal">{isAr ? 'عادي' : 'Normal'}</SelectItem>
-                  <SelectItem value="urgent">{isAr ? 'عاجل' : 'Urgent'}</SelectItem>
-                  <SelectItem value="critical">{isAr ? 'حرج' : 'Critical'}</SelectItem>
+                  <SelectItem value="normal">{t('pharmacy-reorder.Normal')}</SelectItem>
+                  <SelectItem value="urgent">{t('pharmacy-reorder.Urgent')}</SelectItem>
+                  <SelectItem value="critical">{t('pharmacy-reorder.Critical')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
               <Label className="text-xs font-medium flex items-center gap-1">
                 <span>📅</span>
-                {isAr ? 'تاريخ التسليم المتوقع' : 'Est. Delivery Date'}
+                {t('pharmacy-reorder.EstDeliveryDate')}
               </Label>
               <Input
                 type="date"
@@ -216,9 +214,9 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
 
           {/* Notes */}
           <div className="space-y-2">
-            <Label className="text-xs font-medium">{isAr ? 'ملاحظات' : 'Notes'}</Label>
+            <Label className="text-xs font-medium">{t('pharmacy-reorder.Notes')}</Label>
             <Textarea
-              placeholder={isAr ? 'ملاحظات إضافية...' : 'Additional notes...'}
+              placeholder={t('pharmacy-reorder.AdditionalNotes')}
               rows={2}
               className="text-xs resize-none"
               value={notes}
@@ -230,8 +228,8 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 px-6 pb-4 pt-2 border-t">
-          <Button variant="outline" onClick={() => { resetForm(); onOpenChange(false) }} className="text-sm" disabled>
-            {isAr ? 'إلغاء' : 'Cancel'}
+          <Button variant="outline" onClick={() => { resetForm(); onOpenChange(false) }} className="text-sm">
+            {t('pharmacy-reorder.Cancel')}
           </Button>
           <Button
             className="text-sm bg-[#038387]/40 cursor-not-allowed text-white"
@@ -243,7 +241,7 @@ export function PharmacyReorderDialog({ open, onOpenChange }: { open: boolean; o
             }}
           >
             <AlertTriangle className="w-4 h-4 mr-2" />
-            {isAr ? 'الإرسال موقوف' : 'Submission Disabled'}
+            {t('pharmacy-reorder.SubmissionDisabled')}
           </Button>
         </div>
       </DialogContent>

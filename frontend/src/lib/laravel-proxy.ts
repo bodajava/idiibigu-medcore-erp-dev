@@ -3,8 +3,8 @@
  * Runs server-side only, handling Sanctum session management.
  */
 
-const LARAVEL_API = process.env.LARAVEL_API_URL ?? 'http://localhost:8000/api/v1'
-const LARAVEL_BASE = process.env.LARAVEL_API_URL?.replace('/api/v1', '') ?? 'http://localhost:8000'
+const LARAVEL_API = process.env.LARAVEL_API_URL ?? 'http://localhost:8080/api/v1'
+const LARAVEL_BASE = process.env.LARAVEL_API_URL?.replace('/api/v1', '') ?? 'http://localhost:8080'
 const LARAVEL_FRONTEND_ORIGIN = process.env.LARAVEL_FRONTEND_ORIGIN ?? 'http://localhost:3000'
 
 interface ProxyOptions {

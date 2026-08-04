@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
+import { useT, fmtCurrency, fmtNumber, fmtDate, fmtDateTime, type TranslationKey } from '@/lib/i18n'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,7 +12,7 @@ import { Progress } from '@/components/ui/progress'
 import {
   DollarSign, CreditCard, Clock, AlertTriangle, CheckCircle2,
   Search, Plus, Download, Eye, Printer, TrendingUp, Shield, CalendarDays, Percent,
-  Bell, ArrowUpRight, ArrowDownRight, BarChart3, FileText, ClipboardList
+  Bell, ArrowUpRight, ArrowDownRight, BarChart3, FileText, ClipboardList, type LucideIcon
 } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { useInvoices } from '@/hooks/use-financial-clinical-api'
@@ -19,6 +20,17 @@ import type { Invoice as InvoiceDTO } from '@/lib/contracts/financial-clinical'
 import { exportToCSV } from '@/lib/csv-export'
 import { generateInvoicePdf } from '@/lib/pdf-utils'
 import { toast } from 'sonner'
+
+function statusKey(raw: string): TranslationKey {
+  switch (raw) {
+    case 'paid': return 'status.paid'
+    case 'pending': return 'status.pending'
+    case 'overdue': return 'status.overdue'
+    case 'partial': return 'status.partial'
+    case 'cancelled': return 'status.cancelled'
+    default: return `status.${raw}` as TranslationKey
+  }
+}
 
 function getStatusBadge(status: string) {
   const styles: Record<string, string> = {
@@ -31,40 +43,28 @@ function getStatusBadge(status: string) {
   return styles[status] || styles.pending
 }
 
-function getStatusLabel(status: string, isAr: boolean) {
-  const labels: Record<string, { en: string; ar: string }> = {
-    paid: { en: 'Paid', ar: 'مدفوع' },
-    pending: { en: 'Pending', ar: 'معلق' },
-    overdue: { en: 'Overdue', ar: 'متأخر' },
-    partial: { en: 'Partial', ar: 'جزئي' },
-    cancelled: { en: 'Cancelled', ar: 'ملغي' },
-  }
-  return isAr ? labels[status]?.ar : labels[status]?.en || status
-}
-
 interface PaymentMethodConfig {
-  label: string
-  labelAr: string
+  labelKey: TranslationKey
   color: string
 }
 
 const defaultPaymentMethodConfig: PaymentMethodConfig = {
-  label: 'Cash',
-  labelAr: 'نقدي',
+  labelKey: 'billing.paymentMethod.cash',
   color: 'bg-emerald-500/10 text-emerald-600 border-emerald-200',
 }
 
-function getPaymentMethodBadge(method: string, isAr: boolean) {
-  const config: Record<string, PaymentMethodConfig> = {
-    cash: defaultPaymentMethodConfig,
-    card: { label: 'Card', labelAr: 'بطاقة', color: 'bg-violet-500/10 text-violet-600 border-violet-200' },
-    insurance: { label: 'Insurance', labelAr: 'تأمين', color: 'bg-[#038387]/10 text-[#038387] border-[#038387]/30' },
-    installment: { label: 'Installment', labelAr: 'تقسيط', color: 'bg-amber-500/10 text-amber-600 border-amber-200' },
-  }
-  const selectedConfig = config[method] ?? defaultPaymentMethodConfig
+const paymentMethodConfig: Record<string, PaymentMethodConfig> = {
+  cash: defaultPaymentMethodConfig,
+  card: { labelKey: 'billing.paymentMethod.card', color: 'bg-violet-500/10 text-violet-600 border-violet-200' },
+  insurance: { labelKey: 'billing.paymentMethod.insurance', color: 'bg-[#038387]/10 text-[#038387] border-[#038387]/30' },
+  installment: { labelKey: 'billing.paymentMethod.installment', color: 'bg-amber-500/10 text-amber-600 border-amber-200' },
+}
+
+function getPaymentMethodBadge(method: string, t: (key: TranslationKey) => string) {
+  const selectedConfig = paymentMethodConfig[method] ?? defaultPaymentMethodConfig
   return (
     <Badge variant="outline" className={`text-[10px] ${selectedConfig.color}`}>
-      {isAr ? selectedConfig.labelAr : selectedConfig.label}
+      {t(selectedConfig.labelKey)}
     </Badge>
   )
 }
@@ -102,19 +102,21 @@ interface BillingCsvRow {
   'Date': string
 }
 
+interface KpiCard {
+  labelKey: TranslationKey
+  value: string
+  icon: LucideIcon
+  color: string
+  bg: string
+  change: string
+  changeType: 'up' | 'down'
+}
+
 export function BillingPage() {
   const { language, setCurrentPage, setSelectedPatientId, openInvoiceDialog } = useAppStore()
-  const isAr = language === 'ar'
+  const t = useT()
   const [searchQuery, setSearchQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState('all')
-
-  const filters = [
-    { key: 'all', label: 'All', labelAr: 'الكل' },
-    { key: 'paid', label: 'Paid', labelAr: 'مدفوع' },
-    { key: 'pending', label: 'Pending', labelAr: 'معلق' },
-    { key: 'overdue', label: 'Overdue', labelAr: 'متأخر' },
-    { key: 'partial', label: 'Partial', labelAr: 'جزئي' },
-  ]
 
   const { data: invoices = [], isLoading, error } = useInvoices()
 
@@ -133,6 +135,7 @@ export function BillingPage() {
   const totalOverdue = invoices.filter(i => i.status === 'overdue').reduce((s, i) => s + Number(i.balance_amount || 0), 0)
   const paidThisMonth = invoices.filter(i => i.status === 'paid').reduce((s, i) => s + Number(i.paid_amount || 0), 0)
   const collectionRate = totalRevenue > 0 ? ((totalPaid / totalRevenue) * 100).toFixed(1) : '0'
+  const overdueCount = invoices.filter(i => i.status === 'overdue').length
 
   const handleExport = () => {
     const csvData = filteredInvoices.map(inv => ({
@@ -145,67 +148,67 @@ export function BillingPage() {
       'Date': inv.created_at || '',
     }))
     exportToCSV(csvData, [
-      { key: 'Invoice', label: 'Invoice #' },
-      { key: 'Patient', label: 'Patient Name' },
-      { key: 'Amount', label: 'Amount' },
-      { key: 'Paid', label: 'Paid' },
-      { key: 'Status', label: 'Status' },
-      { key: 'Payment Method', label: 'Payment Method' },
-      { key: 'Date', label: 'Date' },
+      { key: 'Invoice', label: t('billing.invoiceNumber') },
+      { key: 'Patient', label: t('billing.patientName') },
+      { key: 'Amount', label: t('common.amount') },
+      { key: 'Paid', label: t('status.paid') },
+      { key: 'Status', label: t('common.status') },
+      { key: 'Payment Method', label: t('billing.paymentMethod') },
+      { key: 'Date', label: t('common.date') },
     ], 'billing-invoices')
-    toast.success(isAr ? 'تم تصدير الفواتير بنجاح' : 'Invoices exported successfully')
+    toast.success(t('billing.exportSuccess'))
   }
 
   const handleSendReminder = (invId: string, patientName: string) => {
-    toast.success(isAr ? `تم إرسال تذكير إلى ${patientName}` : `Reminder sent to ${patientName}`)
+    toast.success(t('billing.reminderSent', { patientName }))
   }
 
   const handlePrintInvoice = async (inv: InvoiceDTO) => {
     try {
       await generateInvoicePdf(inv)
-      toast.success(isAr ? 'تم إنشاء ملف PDF للفاتورة' : 'Invoice PDF generated')
+      toast.success(t('billing.pdfGenerated'))
     } catch {
-      toast.error(isAr ? 'فشل إنشاء ملف PDF' : 'Failed to generate PDF')
+      toast.error(t('billing.pdfFailed'))
     }
   }
 
   // KPI summary cards data
-  const kpiCards = [
+  const kpiCards: KpiCard[] = [
     {
-      label: isAr ? 'إجمالي الإيرادات' : 'Total Revenue',
-      value: `$${totalRevenue.toLocaleString()}`,
+      labelKey: 'billing.totalRevenue',
+      value: fmtCurrency(totalRevenue, language, 'USD'),
       icon: TrendingUp,
       color: 'text-[#038387]',
       bg: 'bg-[#038387]/10',
       change: '+12.5%',
-      changeType: 'up' as const,
+      changeType: 'up',
     },
     {
-      label: isAr ? 'فواتير معلقة' : 'Pending Invoices',
-      value: `$${totalPending.toLocaleString()}`,
+      labelKey: 'billing.pendingInvoices',
+      value: fmtCurrency(totalPending, language, 'USD'),
       icon: Clock,
       color: 'text-amber-600',
       bg: 'bg-amber-500/10',
       change: '+3',
-      changeType: 'down' as const,
+      changeType: 'down',
     },
     {
-      label: isAr ? 'المدفوع هذا الشهر' : 'Paid This Month',
-      value: `$${paidThisMonth.toLocaleString()}`,
+      labelKey: 'billing.paidThisMonth',
+      value: fmtCurrency(paidThisMonth, language, 'USD'),
       icon: CheckCircle2,
       color: 'text-emerald-600',
       bg: 'bg-emerald-500/10',
       change: '+8.2%',
-      changeType: 'up' as const,
+      changeType: 'up',
     },
     {
-      label: isAr ? 'المتأخر السداد' : 'Overdue Amount',
-      value: `$${totalOverdue.toLocaleString()}`,
+      labelKey: 'billing.overdueAmount',
+      value: fmtCurrency(totalOverdue, language, 'USD'),
       icon: AlertTriangle,
       color: 'text-rose-600',
       bg: 'bg-rose-500/10',
       change: '-2.1%',
-      changeType: 'up' as const,
+      changeType: 'up',
     },
   ]
 
@@ -214,21 +217,21 @@ export function BillingPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">{isAr ? 'الفواتير والمدفوعات' : 'Billing & Invoicing'}</h1>
-          <p className="text-muted-foreground text-sm mt-1">{isAr ? 'إدارة الفواتير والتحصيلات' : 'Manage invoices, payments, and collections'}</p>
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight">{t('billing.title')}</h1>
+          <p className="text-muted-foreground text-sm mt-1">{t('billing.subtitle')}</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm" onClick={handleExport}>
-            <Download className="w-4 h-4 mr-2" />
-            {isAr ? 'تصدير CSV' : 'Export CSV'}
+            <Download className="w-4 h-4 me-2" />
+            {t('billing.exportCsv')}
           </Button>
           <Button
             className="bg-[#038387] hover:bg-[#038387]/90 text-white"
             size="sm"
             onClick={openInvoiceDialog}
           >
-            <Plus className="w-4 h-4 mr-2" />
-            {isAr ? 'إنشاء فاتورة' : 'Create Invoice'}
+            <Plus className="w-4 h-4 me-2" />
+            {t('billing.createInvoice')}
           </Button>
         </div>
       </div>
@@ -244,12 +247,12 @@ export function BillingPage() {
           const Icon = kpi.icon
           const isPositiveChange = kpi.changeType === 'up'
           return (
-            <motion.div key={kpi.label} variants={itemVariants}>
+            <motion.div key={kpi.labelKey} variants={itemVariants}>
               <Card className="medical-card kpi-card">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <p className="text-xs text-muted-foreground">{kpi.label}</p>
+                      <p className="text-xs text-muted-foreground">{t(kpi.labelKey)}</p>
                       <p className="text-xl font-bold mt-1 tabular-nums">{kpi.value}</p>
                       <div className={`flex items-center gap-0.5 mt-1.5 text-[11px] font-medium ${isPositiveChange ? 'text-emerald-600' : 'text-rose-600'}`}>
                         {isPositiveChange ? (
@@ -258,7 +261,7 @@ export function BillingPage() {
                           <ArrowDownRight className="w-3 h-3" />
                         )}
                         <span>{kpi.change}</span>
-                        <span className="text-muted-foreground font-normal">{isAr ? 'من الأسبوع الماضي' : 'vs last week'}</span>
+                        <span className="text-muted-foreground font-normal">{t('billing.vsLastWeek')}</span>
                       </div>
                     </div>
                     <div className={`w-11 h-11 rounded-xl ${kpi.bg} flex items-center justify-center shrink-0`}>
@@ -289,12 +292,12 @@ export function BillingPage() {
                     <BarChart3 className="w-4 h-4 text-[#038387]" />
                   </div>
                   <div>
-                    <CardTitle className="text-sm">{isAr ? 'اتجاه المدفوعات' : 'Payment Trend'}</CardTitle>
-                    <CardDescription className="text-xs">{isAr ? 'آخر 4 أسابيع' : 'Last 4 weeks'}</CardDescription>
+                    <CardTitle className="text-sm">{t('billing.paymentTrend')}</CardTitle>
+                    <CardDescription className="text-xs">{t('billing.last4Weeks')}</CardDescription>
                   </div>
                 </div>
                 <Badge variant="secondary" className="text-[10px] bg-emerald-500/10 text-emerald-600">
-                  {isAr ? 'ارتفاع' : 'Upward'}
+                  {t('billing.upward')}
                 </Badge>
               </div>
             </CardHeader>
@@ -317,7 +320,7 @@ export function BillingPage() {
                         fontSize: '12px',
                         boxShadow: '0 4px 12px oklch(0 0 0 / 0.08)',
                       }}
-                      formatter={(value: number) => [`$${value.toLocaleString()}`, isAr ? 'المبلغ' : 'Amount']}
+                      formatter={(value: number) => [fmtCurrency(value, language, 'USD'), t('common.amount')]}
                     />
                     <Bar dataKey="amount" radius={[6, 6, 0, 0]}>
                       {paymentTrendData.map((entry, index) => (
@@ -342,8 +345,8 @@ export function BillingPage() {
         >
           <Card className="medical-card h-full">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">{isAr ? 'إجراءات سريعة' : 'Quick Actions'}</CardTitle>
-              <CardDescription className="text-xs">{isAr ? 'إجراءات شائعة' : 'Common actions'}</CardDescription>
+              <CardTitle className="text-sm">{t('billing.quickActions')}</CardTitle>
+              <CardDescription className="text-xs">{t('billing.commonActions')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2.5">
               <Button
@@ -353,9 +356,9 @@ export function BillingPage() {
                 <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
                   <FileText className="w-4 h-4" />
                 </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold">{isAr ? 'فاتورة جديدة' : 'New Invoice'}</p>
-                  <p className="text-[10px] opacity-80">{isAr ? 'إنشاء فاتورة لخدمة' : 'Create invoice for service'}</p>
+                <div className="text-start">
+                  <p className="text-sm font-semibold">{t('billing.newInvoice')}</p>
+                  <p className="text-[10px] opacity-80">{t('billing.newInvoiceDesc')}</p>
                 </div>
               </Button>
               <Button
@@ -365,9 +368,9 @@ export function BillingPage() {
                 <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
                   <CreditCard className="w-4 h-4 text-emerald-600" />
                 </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold">{isAr ? 'تسجيل دفعة' : 'Record Payment'}</p>
-                  <p className="text-[10px] text-muted-foreground">{isAr ? 'تسجيل دفعة مستلمة' : 'Log a received payment'}</p>
+                <div className="text-start">
+                  <p className="text-sm font-semibold">{t('billing.recordPayment')}</p>
+                  <p className="text-[10px] text-muted-foreground">{t('billing.recordPaymentDesc')}</p>
                 </div>
               </Button>
               <Button
@@ -378,9 +381,9 @@ export function BillingPage() {
                 <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
                   <ClipboardList className="w-4 h-4 text-violet-600" />
                 </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold">{isAr ? 'تصدير تقرير' : 'Export Report'}</p>
-                  <p className="text-[10px] text-muted-foreground">{isAr ? 'تحميل تقرير CSV' : 'Download CSV report'}</p>
+                <div className="text-start">
+                  <p className="text-sm font-semibold">{t('billing.exportReport')}</p>
+                  <p className="text-[10px] text-muted-foreground">{t('billing.exportReportDesc')}</p>
                 </div>
               </Button>
             </CardContent>
@@ -397,29 +400,29 @@ export function BillingPage() {
                 <Percent className="w-5 h-5 text-[#038387]" />
               </div>
               <div>
-                <p className="text-sm font-semibold">{isAr ? 'ملخص التحصيلات' : 'Collection Summary'}</p>
-                <p className="text-xs text-muted-foreground">{isAr ? 'نظرة عامة على حالة التحصيل' : 'Overview of collection performance'}</p>
+                <p className="text-sm font-semibold">{t('billing.collectionSummary')}</p>
+                <p className="text-xs text-muted-foreground">{t('billing.collectionSummaryDesc')}</p>
               </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               <div>
-                <p className="text-xs text-muted-foreground">{isAr ? 'نسبة التحصيل' : 'Collection Rate'}</p>
-                <p className="text-2xl font-bold text-[#038387] mt-1">{collectionRate}%</p>
+                <p className="text-xs text-muted-foreground">{t('billing.collectionRate')}</p>
+                <p className="text-2xl font-bold text-[#038387] mt-1">{fmtNumber(parseFloat(collectionRate), language, { maximumFractionDigits: 1 })}%</p>
                 <Progress value={parseFloat(collectionRate)} className="h-1.5 mt-2" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">{isAr ? 'المبلغ المتحصل' : 'Amount Collected'}</p>
-                <p className="text-2xl font-bold text-emerald-600 mt-1">${totalPaid.toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">{t('billing.amountCollected')}</p>
+                <p className="text-2xl font-bold text-emerald-600 mt-1">{fmtCurrency(totalPaid, language, 'USD')}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">{isAr ? 'الإجمالي المستحق' : 'Total Due'}</p>
-                <p className="text-2xl font-bold text-amber-600 mt-1">${(totalRevenue - totalPaid).toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">{t('billing.totalDue')}</p>
+                <p className="text-2xl font-bold text-amber-600 mt-1">{fmtCurrency(totalRevenue - totalPaid, language, 'USD')}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">{isAr ? 'المتأخر السداد' : 'Overdue Total'}</p>
-                <p className="text-2xl font-bold text-rose-600 mt-1">${totalOverdue.toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">{t('billing.overdueTotal')}</p>
+                <p className="text-2xl font-bold text-rose-600 mt-1">{fmtCurrency(totalOverdue, language, 'USD')}</p>
                 <p className="text-[10px] text-rose-500 mt-1">
-                  {invoices.filter(i => i.status === 'overdue').length} {isAr ? 'فاتورة متأخرة' : 'overdue invoice(s)'}
+                  {t('billing.overdueInvoiceCount', { n: fmtNumber(overdueCount, language) })}
                 </p>
               </div>
             </div>
@@ -432,12 +435,12 @@ export function BillingPage() {
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search className="w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder={isAr ? 'بحث برقم الفاتورة أو المريض...' : 'Search by invoice # or patient...'}
+              placeholder={t('billing.searchPlaceholder')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="pl-9 h-9"
+              className="ps-9 h-9"
             />
           </div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
@@ -447,7 +450,7 @@ export function BillingPage() {
               onClick={() => setActiveFilter('all')}
               className={activeFilter === 'all' ? 'bg-[#038387] hover:bg-[#038387]/90' : ''}
             >
-              {isAr ? 'الكل' : 'All'}
+              {t('common.all')}
             </Button>
             <Button
               variant={activeFilter === 'paid' ? 'default' : 'outline'}
@@ -455,7 +458,7 @@ export function BillingPage() {
               onClick={() => setActiveFilter('paid')}
               className={activeFilter === 'paid' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
             >
-              {isAr ? 'مدفوعة' : 'Paid'}
+              {t(statusKey('paid'))}
             </Button>
             <Button
               variant={activeFilter === 'pending' ? 'default' : 'outline'}
@@ -463,7 +466,7 @@ export function BillingPage() {
               onClick={() => setActiveFilter('pending')}
               className={activeFilter === 'pending' ? 'bg-amber-600 hover:bg-amber-700' : ''}
             >
-              {isAr ? 'معلقة' : 'Pending'}
+              {t(statusKey('pending'))}
             </Button>
             <Button
               variant={activeFilter === 'overdue' ? 'default' : 'outline'}
@@ -471,7 +474,7 @@ export function BillingPage() {
               onClick={() => setActiveFilter('overdue')}
               className={activeFilter === 'overdue' ? 'bg-rose-600 hover:bg-rose-700' : ''}
             >
-              {isAr ? 'متأخرة' : 'Overdue'}
+              {t(statusKey('overdue'))}
             </Button>
           </div>
         </div>
@@ -506,39 +509,39 @@ export function BillingPage() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-sm font-semibold">{inv.invoice_number}</h3>
                             <Badge className={`text-[10px] ${getStatusBadge(inv.status)} ${isOverdue ? 'badge-critical' : 'badge-animate'}`}>
-                              {getStatusLabel(inv.status, isAr)}
+                              {t(statusKey(inv.status))}
                             </Badge>
                           </div>
-                          <p className="text-xs text-muted-foreground mt-0.5">{inv.patient?.name || 'Patient'} · {inv.created_at}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">{inv.patient?.name || t('billing.patient')} · {fmtDateTime(inv.created_at, language)}</p>
 
                           {/* Payment method badge + due date */}
                           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                            {getPaymentMethodBadge('cash', isAr)}
+                            {getPaymentMethodBadge('cash', t)}
                             <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
                               <CalendarDays className="w-3 h-3" />
-                              {isAr ? 'تاريخ الاستحقاق' : 'Due'}: {dueDate.toISOString().split('T')[0]}
+                              {t('billing.due')}: {fmtDate(dueDate, language)}
                             </span>
                           </div>
                         </div>
                       </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-lg font-bold tabular-nums">${Number(inv.total_amount).toLocaleString()}</p>
+                      <div className="text-end shrink-0">
+                        <p className="text-lg font-bold tabular-nums">{fmtCurrency(Number(inv.total_amount), language, 'USD')}</p>
                         {balance > 0 && (
                           <p className={`text-xs font-medium ${isOverdue ? 'text-rose-600' : 'text-amber-600'}`}>
-                            {isAr ? 'متبقي' : 'Balance'}: ${balance.toLocaleString()}
+                            {t('billing.balance')}: {fmtCurrency(balance, language, 'USD')}
                           </p>
                         )}
                         {inv.status === 'paid' && (
                           <p className="text-xs text-emerald-600 font-medium">
-                            <CheckCircle2 className="w-3 h-3 inline mr-0.5" />
-                            {isAr ? 'مدفوع بالكامل' : 'Fully Paid'}
+                            <CheckCircle2 className="w-3 h-3 inline me-0.5" />
+                            {t('billing.fullyPaid')}
                           </p>
                         )}
                         {inv.status === 'partial' && (
                           <div className="mt-1">
                             <Progress value={(Number(inv.paid_amount) / (Number(inv.total_amount) || 1)) * 100} className="h-1.5 w-16" />
                             <p className="text-[10px] text-muted-foreground mt-0.5">
-                              {((Number(inv.paid_amount) / (Number(inv.total_amount) || 1)) * 100).toFixed(0)}% {isAr ? 'مدفوع' : 'paid'}
+                              {t('billing.percentPaid', { percent: fmtNumber((Number(inv.paid_amount) / (Number(inv.total_amount) || 1)) * 100, language, { maximumFractionDigits: 0 }) })}
                             </p>
                           </div>
                         )}
@@ -550,12 +553,12 @@ export function BillingPage() {
                       <div className="flex flex-wrap gap-1.5">
                         {(inv.items || []).slice(0, 3).map((item, i) => (
                           <span key={i} className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                            {item.description} ×{item.quantity} = ${Number(item.total_amount || 0).toLocaleString()}
+                            {item.description} ×{item.quantity} = {fmtCurrency(Number(item.total_amount || 0), language, 'USD')}
                           </span>
                         ))}
                         {(inv.items || []).length > 3 && (
                           <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                            +{(inv.items || []).length - 3} {isAr ? 'أكثر' : 'more'}
+                            {t('billing.moreItems', { n: fmtNumber((inv.items || []).length - 3, language) })}
                           </span>
                         )}
                       </div>
@@ -564,25 +567,25 @@ export function BillingPage() {
                     {/* Actions */}
                     <div className="mt-3 pt-2 flex items-center gap-2 border-t border-border/50">
                       <Button variant="ghost" size="sm" className="h-7 text-xs">
-                        <Eye className="w-3 h-3 mr-1" />
-                        {isAr ? 'عرض' : 'View'}
+                        <Eye className="w-3 h-3 me-1" />
+                        {t('common.view')}
                       </Button>
                       <Button variant="ghost" size="sm" className="h-7 text-xs"
                         onClick={(e) => { e.stopPropagation(); handlePrintInvoice(inv) }}>
-                        <Printer className="w-3 h-3 mr-1" />
-                        {isAr ? 'طباعة' : 'Print'}
+                        <Printer className="w-3 h-3 me-1" />
+                        {t('common.print')}
                       </Button>
                       {isOverdue && (
                         <Button variant="ghost" size="sm" className="h-7 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                          onClick={(e) => { e.stopPropagation(); handleSendReminder(inv.uuid, inv.patient?.name || 'Patient') }}>
-                          <Bell className="w-3 h-3 mr-1" />
-                          {isAr ? 'إرسال تذكير' : 'Send Reminder'}
+                          onClick={(e) => { e.stopPropagation(); handleSendReminder(inv.uuid, inv.patient?.name || t('billing.patient')) }}>
+                          <Bell className="w-3 h-3 me-1" />
+                          {t('billing.sendReminder')}
                         </Button>
                       )}
                       {balance > 0 && (
-                        <Button size="sm" className="h-7 text-xs ml-auto bg-[#038387] hover:bg-[#038387]/90 text-white">
-                          <CreditCard className="w-3 h-3 mr-1" />
-                          {isAr ? 'تسجيل دفعة' : 'Record Payment'}
+                        <Button size="sm" className="h-7 text-xs ms-auto bg-[#038387] hover:bg-[#038387]/90 text-white">
+                          <CreditCard className="w-3 h-3 me-1" />
+                          {t('billing.recordPayment')}
                         </Button>
                       )}
                     </div>
@@ -600,20 +603,20 @@ export function BillingPage() {
           <CardContent className="p-4">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 text-center">
               <div>
-                <p className="text-xs text-muted-foreground">{isAr ? 'إجمالي الفواتير' : 'Total Amount'}</p>
-                <p className="text-lg font-bold mt-1 tabular-nums">${totalRevenue.toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">{t('billing.totalAmount')}</p>
+                <p className="text-lg font-bold mt-1 tabular-nums">{fmtCurrency(totalRevenue, language, 'USD')}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">{isAr ? 'تم التحصيل' : 'Collected'}</p>
-                <p className="text-lg font-bold text-emerald-600 mt-1 tabular-nums">${totalPaid.toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">{t('billing.collected')}</p>
+                <p className="text-lg font-bold text-emerald-600 mt-1 tabular-nums">{fmtCurrency(totalPaid, language, 'USD')}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">{isAr ? 'مبلغ متبقي' : 'Outstanding'}</p>
-                <p className="text-lg font-bold text-amber-600 mt-1 tabular-nums">${(totalRevenue - totalPaid).toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">{t('billing.outstanding')}</p>
+                <p className="text-lg font-bold text-amber-600 mt-1 tabular-nums">{fmtCurrency(totalRevenue - totalPaid, language, 'USD')}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">{isAr ? 'نسبة التحصيل' : 'Collection Rate'}</p>
-                <p className="text-lg font-bold text-[#038387] mt-1 tabular-nums">{collectionRate}%</p>
+                <p className="text-xs text-muted-foreground">{t('billing.collectionRate')}</p>
+                <p className="text-lg font-bold text-[#038387] mt-1 tabular-nums">{fmtNumber(parseFloat(collectionRate), language, { maximumFractionDigits: 1 })}%</p>
               </div>
             </div>
           </CardContent>

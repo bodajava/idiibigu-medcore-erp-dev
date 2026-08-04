@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useAppStore } from '@/store/app-store'
+import { useT, fmtNumber, fmtDateTime, type TranslationKey } from '@/lib/i18n'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   FlaskConical, Clock, AlertTriangle, CheckCircle2, Plus,
   Search, Filter, ChevronRight, ArrowUpDown, TrendingUp,
-  Download, Eye, CheckCheck, Send, Timer, Printer, FileDown
+  Download, Eye, CheckCheck, Send, Timer, Printer, FileDown, type LucideIcon
 } from 'lucide-react'
 import { dashboardKPIs } from '@/lib/mock-data'
 import { useLabOrders } from '@/hooks/use-financial-clinical-api'
@@ -21,16 +22,25 @@ import { exportToCSV } from '@/lib/csv-export'
 import { generateLabReportPdf } from '@/lib/pdf-utils'
 import { toast } from 'sonner'
 
-const statusTabs = [
-  { key: 'all', label: 'All', labelAr: '\u0627\u0644\u0643\u0644' },
-  { key: 'ordered', label: 'Ordered', labelAr: '\u0645\u0637\u0644\u0648\u0628' },
-  { key: 'collected', label: 'Collected', labelAr: '\u062a\u0645 \u062c\u0645\u0639\u0647' },
-  { key: 'processing', label: 'Processing', labelAr: '\u0642\u064a\u062f \u0627\u0644\u0645\u0639\u0627\u0644\u062c\u0629' },
-  { key: 'completed', label: 'Completed', labelAr: '\u0645\u0643\u062a\u0645\u0644' },
-  { key: 'approved', label: 'Approved', labelAr: '\u0645\u0639\u062a\u0645\u062f' },
+interface StatusTab {
+  key: string
+  labelKey: TranslationKey
+}
+
+const statusTabs: StatusTab[] = [
+  { key: 'all', labelKey: 'common.all' },
+  { key: 'ordered', labelKey: 'status.ordered' },
+  { key: 'collected', labelKey: 'status.collected' },
+  { key: 'processing', labelKey: 'status.processing' },
+  { key: 'completed', labelKey: 'status.completed' },
+  { key: 'approved', labelKey: 'status.approved' },
 ]
 
 const statusSteps = ['ordered', 'collected', 'processing', 'completed', 'approved'] as const
+
+function statusKey(raw: string): TranslationKey {
+  return `status.${raw}` as TranslationKey
+}
 
 function getPriorityBadge(priority: string) {
   const styles: Record<string, string> = {
@@ -52,18 +62,8 @@ function getStatusColor(status: string) {
   return styles[status] || 'bg-gray-400'
 }
 
-function getStatusLabel(status: string) {
-  const labels: Record<string, string> = {
-    ordered: 'Ordered',
-    collected: 'Collected',
-    processing: 'Processing',
-    completed: 'Completed',
-    approved: 'Approved',
-  }
-  return labels[status] || status
-}
-
 function AnimatedWorkflowIndicator({ status }: { status: string }) {
+  const t = useT()
   const currentIdx = statusSteps.indexOf(status as typeof statusSteps[number])
 
   return (
@@ -88,7 +88,7 @@ function AnimatedWorkflowIndicator({ status }: { status: string }) {
                 transition={isCurrent ? { duration: 2, repeat: Infinity, ease: 'easeInOut' } : {}}
               />
               <span className="text-[8px] text-muted-foreground mt-0.5 hidden lg:block max-w-[48px] text-center leading-tight">
-                {getStatusLabel(step)}
+                {t(statusKey(step))}
               </span>
             </div>
             {idx < statusSteps.length - 1 && (
@@ -115,9 +115,17 @@ interface LabCsvRow {
   'Date': string
 }
 
+interface KpiCard {
+  labelKey: TranslationKey
+  value: string
+  icon: LucideIcon
+  color: string
+  bg: string
+}
+
 export function LaboratoryPage() {
   const { language, setCurrentPage, setSelectedPatientId } = useAppStore()
-  const isAr = language === 'ar'
+  const t = useT()
   const [activeTab, setActiveTab] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('all')
@@ -127,9 +135,9 @@ export function LaboratoryPage() {
   const handleDownloadReport = async (test: LabOrderDTO) => {
     try {
       await generateLabReportPdf(test)
-      toast.success(isAr ? 'تم إنشاء تقرير PDF' : 'Lab report PDF generated')
+      toast.success(t('laboratory.pdfGenerated'))
     } catch {
-      toast.error(isAr ? 'فشل إنشاء التقرير' : 'Failed to generate report')
+      toast.error(t('laboratory.pdfFailed'))
     }
   }
 
@@ -156,24 +164,33 @@ export function LaboratoryPage() {
   // Average turnaround time (simulated)
   const avgTurnaroundHours = 4.2
 
+  const kpiCards: KpiCard[] = [
+    { labelKey: 'laboratory.kpi.totalOrders', value: fmtNumber(labOrders.length, language), icon: FlaskConical, color: 'text-[#038387]', bg: 'bg-[#038387]/10' },
+    { labelKey: 'laboratory.kpi.pendingCollection', value: fmtNumber(ordered, language), icon: Clock, color: 'text-blue-600', bg: 'bg-blue-500/10' },
+    { labelKey: 'status.processing', value: fmtNumber(processing, language), icon: Filter, color: 'text-amber-600', bg: 'bg-amber-500/10' },
+    { labelKey: 'laboratory.kpi.completedToday', value: fmtNumber(completed, language), icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-500/10' },
+    { labelKey: 'laboratory.kpi.urgentStat', value: fmtNumber(urgentCount, language), icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-rose-500/10' },
+    { labelKey: 'laboratory.kpi.avgTurnaround', value: `${fmtNumber(avgTurnaroundHours, language)}h`, icon: Timer, color: 'text-violet-600', bg: 'bg-violet-500/10' },
+  ]
+
   const handleExportCSV = () => {
-    const csvData = filteredTests.map(t => ({
-      'Test ID': t.uuid,
-      'Patient Name': t.patient?.name || '',
-      'Test Name': t.order_number,
-      'Category': t.items?.[0]?.lab_test?.category || 'General',
-      'Priority': t.priority,
-      'Status': t.status,
-      'Date': t.ordered_at,
+    const csvData = filteredTests.map(test => ({
+      'Test ID': test.uuid,
+      'Patient Name': test.patient?.name || '',
+      'Test Name': test.order_number,
+      'Category': test.items?.[0]?.lab_test?.category || 'General',
+      'Priority': test.priority,
+      'Status': test.status,
+      'Date': test.ordered_at,
     }))
     exportToCSV(csvData, [
-      { key: 'Test ID', label: 'Order ID' },
-      { key: 'Patient Name', label: 'Patient Name' },
-      { key: 'Test Name', label: 'Order Number' },
-      { key: 'Category', label: 'Category' },
-      { key: 'Priority', label: 'Priority' },
-      { key: 'Status', label: 'Status' },
-      { key: 'Date', label: 'Order Date' },
+      { key: 'Test ID', label: t('laboratory.orderId') },
+      { key: 'Patient Name', label: t('billing.patientName') },
+      { key: 'Test Name', label: t('laboratory.orderNumber') },
+      { key: 'Category', label: t('laboratory.category') },
+      { key: 'Priority', label: t('laboratory.priority') },
+      { key: 'Status', label: t('common.status') },
+      { key: 'Date', label: t('laboratory.orderDate') },
     ], `lab-report-${new Date().toISOString().split('T')[0]}.csv`)
   }
 
@@ -181,39 +198,32 @@ export function LaboratoryPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{isAr ? '\u0627\u0644\u0645\u0639\u0645\u0644' : 'Laboratory'}</h1>
-          <p className="text-muted-foreground text-sm mt-1">{isAr ? '\u0646\u0638\u0627\u0645 \u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0627\u0644\u0645\u062e\u062a\u0628\u0631 (LIS)' : 'Laboratory Information System (LIS)'}</p>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t('laboratory.title')}</h1>
+          <p className="text-muted-foreground text-sm mt-1">{t('laboratory.subtitle')}</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm" onClick={handleExportCSV}>
-            <Download className="w-4 h-4 mr-2" />
-            {isAr ? '\u062a\u0635\u062f\u064a\u0631 CSV' : 'Export CSV'}
+            <Download className="w-4 h-4 me-2" />
+            {t('laboratory.exportCsv')}
           </Button>
           <Button className="bg-[#038387] hover:bg-[#038387]/90 text-white">
-            <Plus className="w-4 h-4 mr-2" />
-            {isAr ? '\u0637\u0644\u0628 \u062a\u062d\u0644\u064a\u0644 \u062c\u062f\u064a\u062f' : 'New Test Order'}
+            <Plus className="w-4 h-4 me-2" />
+            {t('laboratory.newOrder')}
           </Button>
         </div>
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-        {[
-          { label: isAr ? '\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0637\u0644\u0628\u0627\u062a' : 'Total Orders', value: labOrders.length, icon: FlaskConical, color: 'text-[#038387]', bg: 'bg-[#038387]/10' },
-          { label: isAr ? '\u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u062c\u0645\u0639' : 'Pending Collection', value: ordered, icon: Clock, color: 'text-blue-600', bg: 'bg-blue-500/10' },
-          { label: isAr ? '\u0642\u064a\u062f \u0627\u0644\u0645\u0639\u0627\u0644\u062c\u0629' : 'Processing', value: processing, icon: Filter, color: 'text-amber-600', bg: 'bg-amber-500/10' },
-          { label: isAr ? '\u0645\u0643\u062a\u0645\u0644 \u0627\u0644\u064a\u0648\u0645' : 'Completed Today', value: completed, icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-500/10' },
-          { label: isAr ? '\u0639\u0627\u062c\u0644 / \u0625\u0633\u0639\u0627\u0641\u064a' : 'Urgent / STAT', value: urgentCount, icon: AlertTriangle, color: 'text-rose-600', bg: 'bg-rose-500/10' },
-          { label: isAr ? '\u0645\u062a\u0648\u0633\u0637 \u0648\u0642\u062a \u0627\u0644\u0645\u0639\u0627\u0644\u062c\u0629' : 'Avg Turnaround', value: `${avgTurnaroundHours}h`, icon: Timer, color: 'text-violet-600', bg: 'bg-violet-500/10' },
-        ].map((kpi, i) => {
+        {kpiCards.map((kpi, i) => {
           const Icon = kpi.icon
           return (
-            <motion.div key={kpi.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+            <motion.div key={kpi.labelKey} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
               <Card className="medical-card">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="text-xs text-muted-foreground">{kpi.label}</p>
+                      <p className="text-xs text-muted-foreground">{t(kpi.labelKey)}</p>
                       <p className="text-3xl font-extrabold mt-1">{kpi.value}</p>
                     </div>
                     <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center shadow-sm`}>
@@ -231,14 +241,14 @@ export function LaboratoryPage() {
       <Card>
         <CardContent className="p-4">
           <div className="flex items-center gap-4">
-            <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">{isAr ? '\u062a\u0642\u062f\u0645 \u0627\u0644\u0637\u0644\u0628\u0627\u062a' : 'Order Progress'}</span>
+            <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">{t('laboratory.orderProgress')}</span>
             <div className="flex-1 flex h-3 rounded-full overflow-hidden bg-muted">
               {ordered > 0 && <div className="bg-blue-500" style={{ width: `${(ordered / (labOrders.length || 1)) * 100}%` }} />}
               {collected > 0 && <div className="bg-cyan-500" style={{ width: `${(collected / (labOrders.length || 1)) * 100}%` }} />}
               {processing > 0 && <div className="bg-amber-500" style={{ width: `${(processing / (labOrders.length || 1)) * 100}%` }} />}
               {completed > 0 && <div className="bg-emerald-500" style={{ width: `${(completed / (labOrders.length || 1)) * 100}%` }} />}
             </div>
-            <span className="text-xs text-muted-foreground">{completed}/{labOrders.length} {isAr ? '\u0645\u0643\u062a\u0645\u0644' : 'done'}</span>
+            <span className="text-xs text-muted-foreground">{fmtNumber(completed, language)}/{fmtNumber(labOrders.length, language)} {t('laboratory.done')}</span>
           </div>
         </CardContent>
       </Card>
@@ -254,10 +264,10 @@ export function LaboratoryPage() {
               className={`h-8 text-xs ${activeTab === tab.key ? 'bg-[#038387] hover:bg-[#038387]/90' : ''}`}
               onClick={() => setActiveTab(tab.key)}
             >
-              {isAr ? tab.labelAr : tab.label}
+              {t(tab.labelKey)}
               {tab.key !== 'all' && (
-                <span className="ml-1 opacity-70">
-                  ({labOrders.filter(t => t.status === tab.key).length})
+                <span className="ms-1 opacity-70">
+                  ({fmtNumber(labOrders.filter(x => x.status === tab.key).length, language)})
                 </span>
               )}
             </Button>
@@ -266,21 +276,21 @@ export function LaboratoryPage() {
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <Select value={priorityFilter} onValueChange={setPriorityFilter}>
             <SelectTrigger className="w-full sm:w-[140px] h-9 text-xs">
-              <Filter className="mr-2 h-3.5 w-3.5" />
-              <SelectValue placeholder={isAr ? '\u0627\u0644\u0623\u0648\u0644\u0648\u064a\u0629' : 'Priority'} />
+              <Filter className="me-2 h-3.5 w-3.5" />
+              <SelectValue placeholder={t('laboratory.priority')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{isAr ? '\u0627\u0644\u0643\u0644' : 'All Priorities'}</SelectItem>
-              <SelectItem value="routine">{isAr ? '\u0631\u0648\u062a\u064a\u0646\u064a' : 'Routine'}</SelectItem>
-              <SelectItem value="urgent">{isAr ? '\u0639\u0627\u062c\u0644' : 'Urgent'}</SelectItem>
+              <SelectItem value="all">{t('laboratory.allPriorities')}</SelectItem>
+              <SelectItem value="routine">{t('status.routine')}</SelectItem>
+              <SelectItem value="urgent">{t('status.urgent')}</SelectItem>
               <SelectItem value="stat">STAT</SelectItem>
             </SelectContent>
           </Select>
           <div className="relative flex-1 sm:flex-none sm:w-56">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder={isAr ? '\u0628\u062d\u062b \u0628\u0627\u0644\u0627\u0633\u0645 \u0623\u0648 \u0627\u0644\u062a\u062d\u0644\u064a\u0644...' : 'Search by patient or test...'}
-              className="pl-10 h-9 text-sm"
+              placeholder={t('laboratory.searchPlaceholder')}
+              className="ps-10 h-9 text-sm"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -310,13 +320,13 @@ export function LaboratoryPage() {
                         </Badge>
                         <Badge className="text-[10px] bg-muted text-muted-foreground">{test.items?.[0]?.lab_test?.category || 'General'}</Badge>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-1">{test.patient?.name || 'Patient'}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{test.uuid} \u00b7 {test.ordered_at}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{test.patient?.name || t('laboratory.patient')}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">{test.uuid} · {fmtDateTime(test.ordered_at, language)}</p>
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-2 shrink-0">
                     <Badge variant="secondary" className="text-[10px]">
-                      {test.status}
+                      {t(statusKey(test.status))}
                     </Badge>
                   </div>
                 </div>
@@ -329,30 +339,30 @@ export function LaboratoryPage() {
                 {/* Action Column */}
                 <div className="mt-3 pt-2 flex items-center gap-2 border-t border-border/50">
                   <Button variant="ghost" size="sm" className="h-7 text-xs">
-                    <Eye className="w-3 h-3 mr-1" />
-                    {isAr ? '\u0639\u0631\u0636 \u0627\u0644\u0646\u062a\u0627\u0626\u062c' : 'View Results'}
+                    <Eye className="w-3 h-3 me-1" />
+                    {t('laboratory.viewResults')}
                   </Button>
                   {(test.status === 'completed') && (
                     <Button variant="ghost" size="sm" className="h-7 text-xs text-[#038387] hover:text-[#038387]">
-                      <CheckCheck className="w-3 h-3 mr-1" />
-                      {isAr ? '\u0627\u0639\u062a\u0645\u0627\u062f' : 'Approve'}
+                      <CheckCheck className="w-3 h-3 me-1" />
+                      {t('laboratory.approve')}
                     </Button>
                   )}
                   {test.status === 'approved' && (
                     <>
                       <Button variant="ghost" size="sm" className="h-7 text-xs text-[#038387] hover:text-[#038387]">
-                        <Send className="w-3 h-3 mr-1" />
-                        {isAr ? '\u0625\u0631\u0633\u0627\u0644 \u0644\u0644\u0637\u0628\u064a\u0628' : 'Send to Doctor'}
+                        <Send className="w-3 h-3 me-1" />
+                        {t('laboratory.sendToDoctor')}
                       </Button>
                       <div className="ms-auto flex items-center gap-1">
                         <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-foreground"
                           onClick={() => handlePrintReport(test)}>
-                          <Printer className="w-3 h-3 mr-1" />
-                          {isAr ? '\u0637\u0628\u0627\u0639\u0629' : 'Print'}
+                          <Printer className="w-3 h-3 me-1" />
+                          {t('common.print')}
                         </Button>
                         <Button variant="ghost" size="sm" className="h-7 text-xs text-muted-foreground hover:text-foreground"
                           onClick={() => handleDownloadReport(test)}>
-                          <FileDown className="w-3 h-3 mr-1" />
+                          <FileDown className="w-3 h-3 me-1" />
                           PDF
                         </Button>
                       </div>
@@ -368,7 +378,7 @@ export function LaboratoryPage() {
           <Card>
             <CardContent className="p-8 text-center">
               <FlaskConical className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-              <p className="text-sm text-muted-foreground">{isAr ? '\u0644\u0627 \u062a\u0648\u062c\u062f \u0646\u062a\u0627\u0626\u062c' : 'No tests found'}</p>
+              <p className="text-sm text-muted-foreground">{t('laboratory.noResults')}</p>
             </CardContent>
           </Card>
         )}

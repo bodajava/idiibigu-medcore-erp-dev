@@ -1,31 +1,34 @@
 'use client'
 
 import { useAppStore } from '@/store/app-store'
+import {
+  useT, fmtNumber, fmtCurrency, fmtDate, fmtMonthShort,
+  type TranslationKey, type Language
+} from '@/lib/i18n'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import {
   DollarSign, TrendingUp, TrendingDown, ArrowUpRight, ArrowDownRight,
-  Wallet, CreditCard, Receipt, PiggyBank, FileText, Plus, Download,
-  Filter, ChevronRight, BookOpen, Landmark, FileCheck, Scale,
-  Calculator, CircleDollarSign, ArrowRightLeft, BarChart3, PieChart as PieChartIcon,
-  AlertTriangle, ClipboardList, FileSpreadsheet, Banknote, RefreshCcw, FileBadge
+  Wallet, CreditCard, Receipt, Plus, Download,
+  BookOpen, Landmark, CircleDollarSign, ArrowRightLeft, BarChart3, PieChart as PieChartIcon,
+  AlertTriangle, ClipboardList, FileSpreadsheet, Banknote, RefreshCcw, FileBadge,
+  type LucideIcon
 } from 'lucide-react'
 import {
-  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+  AreaChart, Area, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, Legend, ComposedChart, ReferenceLine
 } from 'recharts'
 import { useAccounts, useJournalEntries } from '@/hooks/use-financial-clinical-api'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useState, useMemo } from 'react'
 
-function DemoBadge({ isAr }: { isAr: boolean }) {
+function DemoBadge({ t }: { t: (key: TranslationKey) => string }) {
   return (
     <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-      {isAr ? 'بيانات توضيحية' : 'Demo analytics'}
+      {t('accounting.demoBadge')}
     </Badge>
   )
 }
@@ -62,55 +65,85 @@ const recentTransactions = [
 // ───────────────────────────────────────
 // New Data: Cash Flow Statement
 // ───────────────────────────────────────
+interface CashFlowItem {
+  labelKey: TranslationKey
+  amount: number
+  icon: string
+}
+
 const cashFlowData = {
   openingBalance: 328500,
   inflows: [
-    { category: 'Patient Services', categoryAr: 'خدمات المرضى', amount: 185000, icon: 'services' },
-    { category: 'Insurance Claims', categoryAr: 'مطالبات التأمين', amount: 95000, icon: 'insurance' },
-    { category: 'Pharmacy Sales', categoryAr: 'مبيعات الصيدلية', amount: 42000, icon: 'pharmacy' },
-    { category: 'Lab & Procedures', categoryAr: 'المختبر والإجراءات', amount: 38000, icon: 'lab' },
-  ],
+    { labelKey: 'accounting.cat.patientServices', amount: 185000, icon: 'services' },
+    { labelKey: 'accounting.cat.insuranceClaims', amount: 95000, icon: 'insurance' },
+    { labelKey: 'accounting.cat.pharmacySales', amount: 42000, icon: 'pharmacy' },
+    { labelKey: 'accounting.cat.labProcedures', amount: 38000, icon: 'lab' },
+  ] as CashFlowItem[],
   outflows: [
-    { category: 'Staff Salaries', categoryAr: 'رواتب الموظفين', amount: 180000, icon: 'staff' },
-    { category: 'Medical Supplies', categoryAr: 'المستلزمات الطبية', amount: 45000, icon: 'supplies' },
-    { category: 'Utilities & Rent', categoryAr: 'المرافق والإيجار', amount: 28000, icon: 'utilities' },
-    { category: 'Equipment & Maintenance', categoryAr: 'المعدات والصيانة', amount: 18500, icon: 'equipment' },
-  ],
+    { labelKey: 'accounting.cat.staffSalaries', amount: 180000, icon: 'staff' },
+    { labelKey: 'accounting.cat.medicalSupplies', amount: 45000, icon: 'supplies' },
+    { labelKey: 'accounting.cat.utilitiesRent', amount: 28000, icon: 'utilities' },
+    { labelKey: 'accounting.cat.equipmentMaintenance', amount: 18500, icon: 'equipment' },
+  ] as CashFlowItem[],
 }
 
 // ───────────────────────────────────────
 // New Data: Budget vs Actual
 // ───────────────────────────────────────
+interface BudgetDept {
+  id: number
+  labelKey: TranslationKey
+  budget: number
+  actual: number
+  icon: string
+}
+
 const budgetVsActual = [
-  { id: 1, department: 'Emergency', departmentAr: 'الطوارئ', budget: 95000, actual: 87200, icon: '🚨' },
-  { id: 2, department: 'Cardiology', departmentAr: 'القلب', budget: 78000, actual: 82400, icon: '❤️' },
-  { id: 3, department: 'Orthopedics', departmentAr: 'العظام', budget: 62000, actual: 58900, icon: '🦴' },
-  { id: 4, department: 'Pediatrics', departmentAr: 'الأطفال', budget: 55000, actual: 49800, icon: '👶' },
-  { id: 5, department: 'Laboratory', departmentAr: 'المختبر', budget: 48000, actual: 52300, icon: '🔬' },
-  { id: 6, department: 'Pharmacy', departmentAr: 'الصيدلية', budget: 42000, actual: 38500, icon: '💊' },
-]
+  { id: 1, labelKey: 'dashboard.dept.emergency', budget: 95000, actual: 87200, icon: '🚨' },
+  { id: 2, labelKey: 'dashboard.dept.cardiology', budget: 78000, actual: 82400, icon: '❤️' },
+  { id: 3, labelKey: 'dashboard.dept.orthopedics', budget: 62000, actual: 58900, icon: '🦴' },
+  { id: 4, labelKey: 'dashboard.dept.pediatrics', budget: 55000, actual: 49800, icon: '👶' },
+  { id: 5, labelKey: 'accounting.dept.laboratory', budget: 48000, actual: 52300, icon: '🔬' },
+  { id: 6, labelKey: 'accounting.dept.pharmacy', budget: 42000, actual: 38500, icon: '💊' },
+] as BudgetDept[]
 
 // ───────────────────────────────────────
 // New Data: Revenue Breakdown
 // ───────────────────────────────────────
+interface RevenueSegment {
+  labelKey: TranslationKey
+  name: string
+  value: number
+  color: string
+}
+
 const revenueBreakdown = [
-  { name: 'Consultation Fees', nameAr: 'رسوم الاستشارات', value: 185000, color: '#038387' },
-  { name: 'Lab Tests', nameAr: 'فحوصات المختبر', value: 98000, color: '#0EA5A9' },
-  { name: 'Pharmacy', nameAr: 'الصيدلية', value: 72000, color: '#14B8A6' },
-  { name: 'Procedures', nameAr: 'الإجراءات', value: 64000, color: '#F97316' },
-  { name: 'Insurance Claims', nameAr: 'مطالبات التأمين', value: 95000, color: '#10B981' },
-]
+  { labelKey: 'accounting.src.consultationFees', name: 'Consultation Fees', value: 185000, color: '#038387' },
+  { labelKey: 'accounting.src.labTests', name: 'Lab Tests', value: 98000, color: '#0EA5A9' },
+  { labelKey: 'accounting.src.pharmacy', name: 'Pharmacy', value: 72000, color: '#14B8A6' },
+  { labelKey: 'accounting.src.procedures', name: 'Procedures', value: 64000, color: '#F97316' },
+  { labelKey: 'accounting.cat.insuranceClaims', name: 'Insurance Claims', value: 95000, color: '#10B981' },
+] as RevenueSegment[]
 
 // ───────────────────────────────────────
 // New Data: Accounts Receivable Aging
 // ───────────────────────────────────────
+interface ArBucket {
+  labelKey: TranslationKey
+  days: string
+  amount: number
+  percentage: number
+  color: string
+  bgColor: string
+}
+
 const arAgingBuckets = [
-  { label: 'Current', labelAr: 'حالي', days: '0-30', amount: 52400, percentage: 41.6, color: '#10B981', bgColor: 'bg-emerald-500' },
-  { label: '30 Days', labelAr: '٣٠ يوم', days: '31-60', amount: 28200, percentage: 22.4, color: '#F59E0B', bgColor: 'bg-amber-500' },
-  { label: '60 Days', labelAr: '٦٠ يوم', days: '61-90', amount: 19500, percentage: 15.5, color: '#F97316', bgColor: 'bg-orange-500' },
-  { label: '90 Days', labelAr: '٩٠ يوم', days: '91-120', amount: 14200, percentage: 11.3, color: '#EF4444', bgColor: 'bg-red-500' },
-  { label: '90+ Days', labelAr: 'أكثر من ٩٠ يوم', days: '120+', amount: 11500, percentage: 9.1, color: '#DC2626', bgColor: 'bg-red-700' },
-]
+  { labelKey: 'accounting.ar.current', days: '0-30', amount: 52400, percentage: 41.6, color: '#10B981', bgColor: 'bg-emerald-500' },
+  { labelKey: 'accounting.ar.days30', days: '31-60', amount: 28200, percentage: 22.4, color: '#F59E0B', bgColor: 'bg-amber-500' },
+  { labelKey: 'accounting.ar.days60', days: '61-90', amount: 19500, percentage: 15.5, color: '#F97316', bgColor: 'bg-orange-500' },
+  { labelKey: 'accounting.ar.days90', days: '91-120', amount: 14200, percentage: 11.3, color: '#EF4444', bgColor: 'bg-red-500' },
+  { labelKey: 'accounting.ar.days90Plus', days: '120+', amount: 11500, percentage: 9.1, color: '#DC2626', bgColor: 'bg-red-700' },
+] as ArBucket[]
 
 const totalARAging = arAgingBuckets.reduce((sum, b) => sum + b.amount, 0)
 
@@ -122,17 +155,24 @@ const totalOutflows = cashFlowData.outflows.reduce((s, o) => s + o.amount, 0)
 const closingBalance = cashFlowData.openingBalance + totalInflows - totalOutflows
 
 // Waterfall chart data for cash flow
-const waterfallData = [
-  { name: '', value: cashFlowData.openingBalance, type: 'base' as const, fill: '#038387' },
-  { name: 'Patient Svc', value: 185000, type: 'inflow' as const, fill: '#10B981' },
-  { name: 'Insurance', value: 95000, type: 'inflow' as const, fill: '#34D399' },
-  { name: 'Pharmacy', value: 42000, type: 'inflow' as const, fill: '#6EE7B7' },
-  { name: 'Lab & Proc', value: 38000, type: 'inflow' as const, fill: '#A7F3D0' },
-  { name: 'Salaries', value: -180000, type: 'outflow' as const, fill: '#EF4444' },
-  { name: 'Supplies', value: -45000, type: 'outflow' as const, fill: '#F87171' },
-  { name: 'Utilities', value: -28000, type: 'outflow' as const, fill: '#FCA5A5' },
-  { name: 'Equipment', value: -18500, type: 'outflow' as const, fill: '#FECACA' },
-  { name: '', value: closingBalance, type: 'base' as const, fill: '#038387' },
+interface WaterfallItem {
+  nameKey?: TranslationKey
+  value: number
+  type: 'base' | 'inflow' | 'outflow'
+  fill: string
+}
+
+const waterfallData: WaterfallItem[] = [
+  { value: cashFlowData.openingBalance, type: 'base', fill: '#038387' },
+  { nameKey: 'accounting.flow.patientSvc', value: 185000, type: 'inflow', fill: '#10B981' },
+  { nameKey: 'accounting.flow.insurance', value: 95000, type: 'inflow', fill: '#34D399' },
+  { nameKey: 'accounting.flow.pharmacy', value: 42000, type: 'inflow', fill: '#6EE7B7' },
+  { nameKey: 'accounting.flow.labProc', value: 38000, type: 'inflow', fill: '#A7F3D0' },
+  { nameKey: 'accounting.flow.salaries', value: -180000, type: 'outflow', fill: '#EF4444' },
+  { nameKey: 'accounting.flow.supplies', value: -45000, type: 'outflow', fill: '#F87171' },
+  { nameKey: 'accounting.flow.utilities', value: -28000, type: 'outflow', fill: '#FCA5A5' },
+  { nameKey: 'accounting.flow.equipment', value: -18500, type: 'outflow', fill: '#FECACA' },
+  { value: closingBalance, type: 'base', fill: '#038387' },
 ]
 
 // ───────────────────────────────────────
@@ -149,21 +189,21 @@ interface ChartTooltipProps {
   active?: boolean
   payload?: ChartTooltipPayloadItem[]
   label?: string | number
+  lang: Language
 }
 
-function CustomTooltip({ active, payload, label }: ChartTooltipProps) {
+function CustomTooltip({ active, payload, label, lang }: ChartTooltipProps) {
   if (!active || !payload?.length) return null
   return (
     <div className="bg-background border border-border rounded-lg shadow-lg p-3 text-xs">
       <p className="font-semibold text-foreground mb-1">{label}</p>
       {payload.map((entry: ChartTooltipPayloadItem, idx: number) => {
-        const val = entry.value
-        const displayVal = typeof val === 'number' ? Math.abs(val).toLocaleString() : (val ?? '').toLocaleString()
+        const val = typeof entry.value === 'number' ? Math.abs(entry.value) : Number(entry.value || 0)
         return (
           <p key={idx} className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color || entry.fill }} />
             <span className="text-muted-foreground">{entry.name}:</span>
-            <span className="font-semibold tabular-nums">${displayVal}</span>
+            <span className="font-semibold tabular-nums">{fmtCurrency(val, lang, 'USD')}</span>
           </p>
         )
       })}
@@ -172,40 +212,93 @@ function CustomTooltip({ active, payload, label }: ChartTooltipProps) {
 }
 
 // ───────────────────────────────────────
-// Status Badge Helper
+// Status Badge Helpers
 // ───────────────────────────────────────
+function txnStatusKey(raw: string): TranslationKey {
+  switch (raw) {
+    case 'completed': return 'status.completed'
+    case 'pending': return 'status.pending'
+    default: return `status.${raw}` as TranslationKey
+  }
+}
+
+function journalStatusKey(raw: string): TranslationKey {
+  switch (raw) {
+    case 'Posted': return 'status.posted'
+    case 'Draft': return 'status.draft'
+    case 'Pending Review': return 'status.pendingReview'
+    default: return 'status.draft'
+  }
+}
+
 interface JournalStatusConfig {
-  label: string
-  labelAr: string
+  labelKey: TranslationKey
   className: string
 }
 
 const defaultJournalStatusConfig: JournalStatusConfig = {
-  label: 'Draft',
-  labelAr: 'مسودة',
+  labelKey: 'status.draft',
   className: 'bg-slate-500/10 text-slate-600 border-slate-200',
 }
 
-function JournalStatusBadge({ status, isAr }: { status: string; isAr: boolean }) {
-  const config: Record<string, JournalStatusConfig> = {
-    'Posted': { label: 'Posted', labelAr: 'مرحّل', className: 'bg-emerald-500/10 text-emerald-600 border-emerald-200' },
-    'Draft': defaultJournalStatusConfig,
-    'Pending Review': { label: 'Pending Review', labelAr: 'بانتظار المراجعة', className: 'bg-amber-500/10 text-amber-600 border-amber-200' },
-  }
-  const selectedConfig = config[status] ?? defaultJournalStatusConfig
+const journalStatusConfig: Record<string, JournalStatusConfig> = {
+  Posted: { labelKey: 'status.posted', className: 'bg-emerald-500/10 text-emerald-600 border-emerald-200' },
+  Draft: defaultJournalStatusConfig,
+  'Pending Review': { labelKey: 'status.pendingReview', className: 'bg-amber-500/10 text-amber-600 border-amber-200' },
+}
+
+function JournalStatusBadge({ status, t }: { status: string; t: (key: TranslationKey) => string }) {
+  const selectedConfig = journalStatusConfig[status] ?? defaultJournalStatusConfig
   return (
     <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${selectedConfig.className}`}>
-      {isAr ? selectedConfig.labelAr : selectedConfig.label}
+      {t(selectedConfig.labelKey)}
     </Badge>
   )
+}
+
+const accountTypeLabels: Record<string, TranslationKey> = {
+  Asset: 'accounting.type.asset',
+  Liability: 'accounting.type.liability',
+  Equity: 'accounting.type.equity',
+  Revenue: 'accounting.type.revenue',
+  Expense: 'accounting.type.expense',
+}
+
+function accountTypeLabel(raw: string, t: (key: TranslationKey) => string): string {
+  const key = accountTypeLabels[raw]
+  return key ? t(key) : raw
 }
 
 // ───────────────────────────────────────
 // Main Component
 // ───────────────────────────────────────
+interface KpiCard {
+  labelKey: TranslationKey
+  value: string
+  icon: LucideIcon
+  color: string
+  bg: string
+  change: string
+  up: boolean
+  demo: boolean
+}
+
+interface QuickAction {
+  labelKey: TranslationKey
+  icon: LucideIcon
+  variant: 'default' | 'outline'
+}
+
+interface ExpenseItem {
+  labelKey: TranslationKey
+  amount: number
+  percentage: number
+  color: string
+}
+
 export function AccountingPage() {
   const { language } = useAppStore()
-  const isAr = language === 'ar'
+  const t = useT()
   const [activeRevenueSegment, setActiveRevenueSegment] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState('overview')
 
@@ -221,20 +314,20 @@ export function AccountingPage() {
   const accountsReceivable = arAccount?.balance != null ? Number(arAccount.balance) : null
   const accountsPayable = apAccount?.balance != null ? Number(apAccount.balance) : null
 
-  const kpiCards = [
-    { label: isAr ? 'الإيرادات' : 'Revenue', value: `$${(totalRevenue / 1000).toFixed(0)}K`, icon: DollarSign, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+12.5%', up: true, demo: true },
-    { label: isAr ? 'المصروفات' : 'Expenses', value: `$${(totalExpenses / 1000).toFixed(0)}K`, icon: Receipt, color: 'text-rose-600', bg: 'bg-rose-500/10', change: '+8.3%', up: true, demo: true },
-    { label: isAr ? 'صافي الربح' : 'Net Profit', value: `$${(totalProfit / 1000).toFixed(0)}K`, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: '+15.2%', up: true, demo: true },
-    { label: isAr ? 'الذمم المدينة' : 'Accounts Receivable', value: accountsReceivable != null ? `$${(accountsReceivable / 1000).toFixed(1)}K` : '—', icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '-5%', up: false, demo: false },
-    { label: isAr ? 'الذمم الدائنة' : 'Accounts Payable', value: accountsPayable != null ? `$${(accountsPayable / 1000).toFixed(1)}K` : '—', icon: CreditCard, color: 'text-violet-600', bg: 'bg-violet-500/10', change: '-2%', up: false, demo: false },
+  const kpiCards: KpiCard[] = [
+    { labelKey: 'dashboard.revenue', value: `$${fmtNumber(totalRevenue / 1000, language, { maximumFractionDigits: 0 })}K`, icon: DollarSign, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+12.5%', up: true, demo: true },
+    { labelKey: 'dashboard.expenses', value: `$${fmtNumber(totalExpenses / 1000, language, { maximumFractionDigits: 0 })}K`, icon: Receipt, color: 'text-rose-600', bg: 'bg-rose-500/10', change: '+8.3%', up: true, demo: true },
+    { labelKey: 'accounting.kpi.netProfit', value: `$${fmtNumber(totalProfit / 1000, language, { maximumFractionDigits: 0 })}K`, icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: '+15.2%', up: true, demo: true },
+    { labelKey: 'accounting.kpi.accountsReceivable', value: accountsReceivable != null ? `$${fmtNumber(accountsReceivable / 1000, language, { maximumFractionDigits: 1 })}K` : '—', icon: Wallet, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '-5%', up: false, demo: false },
+    { labelKey: 'accounting.kpi.accountsPayable', value: accountsPayable != null ? `$${fmtNumber(accountsPayable / 1000, language, { maximumFractionDigits: 1 })}K` : '—', icon: CreditCard, color: 'text-violet-600', bg: 'bg-violet-500/10', change: '-2%', up: false, demo: false },
   ]
 
-  const quickActions = [
-    { label: isAr ? 'قيد جديد' : 'New Journal Entry', icon: BookOpen, variant: 'default' as const },
-    { label: isAr ? 'تسجيل دفعة' : 'Record Payment', icon: Banknote, variant: 'outline' as const },
-    { label: isAr ? 'إنشاء تقرير' : 'Generate Report', icon: FileSpreadsheet, variant: 'outline' as const },
-    { label: isAr ? 'تسوية' : 'Reconcile', icon: RefreshCcw, variant: 'outline' as const },
-    { label: isAr ? 'التقديم الضريبي' : 'Tax Filing', icon: FileBadge, variant: 'outline' as const },
+  const quickActions: QuickAction[] = [
+    { labelKey: 'accounting.action.newJournalEntry', icon: BookOpen, variant: 'default' },
+    { labelKey: 'accounting.action.recordPayment', icon: Banknote, variant: 'outline' },
+    { labelKey: 'accounting.action.generateReport', icon: FileSpreadsheet, variant: 'outline' },
+    { labelKey: 'accounting.action.reconcile', icon: RefreshCcw, variant: 'outline' },
+    { labelKey: 'accounting.action.taxFiling', icon: FileBadge, variant: 'outline' },
   ]
 
   const accountTypeColors: Record<string, string> = {
@@ -279,12 +372,13 @@ export function AccountingPage() {
 
     return waterfallData.map((item, i) => ({
       ...item,
+      name: item.nameKey ? t(item.nameKey) : '',
       inflowBase: inflowBase[i],
       inflowValue: inflowValue[i],
       outflowBase: outflowBase[i],
       outflowValue: outflowValue[i],
     }))
-  }, [])
+  }, [t])
 
   const revenueVsExpenses = [
     { month: 'Jan', revenue: 285000, expenses: 198000 },
@@ -301,12 +395,12 @@ export function AccountingPage() {
     { month: 'Dec', revenue: 445000, expenses: 260000 },
   ]
 
-  const expenseBreakdown = [
-    { category: 'Staff Salaries', categoryAr: 'رواتب الموظفين', amount: 145000, percentage: 62, color: 'oklch(0.495 0.09 195)' },
-    { category: 'Medical Supplies', categoryAr: 'المستلزمات الطبية', amount: 42000, percentage: 28, color: 'oklch(0.65 0.15 140)' },
-    { category: 'Equipment', categoryAr: 'المعدات', amount: 25000, percentage: 17, color: 'oklch(0.6 0.2 40)' },
-    { category: 'Utilities', categoryAr: 'الخدمات', amount: 12000, percentage: 8, color: 'oklch(0.65 0.15 310)' },
-    { category: 'Insurance', categoryAr: 'التأمين', amount: 8500, percentage: 6, color: 'oklch(0.55 0.15 260)' },
+  const expenseBreakdown: ExpenseItem[] = [
+    { labelKey: 'accounting.cat.staffSalaries', amount: 145000, percentage: 62, color: 'oklch(0.495 0.09 195)' },
+    { labelKey: 'accounting.cat.medicalSupplies', amount: 42000, percentage: 28, color: 'oklch(0.65 0.15 140)' },
+    { labelKey: 'accounting.cat.equipment', amount: 25000, percentage: 17, color: 'oklch(0.6 0.2 40)' },
+    { labelKey: 'accounting.cat.utilities', amount: 12000, percentage: 8, color: 'oklch(0.65 0.15 310)' },
+    { labelKey: 'accounting.cat.insurance', amount: 8500, percentage: 6, color: 'oklch(0.55 0.15 260)' },
   ]
 
   return (
@@ -314,26 +408,24 @@ export function AccountingPage() {
       {/* ── Page Header ── */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">{isAr ? 'المحاسبة المالية' : 'Financial Accounting'}</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">{t('accounting.title')}</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            {isAr ? 'إدارة الحسابات المالية والإيرادات والمصروفات والتقارير' : 'Revenue tracking, expenses, cash flow, and financial reports'}
-            </p>
-          </div>
-          <div className="mt-2">
-            <Badge variant="secondary" className="text-[10px]">
-              {isAr
-                ? 'بعض الرسوم البيانية بيانات توضيحية (الإيرادات، التدفق النقدي، الميزانية، أعمال الذمم المدينة) — الحسابات والقيود لحظيّة'
-                : 'Demo analytics: Revenue, Cash Flow, Budget & AR Aging charts are sample data — Accounts & Journal are live'}
-            </Badge>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            {t('accounting.subtitle')}
+          </p>
+        </div>
+        <div className="mt-2">
+          <Badge variant="secondary" className="text-[10px]">
+            {t('accounting.demoAnalyticsNote')}
+          </Badge>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           <Button variant="outline" size="sm">
             <Download className="w-4 h-4 me-2" />
-            {isAr ? 'تصدير' : 'Export'}
+            {t('common.export')}
           </Button>
           <Button size="sm" className="bg-[#038387] hover:bg-[#038387]/90 text-white">
             <Plus className="w-4 h-4 me-2" />
-            {isAr ? 'قيد جديد' : 'New Entry'}
+            {t('accounting.newEntry')}
           </Button>
         </div>
       </div>
@@ -354,12 +446,12 @@ export function AccountingPage() {
                 size="sm"
                 className={
                   action.variant === 'default'
-                    ? 'bg-[#038387] hover:bg-[#038387]/90 text-white shadow-sm'
-                    : 'hover:border-[#038387]/30 hover:text-[#038387] hover:bg-[#038387]/5'
+                    ? 'bg-[#038387] hover:bg-[#038387]/90 text-white shadow-sm h-11 w-11 lg:h-9 lg:w-auto'
+                    : 'hover:border-[#038387]/30 hover:text-[#038387] hover:bg-[#038387]/5 h-11 w-11 lg:h-9 lg:w-auto'
                 }
               >
                 <Icon className="w-4 h-4 me-1.5" />
-                <span className="hidden sm:inline">{action.label}</span>
+                <span className="hidden sm:inline">{t(action.labelKey)}</span>
               </Button>
             )
           })}
@@ -372,7 +464,7 @@ export function AccountingPage() {
           const Icon = kpi.icon
           return (
             <motion.div
-              key={kpi.label}
+              key={kpi.labelKey}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
@@ -382,8 +474,8 @@ export function AccountingPage() {
                   <div className="flex items-start justify-between">
                     <div className="space-y-1.5">
                       <p className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
-                        {kpi.label}
-                        {kpi.demo && <DemoBadge isAr={isAr} />}
+                        {t(kpi.labelKey)}
+                        {kpi.demo && <DemoBadge t={t} />}
                       </p>
                       <p className="text-2xl sm:text-3xl font-extrabold tracking-tight">{kpi.value}</p>
                       <div className="flex items-center gap-1">
@@ -411,10 +503,10 @@ export function AccountingPage() {
       {/* ── Tabs: Overview | Cash Flow | Budget | Journal ── */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="flex-wrap">
-          <TabsTrigger value="overview">{isAr ? 'نظرة عامة' : 'Overview'}</TabsTrigger>
-          <TabsTrigger value="cashflow">{isAr ? 'التدفق النقدي' : 'Cash Flow'}</TabsTrigger>
-          <TabsTrigger value="budget">{isAr ? 'الميزانية' : 'Budget vs Actual'}</TabsTrigger>
-          <TabsTrigger value="journal">{isAr ? 'القيود' : 'Journal Entries'}</TabsTrigger>
+          <TabsTrigger value="overview">{t('accounting.tab.overview')}</TabsTrigger>
+          <TabsTrigger value="cashflow">{t('accounting.tab.cashflow')}</TabsTrigger>
+          <TabsTrigger value="budget">{t('accounting.tab.budget')}</TabsTrigger>
+          <TabsTrigger value="journal">{t('accounting.tab.journal')}</TabsTrigger>
         </TabsList>
 
         {/* ══════════════════════════════════
@@ -427,8 +519,8 @@ export function AccountingPage() {
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-base font-semibold">{isAr ? 'الملخص المالي الشهري' : 'Monthly Financial Summary'}</CardTitle>
-                    <CardDescription className="text-xs mt-0.5">{isAr ? 'الإيرادات مقابل المصروفات - 12 شهر' : 'Revenue vs Expenses - 12 months'}</CardDescription>
+                    <CardTitle className="text-base font-semibold">{t('accounting.monthlySummary')}</CardTitle>
+                    <CardDescription className="text-xs mt-0.5">{t('accounting.monthlySummarySub')}</CardDescription>
                   </div>
                   <Badge variant="secondary" className="text-xs">
                     <TrendingUp className="w-3 h-3 me-1" />
@@ -439,7 +531,7 @@ export function AccountingPage() {
               <CardContent className="pt-2">
                 <div className="h-[320px]">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={monthlyFinancials} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                    <AreaChart data={monthlyFinancials.map(m => ({ ...m, month: fmtMonthShort(m.month, language) }))} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
                       <defs>
                         <linearGradient id="colorRevenueAcc" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#038387" stopOpacity={0.3} />
@@ -453,9 +545,9 @@ export function AccountingPage() {
                       <CartesianGrid strokeDasharray="3 3" className="stroke-muted/50" />
                       <XAxis dataKey="month" tick={{ fontSize: 11 }} className="text-muted-foreground" />
                       <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                      <Tooltip content={<CustomTooltip />} />
-                      <Area type="monotone" dataKey="revenue" stroke="#038387" fillOpacity={1} fill="url(#colorRevenueAcc)" strokeWidth={2} name={isAr ? 'الإيرادات' : 'Revenue'} />
-                      <Area type="monotone" dataKey="expenses" stroke="#f97316" fillOpacity={1} fill="url(#colorExpensesAcc)" strokeWidth={2} name={isAr ? 'المصروفات' : 'Expenses'} />
+                      <Tooltip content={<CustomTooltip lang={language} />} />
+                      <Area type="monotone" dataKey="revenue" stroke="#038387" fillOpacity={1} fill="url(#colorRevenueAcc)" strokeWidth={2} name={t('dashboard.revenue')} />
+                      <Area type="monotone" dataKey="expenses" stroke="#f97316" fillOpacity={1} fill="url(#colorExpensesAcc)" strokeWidth={2} name={t('dashboard.expenses')} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
@@ -472,12 +564,12 @@ export function AccountingPage() {
                     <div className="flex items-center gap-2">
                       <PieChartIcon className="w-4 h-4 text-[#038387]" />
                       <div>
-                        <CardTitle className="text-base font-semibold">{isAr ? 'توزيع الإيرادات' : 'Revenue Breakdown'}</CardTitle>
-                        <CardDescription className="text-xs mt-0.5">{isAr ? 'حسب مصدر الإيرادات' : 'By revenue source'}</CardDescription>
+                        <CardTitle className="text-base font-semibold">{t('accounting.revenueBreakdown')}</CardTitle>
+                        <CardDescription className="text-xs mt-0.5">{t('accounting.revenueBreakdownSub')}</CardDescription>
                       </div>
                     </div>
                     <Badge variant="secondary" className="text-xs">
-                      ${(revenueBreakdown.reduce((s, r) => s + r.value, 0) / 1000).toFixed(0)}K {isAr ? 'إجمالي' : 'total'}
+                      ${fmtNumber(revenueBreakdown.reduce((s, r) => s + r.value, 0) / 1000, language, { maximumFractionDigits: 0 })}K {t('accounting.total')}
                     </Badge>
                   </div>
                 </CardHeader>
@@ -515,7 +607,11 @@ export function AccountingPage() {
                           ))}
                         </Pie>
                         <Tooltip
-                          formatter={(value: number) => `$${value.toLocaleString()}`}
+                          formatter={(value: number) => fmtCurrency(value, language, 'USD')}
+                          labelFormatter={(label) => {
+                            const item = revenueBreakdown.find(r => r.name === label)
+                            return item ? t(item.labelKey) : String(label)
+                          }}
                           contentStyle={{
                             borderRadius: '8px',
                             border: '1px solid oklch(0.91 0.005 180)',
@@ -529,11 +625,9 @@ export function AccountingPage() {
                           iconSize={8}
                           formatter={(value: string) => {
                             const item = revenueBreakdown.find(r => r.name === value)
-                            const arItem = revenueBreakdown.find(r => r.nameAr === value)
-                            const displayVal = item || arItem
-                            return displayVal ? (
+                            return item ? (
                               <span className="text-xs text-muted-foreground">
-                                {isAr ? (item?.nameAr || value) : value}
+                                {t(item.labelKey)}
                               </span>
                             ) : value
                           }}
@@ -552,7 +646,7 @@ export function AccountingPage() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <ArrowRightLeft className="w-4 h-4 text-[#038387]" />
-                      <CardTitle className="text-base font-semibold">{isAr ? 'المعاملات الأخيرة' : 'Recent Transactions'}</CardTitle>
+                      <CardTitle className="text-base font-semibold">{t('accounting.recentTransactions')}</CardTitle>
                     </div>
                     <Badge variant="secondary" className="text-xs">{recentTransactions.length}</Badge>
                   </div>
@@ -570,14 +664,14 @@ export function AccountingPage() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium truncate">{txn.description}</p>
-                            <p className="text-[10px] text-muted-foreground">{txn.date} · {txn.method}</p>
+                            <p className="text-[10px] text-muted-foreground">{fmtDate(txn.date, language)} · {txn.method}</p>
                           </div>
-                          <div className="text-right shrink-0">
+                          <div className="text-end shrink-0">
                             <p className={`text-sm font-semibold tabular-nums ${txn.type === 'income' ? 'text-emerald-600' : 'text-rose-600'}`}>
-                              {txn.type === 'income' ? '+' : '-'}${txn.amount.toLocaleString()}
+                              {txn.type === 'income' ? '+' : '-'}{fmtNumber(txn.amount, language)}
                             </p>
                             <Badge variant="secondary" className={`text-[10px] px-1.5 py-0 ${txn.status === 'completed' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>
-                              {txn.status === 'completed' ? (isAr ? 'مكتمل' : 'Done') : (isAr ? 'معلق' : 'Pending')}
+                              {t(txnStatusKey(txn.status))}
                             </Badge>
                           </div>
                         </div>
@@ -596,19 +690,19 @@ export function AccountingPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Landmark className="w-4 h-4 text-[#038387]" />
-                    <CardTitle className="text-base font-semibold">{isAr ? 'الدليل المحاسبي (Laravel API)' : 'Chart of Accounts (Laravel API)'}</CardTitle>
+                    <CardTitle className="text-base font-semibold">{t('accounting.chartOfAccounts')}</CardTitle>
                   </div>
-                  <Badge variant="secondary" className="text-xs">{realAccounts.length} {isAr ? 'حساب' : 'accounts'}</Badge>
+                  <Badge variant="secondary" className="text-xs">{t('accounting.accountsCount', { n: fmtNumber(realAccounts.length, language) })}</Badge>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
                 <ScrollArea className="h-[360px]">
                   {isAccountsLoading ? (
-                    <div className="p-8 text-center text-sm text-muted-foreground">{isAr ? 'جاري التحميل...' : 'Loading accounts...'}</div>
+                    <div className="p-8 text-center text-sm text-muted-foreground">{t('accounting.loadingAccounts')}</div>
                   ) : accountsError ? (
-                    <div className="p-8 text-center text-sm text-rose-500">{isAr ? 'خطأ في تحميل الحسابات' : 'Error loading accounts'}</div>
+                    <div className="p-8 text-center text-sm text-rose-500">{t('accounting.failedToLoadAccounts')}</div>
                   ) : realAccounts.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-muted-foreground">{isAr ? 'لا توجد حسابات' : 'No accounts found'}</div>
+                    <div className="p-8 text-center text-sm text-muted-foreground">{t('accounting.noAccounts')}</div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0">
                       {realAccounts.map((account) => (
@@ -620,10 +714,10 @@ export function AccountingPage() {
                               <p className="text-sm font-medium truncate">{account.name}</p>
                             </div>
                             <Badge variant="secondary" className="text-[10px] px-1.5 py-0 mt-0.5">
-                              {account.type}
+                              {accountTypeLabel(account.type, t)}
                             </Badge>
                           </div>
-                          <p className="text-sm font-semibold tabular-nums">${Number(account.balance || 0).toLocaleString()}</p>
+                          <p className="text-sm font-semibold tabular-nums">{fmtCurrency(Number(account.balance || 0), language, 'USD')}</p>
                         </div>
                       ))}
                     </div>
@@ -641,29 +735,29 @@ export function AccountingPage() {
                   <div className="flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-amber-500" />
                     <div>
-                      <CardTitle className="text-base font-semibold">{isAr ? 'تحليل شيخوخة الذمم المدينة' : 'Accounts Receivable Aging'}</CardTitle>
-                      <CardDescription className="text-xs mt-0.5">{isAr ? 'توزيع المبالغ المستحقة حسب الفترة' : 'Outstanding receivables by age bucket'}</CardDescription>
+                      <CardTitle className="text-base font-semibold">{t('accounting.arAging')}</CardTitle>
+                      <CardDescription className="text-xs mt-0.5">{t('accounting.arAgingSub')}</CardDescription>
                     </div>
                   </div>
                   <Badge variant="secondary" className="text-xs">
                     <Wallet className="w-3 h-3 me-1" />
-                    ${totalARAging.toLocaleString()} {isAr ? 'إجمالي' : 'total'}
+                    {fmtCurrency(totalARAging, language, 'USD')} {t('accounting.total')}
                   </Badge>
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
                   {arAgingBuckets.map((bucket) => (
-                    <div key={bucket.label} className="space-y-1.5">
+                    <div key={bucket.labelKey} className="space-y-1.5">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <div className={`w-3 h-3 rounded-full ${bucket.bgColor}`} />
-                          <span className="text-sm font-medium">{isAr ? bucket.labelAr : bucket.label}</span>
-                          <span className="text-[10px] text-muted-foreground font-mono">{bucket.days} {isAr ? 'يوم' : 'days'}</span>
+                          <span className="text-sm font-medium">{t(bucket.labelKey)}</span>
+                          <span className="text-[10px] text-muted-foreground font-mono">{bucket.days} {t('accounting.days')}</span>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="text-sm font-semibold tabular-nums">${bucket.amount.toLocaleString()}</span>
-                          <span className="text-xs text-muted-foreground tabular-nums w-10 text-right">{bucket.percentage.toFixed(1)}%</span>
+                          <span className="text-sm font-semibold tabular-nums">{fmtCurrency(bucket.amount, language, 'USD')}</span>
+                          <span className="text-xs text-muted-foreground tabular-nums w-10 text-end">{fmtNumber(bucket.percentage, language, { maximumFractionDigits: 1 })}%</span>
                         </div>
                       </div>
                       <div className="h-3 bg-muted rounded-full overflow-hidden">
@@ -684,21 +778,21 @@ export function AccountingPage() {
                   <div className="flex items-center gap-1 rounded-full overflow-hidden h-4">
                     {arAgingBuckets.map((bucket) => (
                       <motion.div
-                        key={bucket.label}
+                        key={bucket.labelKey}
                         className="h-full"
                         style={{ backgroundColor: bucket.color, width: `${bucket.percentage}%` }}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.5 }}
-                        title={`${bucket.label}: ${bucket.percentage}%`}
+                        title={`${t(bucket.labelKey)}: ${fmtNumber(bucket.percentage, language, { maximumFractionDigits: 1 })}%`}
                       />
                     ))}
                   </div>
                   <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-2">
                     {arAgingBuckets.map((bucket) => (
-                      <span key={bucket.label} className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <span key={bucket.labelKey} className="flex items-center gap-1 text-[10px] text-muted-foreground">
                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: bucket.color }} />
-                        {isAr ? bucket.labelAr : bucket.label}
+                        {t(bucket.labelKey)}
                       </span>
                     ))}
                   </div>
@@ -720,13 +814,13 @@ export function AccountingPage() {
                   <div className="flex items-center gap-2">
                     <BarChart3 className="w-4 h-4 text-[#038387]" />
                     <div>
-                      <CardTitle className="text-base font-semibold">{isAr ? 'بيان التدفق النقدي' : 'Cash Flow Statement'}</CardTitle>
-                      <CardDescription className="text-xs mt-0.5">{isAr ? 'الرصيد الافتتاحي ← التدفقات النقدية ← الرصيد الختامي' : 'Opening Balance → Cash Flows → Closing Balance'}</CardDescription>
+                      <CardTitle className="text-base font-semibold">{t('accounting.cashFlowStatement')}</CardTitle>
+                      <CardDescription className="text-xs mt-0.5">{t('accounting.cashFlowStatementSub')}</CardDescription>
                     </div>
                   </div>
                   <Badge variant="secondary" className="text-xs">
                     <CircleDollarSign className="w-3 h-3 me-1" />
-                    ${closingBalance.toLocaleString()} {isAr ? 'ختامي' : 'closing'}
+                    {fmtCurrency(closingBalance, language, 'USD')} {t('accounting.closing')}
                   </Badge>
                 </div>
               </CardHeader>
@@ -737,7 +831,7 @@ export function AccountingPage() {
                       <CartesianGrid strokeDasharray="3 3" className="stroke-muted/50" />
                       <XAxis dataKey="name" tick={{ fontSize: 10 }} className="text-muted-foreground" />
                       <YAxis tick={{ fontSize: 10 }} className="text-muted-foreground" />
-                      <Tooltip content={<CustomTooltip />} />
+                      <Tooltip content={<CustomTooltip lang={language} />} />
                       <ReferenceLine y={0} stroke="hsl(var(--border))" />
                       <Bar dataKey="inflowValue" stackId="a" fill="#10B981" radius={[4, 4, 0, 0]} isAnimationActive />
                       <Bar dataKey="inflowBase" stackId="a" fill="#038387" opacity={0.15} />
@@ -749,15 +843,15 @@ export function AccountingPage() {
                 <div className="flex items-center justify-center gap-4 mt-2">
                   <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                     <span className="w-2.5 h-2.5 rounded bg-emerald-500" />
-                    {isAr ? 'تدفقات داخلة' : 'Inflows'}
+                    {t('accounting.inflows')}
                   </span>
                   <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                     <span className="w-2.5 h-2.5 rounded bg-red-500" />
-                    {isAr ? 'تدفقات خارجة' : 'Outflows'}
+                    {t('accounting.outflows')}
                   </span>
                   <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                     <span className="w-2.5 h-2.5 rounded bg-[#038387]/15" />
-                    {isAr ? 'أرصدة' : 'Balances'}
+                    {t('accounting.balances')}
                   </span>
                 </div>
               </CardContent>
@@ -773,9 +867,9 @@ export function AccountingPage() {
                     <div className="w-8 h-8 rounded-lg bg-[#038387]/10 flex items-center justify-center">
                       <Wallet className="w-4 h-4 text-[#038387]" />
                     </div>
-                    <span className="text-xs text-muted-foreground font-medium">{isAr ? 'الرصيد الافتتاحي' : 'Opening Balance'}</span>
+                    <span className="text-xs text-muted-foreground font-medium">{t('accounting.openingBalance')}</span>
                   </div>
-                  <p className="text-2xl font-extrabold tabular-nums text-[#038387]">${cashFlowData.openingBalance.toLocaleString()}</p>
+                  <p className="text-2xl font-extrabold tabular-nums text-[#038387]">{fmtCurrency(cashFlowData.openingBalance, language, 'USD')}</p>
                 </CardContent>
               </Card>
             </motion.div>
@@ -786,14 +880,14 @@ export function AccountingPage() {
                     <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
                       <TrendingUp className="w-4 h-4 text-emerald-600" />
                     </div>
-                    <span className="text-xs text-muted-foreground font-medium">{isAr ? 'إجمالي التدفقات الداخلة' : 'Total Inflows'}</span>
+                    <span className="text-xs text-muted-foreground font-medium">{t('accounting.totalInflows')}</span>
                   </div>
-                  <p className="text-2xl font-extrabold tabular-nums text-emerald-600">+${totalInflows.toLocaleString()}</p>
+                  <p className="text-2xl font-extrabold tabular-nums text-emerald-600">+{fmtCurrency(totalInflows, language, 'USD')}</p>
                   <div className="mt-2 space-y-1">
                     {cashFlowData.inflows.map((inf, i) => (
                       <div key={i} className="flex justify-between text-[10px]">
-                        <span className="text-muted-foreground">{isAr ? inf.categoryAr : inf.category}</span>
-                        <span className="font-medium tabular-nums">${inf.amount.toLocaleString()}</span>
+                        <span className="text-muted-foreground">{t(inf.labelKey)}</span>
+                        <span className="font-medium tabular-nums">{fmtCurrency(inf.amount, language, 'USD')}</span>
                       </div>
                     ))}
                   </div>
@@ -807,14 +901,14 @@ export function AccountingPage() {
                     <div className="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center">
                       <TrendingDown className="w-4 h-4 text-rose-600" />
                     </div>
-                    <span className="text-xs text-muted-foreground font-medium">{isAr ? 'إجمالي التدفقات الخارجة' : 'Total Outflows'}</span>
+                    <span className="text-xs text-muted-foreground font-medium">{t('accounting.totalOutflows')}</span>
                   </div>
-                  <p className="text-2xl font-extrabold tabular-nums text-rose-600">-${totalOutflows.toLocaleString()}</p>
+                  <p className="text-2xl font-extrabold tabular-nums text-rose-600">-{fmtCurrency(totalOutflows, language, 'USD')}</p>
                   <div className="mt-2 space-y-1">
                     {cashFlowData.outflows.map((out, i) => (
                       <div key={i} className="flex justify-between text-[10px]">
-                        <span className="text-muted-foreground">{isAr ? out.categoryAr : out.category}</span>
-                        <span className="font-medium tabular-nums">${out.amount.toLocaleString()}</span>
+                        <span className="text-muted-foreground">{t(out.labelKey)}</span>
+                        <span className="font-medium tabular-nums">{fmtCurrency(out.amount, language, 'USD')}</span>
                       </div>
                     ))}
                   </div>
@@ -829,13 +923,10 @@ export function AccountingPage() {
               <div className="bg-gradient-to-r from-[#038387] to-[#0EA5A9] p-5 text-white">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium opacity-80">{isAr ? 'الرصيد الختامي' : 'Closing Balance'}</p>
-                    <p className="text-3xl font-extrabold tabular-nums mt-1">${closingBalance.toLocaleString()}</p>
+                    <p className="text-sm font-medium opacity-80">{t('accounting.closingBalance')}</p>
+                    <p className="text-3xl font-extrabold tabular-nums mt-1">{fmtCurrency(closingBalance, language, 'USD')}</p>
                     <p className="text-xs opacity-70 mt-1">
-                      {isAr
-                        ? `صافي التدفق النقدي: +$${(totalInflows - totalOutflows).toLocaleString()}`
-                        : `Net Cash Flow: +$${(totalInflows - totalOutflows).toLocaleString()}`
-                      }
+                      {t('accounting.netCashFlow', { amount: fmtCurrency(totalInflows - totalOutflows, language, 'USD') })}
                     </p>
                   </div>
                   <div className="hidden sm:flex items-center gap-2">
@@ -857,25 +948,25 @@ export function AccountingPage() {
             <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
               <Card className="medical-card">
                 <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground font-medium">{isAr ? 'إجمالي الميزانية' : 'Total Budget'}</p>
-                  <p className="text-xl font-extrabold tabular-nums mt-1">${totalBudget.toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground font-medium">{t('accounting.totalBudget')}</p>
+                  <p className="text-xl font-extrabold tabular-nums mt-1">{fmtCurrency(totalBudget, language, 'USD')}</p>
                 </CardContent>
               </Card>
             </motion.div>
             <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
               <Card className="medical-card">
                 <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground font-medium">{isAr ? 'إجمالي المصروف الفعلي' : 'Total Actual Spent'}</p>
-                  <p className="text-xl font-extrabold tabular-nums mt-1">${totalActual.toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground font-medium">{t('accounting.totalActualSpent')}</p>
+                  <p className="text-xl font-extrabold tabular-nums mt-1">{fmtCurrency(totalActual, language, 'USD')}</p>
                 </CardContent>
               </Card>
             </motion.div>
             <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
               <Card className="medical-card">
                 <CardContent className="p-4">
-                  <p className="text-xs text-muted-foreground font-medium">{isAr ? 'الفرق الإجمالي' : 'Total Variance'}</p>
+                  <p className="text-xs text-muted-foreground font-medium">{t('accounting.totalVariance')}</p>
                   <p className={`text-xl font-extrabold tabular-nums mt-1 ${totalBudget - totalActual >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {totalBudget - totalActual >= 0 ? '+' : '-'}${Math.abs(totalBudget - totalActual).toLocaleString()}
+                    {totalBudget - totalActual >= 0 ? '+' : ''}{fmtCurrency(totalBudget - totalActual, language, 'USD')}
                   </p>
                 </CardContent>
               </Card>
@@ -904,7 +995,7 @@ export function AccountingPage() {
                         <div className="flex items-center gap-2">
                           <span className="text-lg">{dept.icon}</span>
                           <div>
-                            <p className="text-sm font-semibold">{isAr ? dept.departmentAr : dept.department}</p>
+                            <p className="text-sm font-semibold">{t(dept.labelKey)}</p>
                           </div>
                         </div>
                         <Badge
@@ -916,46 +1007,46 @@ export function AccountingPage() {
                           }`}
                         >
                           {isOverBudget ? (
-                            <><ArrowUpRight className="w-3 h-3 me-0.5" />{isAr ? 'أعلى' : 'Over'}</>
+                            <><ArrowUpRight className="w-3 h-3 me-0.5" />{t('accounting.overBudget')}</>
                           ) : (
-                            <><ArrowDownRight className="w-3 h-3 me-0.5" />{isAr ? 'أقل' : 'Under'}</>
+                            <><ArrowDownRight className="w-3 h-3 me-0.5" />{t('accounting.underBudget')}</>
                           )}
                         </Badge>
                       </div>
 
                       <div className="space-y-1.5">
                         <div className="flex justify-between text-xs">
-                          <span className="text-muted-foreground">{isAr ? 'الميزانية' : 'Budget'}</span>
-                          <span className="font-semibold tabular-nums">${dept.budget.toLocaleString()}</span>
+                          <span className="text-muted-foreground">{t('accounting.budget')}</span>
+                          <span className="font-semibold tabular-nums">{fmtCurrency(dept.budget, language, 'USD')}</span>
                         </div>
                         <div className="flex justify-between text-xs">
-                          <span className="text-muted-foreground">{isAr ? 'المصروف الفعلي' : 'Actual'}</span>
-                          <span className="font-semibold tabular-nums">${dept.actual.toLocaleString()}</span>
+                          <span className="text-muted-foreground">{t('accounting.actual')}</span>
+                          <span className="font-semibold tabular-nums">{fmtCurrency(dept.actual, language, 'USD')}</span>
                         </div>
                         <div className="flex justify-between text-xs">
-                          <span className="text-muted-foreground">{isAr ? 'الفرق' : 'Variance'}</span>
+                          <span className="text-muted-foreground">{t('accounting.variance')}</span>
                           <span className={`font-bold tabular-nums ${isOverBudget ? 'text-rose-600' : 'text-emerald-600'}`}>
-                            {variance >= 0 ? '+' : ''}${variance.toLocaleString()} ({variancePct}%)
+                            {variance >= 0 ? '+' : ''}{fmtCurrency(variance, language, 'USD')} ({fmtNumber(Number(variancePct), language, { maximumFractionDigits: 1 })}%)
                           </span>
                         </div>
                       </div>
 
                       <div className="space-y-1">
                         <div className="flex justify-between text-[10px]">
-                          <span className="text-muted-foreground">{isAr ? 'نسبة الاستخدام' : 'Utilization'}</span>
-                          <span className="font-medium tabular-nums">{utilization}%</span>
+                          <span className="text-muted-foreground">{t('accounting.utilization')}</span>
+                          <span className="font-medium tabular-nums">{fmtNumber(Number(utilization), language, { maximumFractionDigits: 0 })}%</span>
                         </div>
-                    <div className="h-2 bg-muted rounded-full overflow-hidden">
-                      <motion.div
-                        className="h-full rounded-full"
-                        style={{
-                          backgroundColor: isOverBudget ? '#EF4444' : '#10B981',
-                        }}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${Math.min(Number(utilization), 100)}%` }}
-                        transition={{ duration: 0.6, delay: index * 0.05 + 0.2 }}
-                      />
-                    </div>
+                        <div className="h-2 bg-muted rounded-full overflow-hidden">
+                          <motion.div
+                            className="h-full rounded-full"
+                            style={{
+                              backgroundColor: isOverBudget ? '#EF4444' : '#10B981',
+                            }}
+                            initial={{ width: 0 }}
+                            animate={{ width: `${Math.min(Number(utilization), 100)}%` }}
+                            transition={{ duration: 0.6, delay: index * 0.05 + 0.2 }}
+                          />
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -976,23 +1067,23 @@ export function AccountingPage() {
                   <div className="flex items-center gap-2">
                     <ClipboardList className="w-4 h-4 text-[#038387]" />
                     <div>
-                      <CardTitle className="text-base font-semibold">{isAr ? 'القيود اليومية' : 'Journal Entries'}</CardTitle>
-                      <CardDescription className="text-xs mt-0.5">{isAr ? 'أحدث القيود المحاسبية المسجلة' : 'Recent accounting journal entries'}</CardDescription>
+                      <CardTitle className="text-base font-semibold">{t('accounting.journalEntries')}</CardTitle>
+                      <CardDescription className="text-xs mt-0.5">{t('accounting.journalEntriesSub')}</CardDescription>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="secondary" className="text-xs">{realJournalEntries.length} {isAr ? 'قيود' : 'entries'}</Badge>
+                    <Badge variant="secondary" className="text-xs">{t('accounting.entriesCount', { n: fmtNumber(realJournalEntries.length, language) })}</Badge>
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
                 <ScrollArea className="h-[520px]">
                   {isJournalLoading ? (
-                    <div className="p-8 text-center text-sm text-muted-foreground">{isAr ? 'جاري تحميل قيود اليومية...' : 'Loading journal entries...'}</div>
+                    <div className="p-8 text-center text-sm text-muted-foreground">{t('accounting.loadingJournal')}</div>
                   ) : journalError ? (
-                    <div className="p-8 text-center text-sm text-rose-500">{isAr ? 'خطأ في تحميل قيود اليومية' : 'Error loading journal entries'}</div>
+                    <div className="p-8 text-center text-sm text-rose-500">{t('accounting.failedToLoadJournal')}</div>
                   ) : realJournalEntries.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-muted-foreground">{isAr ? 'لا توجد قيود يومية' : 'No journal entries found'}</div>
+                    <div className="p-8 text-center text-sm text-muted-foreground">{t('accounting.noJournalEntries')}</div>
                   ) : (
                     <>
                       {/* Desktop Table */}
@@ -1000,19 +1091,19 @@ export function AccountingPage() {
                         <table className="w-full text-sm">
                           <thead>
                             <tr className="border-b bg-muted/30">
-                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'التاريخ' : 'Date'}</th>
-                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'الوصف' : 'Description'}</th>
-                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'مدين' : 'Debit'}</th>
-                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'دائن' : 'Credit'}</th>
-                              <th className="text-end px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'المبلغ' : 'Amount'}</th>
-                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'المرجع' : 'Ref'}</th>
-                              <th className="text-center px-4 py-2.5 text-xs font-semibold text-muted-foreground">{isAr ? 'الحالة' : 'Status'}</th>
+                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{t('common.date')}</th>
+                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{t('accounting.col.description')}</th>
+                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{t('accounting.col.debit')}</th>
+                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{t('accounting.col.credit')}</th>
+                              <th className="text-end px-4 py-2.5 text-xs font-semibold text-muted-foreground">{t('common.amount')}</th>
+                              <th className="text-start px-4 py-2.5 text-xs font-semibold text-muted-foreground">{t('accounting.col.ref')}</th>
+                              <th className="text-center px-4 py-2.5 text-xs font-semibold text-muted-foreground">{t('common.status')}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y">
                             {realJournalEntries.map((entry) => (
                               <tr key={entry.uuid} className="hover:bg-muted/20 transition-colors cursor-pointer">
-                                <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums whitespace-nowrap">{entry.date}</td>
+                                <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums whitespace-nowrap">{fmtDate(entry.date, language)}</td>
                                 <td className="px-4 py-3">
                                   <p className="text-xs font-medium truncate max-w-[200px]">{entry.description || '-'}</p>
                                 </td>
@@ -1023,13 +1114,13 @@ export function AccountingPage() {
                                   <Badge variant="secondary" className="text-[10px] font-mono">{entry.lines?.[1]?.account_code || '4000'}</Badge>
                                 </td>
                                 <td className="px-4 py-3 text-end">
-                                  <span className="text-xs font-bold tabular-nums">${Number(entry.lines?.[0]?.debit || 0).toLocaleString()}</span>
+                                  <span className="text-xs font-bold tabular-nums">{fmtCurrency(Number(entry.lines?.[0]?.debit || 0), language, 'USD')}</span>
                                 </td>
                                 <td className="px-4 py-3">
                                   <span className="text-[10px] font-mono text-muted-foreground">{entry.entry_number}</span>
                                 </td>
                                 <td className="px-4 py-3 text-center">
-                                  <JournalStatusBadge status={entry.status} isAr={isAr} />
+                                  <JournalStatusBadge status={entry.status} t={t} />
                                 </td>
                               </tr>
                             ))}
@@ -1044,11 +1135,11 @@ export function AccountingPage() {
                             <div className="flex items-start justify-between">
                               <div className="space-y-0.5">
                                 <p className="text-sm font-medium">{entry.description || '-'}</p>
-                                <p className="text-[10px] text-muted-foreground">{entry.date} · {entry.entry_number}</p>
+                                <p className="text-[10px] text-muted-foreground">{fmtDate(entry.date, language)} · {entry.entry_number}</p>
                               </div>
-                              <JournalStatusBadge status={entry.status} isAr={isAr} />
+                              <JournalStatusBadge status={entry.status} t={t} />
                             </div>
-                            <p className="text-sm font-bold tabular-nums text-[#038387]">${Number(entry.lines?.[0]?.debit || 0).toLocaleString()}</p>
+                            <p className="text-sm font-bold tabular-nums text-[#038387]">{fmtCurrency(Number(entry.lines?.[0]?.debit || 0), language, 'USD')}</p>
                           </div>
                         ))}
                       </div>
@@ -1065,17 +1156,17 @@ export function AccountingPage() {
       <div className="mt-6 space-y-4">
         <h3 className="text-base font-semibold flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-[#038387]" />
-          {isAr ? 'تحليل الإيرادات' : 'Revenue Analytics'}
+          {t('accounting.revenueAnalytics')}
         </h3>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Revenue vs Expenses Trend */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold">{isAr ? 'الإيرادات مقابل المصروفات' : 'Revenue vs Expenses'}</CardTitle>
+              <CardTitle className="text-sm font-semibold">{t('accounting.revenueVsExpenses')}</CardTitle>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={220}>
-                <AreaChart data={revenueVsExpenses}>
+                <AreaChart data={revenueVsExpenses.map(d => ({ ...d, month: fmtMonthShort(d.month, language) }))}>
                   <defs>
                     <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="oklch(0.495 0.09 195)" stopOpacity={0.3} />
@@ -1090,8 +1181,8 @@ export function AccountingPage() {
                   <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
-                  <Area type="monotone" dataKey="revenue" stroke="oklch(0.495 0.09 195)" fill="url(#revenueGrad)" strokeWidth={2} />
-                  <Area type="monotone" dataKey="expenses" stroke="oklch(0.577 0.245 27.325)" fill="url(#expenseGrad)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="revenue" name={t('dashboard.revenue')} stroke="oklch(0.495 0.09 195)" fill="url(#revenueGrad)" strokeWidth={2} />
+                  <Area type="monotone" dataKey="expenses" name={t('dashboard.expenses')} stroke="oklch(0.577 0.245 27.325)" fill="url(#expenseGrad)" strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
             </CardContent>
@@ -1100,18 +1191,18 @@ export function AccountingPage() {
           {/* Expense Breakdown */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold">{isAr ? 'توزيع المصروفات' : 'Expense Breakdown'}</CardTitle>
+              <CardTitle className="text-sm font-semibold">{t('accounting.expenseBreakdown')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
                 {expenseBreakdown.map(item => (
-                  <div key={item.category} className="space-y-1">
+                  <div key={item.labelKey} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className="flex items-center gap-2">
                         <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                        {isAr ? item.categoryAr : item.category}
+                        {t(item.labelKey)}
                       </span>
-                      <span className="font-semibold tabular-nums">${item.amount.toLocaleString()}</span>
+                      <span className="font-semibold tabular-nums">{fmtCurrency(item.amount, language, 'USD')}</span>
                     </div>
                     <div className="h-2 rounded-full bg-muted overflow-hidden">
                       <div className="h-full rounded-full transition-all duration-700" style={{ width: `${item.percentage}%`, backgroundColor: item.color }} />

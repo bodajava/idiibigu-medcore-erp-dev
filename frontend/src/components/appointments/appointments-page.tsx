@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import { useAppStore } from '@/store/app-store'
+import { useT, fmtNumber, fmtClock, type TranslationKey } from '@/lib/i18n'
 import { useAppointments, useDoctors } from '@/hooks/use-api'
 import type { AppointmentReadDto } from '@/lib/contracts/appointments'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -20,15 +21,36 @@ import {
   Calendar, CalendarDays, Clock, Plus, Search,
   CheckCircle2, CircleDot, Timer, AlertCircle,
   Stethoscope, MapPin, FileText, LayoutList,
+  type LucideIcon,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { AppointmentCalendar } from './appointment-calendar'
 
 type AppointmentStatus = 'all' | 'scheduled' | 'waiting' | 'in-progress' | 'completed' | 'cancelled' | 'no-show'
 
+function statusKey(raw: string): TranslationKey {
+  switch (raw) {
+    case 'in-progress': return 'status.inProgress'
+    case 'no-show': return 'status.noShow'
+    default: return `status.${raw}` as TranslationKey
+  }
+}
+
+function typeKey(raw: string): TranslationKey {
+  return `apptType.${raw}` as TranslationKey
+}
+
+interface KpiCard {
+  labelKey: TranslationKey
+  value: number
+  icon: LucideIcon
+  color: string
+  bg: string
+}
+
 export function AppointmentsPage() {
   const { language, setCurrentPage, setSelectedPatientId, openAppointmentDialog } = useAppStore()
-  const isAr = language === 'ar'
+  const t = useT()
 
   const { data: appointments = [], isLoading, isError, refetch } = useAppointments()
   const { data: doctors = [] } = useDoctors()
@@ -65,44 +87,44 @@ export function AppointmentsPage() {
     return counts
   }, [appointments])
 
-  const kpiCards = [
+  const kpiCards: KpiCard[] = [
     {
-      label: isAr ? 'إجمالي المواعيد' : 'Total Appointments',
+      labelKey: 'appointments.kpi.total',
       value: appointments.length,
       icon: CalendarDays,
       color: 'text-[#038387]',
       bg: 'bg-[#038387]/10',
     },
     {
-      label: isAr ? 'اليوم' : "Today's",
+      labelKey: 'appointments.kpi.today',
       value: appointments.filter((a: AppointmentReadDto) => a.date === '2025-01-15').length,
       icon: Calendar,
       color: 'text-blue-600',
       bg: 'bg-blue-500/10',
     },
     {
-      label: isAr ? 'قيد التنفيذ' : 'In Progress',
+      labelKey: 'status.inProgress',
       value: appointments.filter((a: AppointmentReadDto) => a.status === 'in-progress').length,
       icon: CircleDot,
       color: 'text-amber-600',
       bg: 'bg-amber-500/10',
     },
     {
-      label: isAr ? 'مكتمل' : 'Completed',
+      labelKey: 'status.completed',
       value: appointments.filter((a: AppointmentReadDto) => a.status === 'completed').length,
       icon: CheckCircle2,
       color: 'text-emerald-600',
       bg: 'bg-emerald-500/10',
     },
     {
-      label: isAr ? 'في الانتظار' : 'Waiting',
+      labelKey: 'status.waiting',
       value: appointments.filter((a: AppointmentReadDto) => a.status === 'waiting').length,
       icon: Timer,
       color: 'text-cyan-600',
       bg: 'bg-cyan-500/10',
     },
     {
-      label: isAr ? 'ملغي/غائب' : 'Cancelled/No-show',
+      labelKey: 'appointments.kpi.cancelledNoShow',
       value:
         appointments.filter((a) => a.status === 'cancelled' || a.status === 'no-show')
           .length,
@@ -158,7 +180,7 @@ export function AppointmentsPage() {
     return (
       <Badge variant="outline" className={`text-[10px] px-2 py-0 gap-1 ${config.color} border-current/20`}>
         <Icon className="w-3 h-3" />
-        {status === 'no-show' ? 'No Show' : status.charAt(0).toUpperCase() + status.slice(1)}
+        {t(statusKey(status))}
       </Badge>
     )
   }
@@ -174,18 +196,13 @@ export function AppointmentsPage() {
     }
     return (
       <Badge className={`border-0 text-[10px] ${typeColors[type] || ''}`}>
-        {type}
+        {t(typeKey(type))}
       </Badge>
     )
   }
 
   function formatDate(dateStr: string) {
-    const date = new Date(dateStr)
-    return date.toLocaleDateString(isAr ? 'ar-SA' : 'en-US', {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-    })
+    return fmtClock(dateStr, language, { weekday: 'short', month: 'short', day: 'numeric' })
   }
 
   return (
@@ -194,12 +211,10 @@ export function AppointmentsPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">
-            {isAr ? 'المواعيد' : 'Appointments'}
+            {t('appointments.title')}
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            {isAr
-              ? 'إدارة المواعيد وجداول العيادات'
-              : 'Manage appointments and clinic schedules'}
+            {t('appointments.subtitle')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -213,7 +228,7 @@ export function AppointmentsPage() {
               }`}
             >
               <LayoutList className="w-3.5 h-3.5" />
-              {isAr ? 'قائمة' : 'List'}
+              {t('appointments.view.list')}
             </button>
             <button
               onClick={() => setViewMode('calendar')}
@@ -224,7 +239,7 @@ export function AppointmentsPage() {
               }`}
             >
               <CalendarDays className="w-3.5 h-3.5" />
-              {isAr ? 'تقويم' : 'Calendar'}
+              {t('appointments.view.calendar')}
             </button>
           </div>
           <Button
@@ -233,7 +248,7 @@ export function AppointmentsPage() {
             onClick={openAppointmentDialog}
           >
             <Plus className="w-3.5 h-3.5" />
-            {isAr ? 'موعد جديد' : 'New Appointment'}
+            {t('appointments.newAppointment')}
           </Button>
         </div>
       </div>
@@ -264,7 +279,7 @@ export function AppointmentsPage() {
                 const Icon = kpi.icon
                 return (
                   <motion.div
-                    key={kpi.label}
+                    key={kpi.labelKey}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.04 }}
@@ -274,7 +289,7 @@ export function AppointmentsPage() {
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-[10px] text-muted-foreground font-medium leading-tight">
-                              {kpi.label}
+                              {t(kpi.labelKey)}
                             </p>
                             <p className="text-xl font-bold tracking-tight mt-1">{kpi.value}</p>
                           </div>
@@ -296,14 +311,10 @@ export function AppointmentsPage() {
               <CardContent className="p-4">
                 <div className="flex flex-col md:flex-row gap-3">
                   <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
-                      placeholder={
-                        isAr
-                          ? 'ابحث بالمريض أو الطبيب أو الملاحظات...'
-                          : 'Search by patient, doctor, or notes...'
-                      }
-                      className="pl-9 h-9 text-sm"
+                      placeholder={t('appointments.searchPlaceholder')}
+                      className="ps-9 h-9 text-sm"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -317,7 +328,7 @@ export function AppointmentsPage() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="all">
-                            {isAr ? 'كل التواريخ' : 'All Dates'}
+                            {t('appointments.filter.allDates')}
                           </SelectItem>
                           {uniqueDates.map((date) => (
                             <SelectItem key={date} value={date}>
@@ -335,7 +346,7 @@ export function AppointmentsPage() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="all">
-                            {isAr ? 'كل الأطباء' : 'All Doctors'}
+                            {t('appointments.filter.allDoctors')}
                           </SelectItem>
                           {doctors.map((doc) => (
                             <SelectItem key={doc.id} value={doc.id}>
@@ -356,10 +367,10 @@ export function AppointmentsPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle className="text-base font-semibold">
-                      {isAr ? 'قائمة المواعيد' : 'Appointments List'}
+                      {t('appointments.listTitle')}
                     </CardTitle>
                     <CardDescription className="text-xs mt-0.5">
-                      {filteredAppointments.length} {isAr ? 'موعد' : 'appointments'}
+                      {t('appointments.count', { n: fmtNumber(filteredAppointments.length, language) })}
                     </CardDescription>
                   </div>
                 </div>
@@ -370,27 +381,27 @@ export function AppointmentsPage() {
                   <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
                   <TabsList className="mb-4 flex-wrap h-auto gap-1 p-1 min-w-max">
                     <TabsTrigger value="all" className="text-[11px] h-7 px-2.5 gap-1">
-                      {isAr ? 'الكل' : 'All'} ({statusCounts.all || 0})
+                      {t('common.all')} ({fmtNumber(statusCounts.all || 0, language)})
                     </TabsTrigger>
                     <TabsTrigger value="scheduled" className="text-[11px] h-7 px-2.5 gap-1">
                       <Clock className="w-3 h-3" />
-                      {isAr ? 'مجدول' : 'Scheduled'} ({statusCounts.scheduled || 0})
+                      {t('status.scheduled')} ({fmtNumber(statusCounts.scheduled || 0, language)})
                     </TabsTrigger>
                     <TabsTrigger value="waiting" className="text-[11px] h-7 px-2.5 gap-1">
                       <Timer className="w-3 h-3" />
-                      {isAr ? 'انتظار' : 'Waiting'} ({statusCounts.waiting || 0})
+                      {t('status.waiting')} ({fmtNumber(statusCounts.waiting || 0, language)})
                     </TabsTrigger>
                     <TabsTrigger value="in-progress" className="text-[11px] h-7 px-2.5 gap-1">
                       <CircleDot className="w-3 h-3" />
-                      {isAr ? 'جاري' : 'In Progress'} ({statusCounts['in-progress'] || 0})
+                      {t('status.inProgress')} ({fmtNumber(statusCounts['in-progress'] || 0, language)})
                     </TabsTrigger>
                     <TabsTrigger value="completed" className="text-[11px] h-7 px-2.5 gap-1">
                       <CheckCircle2 className="w-3 h-3" />
-                      {isAr ? 'مكتمل' : 'Completed'} ({statusCounts.completed || 0})
+                      {t('status.completed')} ({fmtNumber(statusCounts.completed || 0, language)})
                     </TabsTrigger>
                     <TabsTrigger value="cancelled" className="text-[11px] h-7 px-2.5 gap-1">
                       <AlertCircle className="w-3 h-3" />
-                      {isAr ? 'ملغي' : 'Cancelled'} ({statusCounts.cancelled || 0})
+                      {t('status.cancelled')} ({fmtNumber(statusCounts.cancelled || 0, language)})
                     </TabsTrigger>
                   </TabsList>
                   </div>
@@ -401,8 +412,8 @@ export function AppointmentsPage() {
                   {filteredAppointments.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground">
                       <Calendar className="w-10 h-10" />
-                      <p className="text-sm font-medium">{isAr ? 'لا توجد مواعيد' : 'No appointments found'}</p>
-                      <p className="text-xs">{isAr ? 'حاول تغيير الفلاتر' : 'Try adjusting your filters'}</p>
+                      <p className="text-sm font-medium">{t('appointments.empty.title')}</p>
+                      <p className="text-xs">{t('appointments.empty.subtitle')}</p>
                     </div>
                   ) : (
                     <div className="divide-y">

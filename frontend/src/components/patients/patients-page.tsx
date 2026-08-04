@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react'
 import { useAppStore } from '@/store/app-store'
+import { useT, fmtNumber, fmtCurrency, fmtDate, type TranslationKey } from '@/lib/i18n'
 import { usePatients } from '@/hooks/use-api'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -25,7 +26,7 @@ import {
 import {
   Search, Users, UserCheck, UserX, AlertTriangle, Phone, Calendar,
   ChevronLeft, ChevronRight, Download, Filter, Plus, UserCircle,
-  ArrowUpDown, ArrowUp, ArrowDown,
+  ArrowUpDown, ArrowUp, ArrowDown, type LucideIcon,
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { useSort, SortDirection } from '@/lib/use-sort'
@@ -35,6 +36,14 @@ import { toast } from 'sonner'
 import { type PatientReadDto } from '@/lib/contracts/patients'
 
 type SortableKey = 'name' | 'nationalId' | 'gender' | 'bloodType' | 'insurance' | 'lastVisit' | 'status' | 'balance'
+
+interface KpiCard {
+  labelKey: TranslationKey
+  value: number
+  icon: LucideIcon
+  color: string
+  bg: string
+}
 
 interface PatientCsvRow {
   Name: string
@@ -84,8 +93,8 @@ function SortHeader({
 }
 
 export function PatientsPage() {
-  const { language, setCurrentPage, setSelectedPatientId } = useAppStore()
-  const isAr = language === 'ar'
+  const { language, setCurrentPage, setSelectedPatientId, openPatientDialog } = useAppStore()
+  const t = useT()
 
   const { data: patients = [], isLoading, isError, refetch } = usePatients()
 
@@ -150,36 +159,34 @@ export function PatientsPage() {
       'patients',
     )
     toast.success(
-      isAr
-        ? `تم تصدير ${sortedData.length} سجل مريض بنجاح`
-        : `Exported ${sortedData.length} patient records successfully`,
+      t('patients.exportSuccess', { count: fmtNumber(sortedData.length, language) }),
     )
-  }, [sortedData, isAr])
+  }, [sortedData, t, language])
 
-  const kpiCards = [
+  const kpiCards: KpiCard[] = [
     {
-      label: isAr ? 'إجمالي المرضى' : 'Total Patients',
+      labelKey: 'patients.totalPatients',
       value: patients.length,
       icon: Users,
       color: 'text-[#038387]',
       bg: 'bg-[#038387]/10',
     },
     {
-      label: isAr ? 'نشط' : 'Active',
+      labelKey: 'status.active',
       value: activeCount,
       icon: UserCheck,
       color: 'text-emerald-600',
       bg: 'bg-emerald-500/10',
     },
     {
-      label: isAr ? 'حرج' : 'Critical',
+      labelKey: 'status.critical',
       value: criticalCount,
       icon: AlertTriangle,
       color: 'text-rose-600',
       bg: 'bg-rose-500/10',
     },
     {
-      label: isAr ? 'غير نشط' : 'Inactive',
+      labelKey: 'status.inactive',
       value: inactiveCount,
       icon: UserX,
       color: 'text-gray-500',
@@ -192,19 +199,19 @@ export function PatientsPage() {
       case 'active':
         return (
           <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 border-0 text-xs">
-            {isAr ? 'نشط' : 'Active'}
+            {t('status.active')}
           </Badge>
         )
       case 'critical':
         return (
           <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-400 border-0 text-xs">
-            {isAr ? 'حرج' : 'Critical'}
+            {t('status.critical')}
           </Badge>
         )
       case 'inactive':
         return (
           <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800/40 dark:text-gray-400 border-0 text-xs">
-            {isAr ? 'غير نشط' : 'Inactive'}
+            {t('status.inactive')}
           </Badge>
         )
       default:
@@ -213,19 +220,13 @@ export function PatientsPage() {
   }
 
   function getGenderDisplay(gender: string) {
-    if (gender === 'male') return isAr ? 'ذكر' : 'Male'
-    return isAr ? 'أنثى' : 'Female'
+    if (gender === 'male') return t('patients.gender.male')
+    return t('patients.gender.female')
   }
 
   function formatDate(dateStr: string) {
-    if (!dateStr || dateStr.trim() === '') return '—'
-    const date = new Date(dateStr)
-    if (isNaN(date.getTime())) return '—'
-    return date.toLocaleDateString(isAr ? 'ar-SA' : 'en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
+    const formatted = fmtDate(dateStr, language)
+    return formatted === '' ? '—' : formatted
   }
 
   const handleToggleSort = useCallback(
@@ -241,12 +242,10 @@ export function PatientsPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            {isAr ? 'المرضى' : 'Patients'}
+            {t('patients.title')}
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            {isAr
-              ? 'إدارة سجلات المرضى والمعلومات الطبية'
-              : 'Manage patient records and medical information'}
+            {t('patients.subtitle')}
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
@@ -257,11 +256,11 @@ export function PatientsPage() {
             onClick={handleExport}
           >
             <Download className="w-3.5 h-3.5" />
-            {isAr ? 'تصدير' : 'Export'}
+            {t('common.export')}
           </Button>
-          <Button size="sm" className="h-8 text-xs gap-1.5 bg-[#038387] hover:bg-[#038387]/90">
+          <Button size="sm" className="h-8 text-xs gap-1.5 bg-[#038387] hover:bg-[#038387]/90" onClick={openPatientDialog}>
             <Plus className="w-3.5 h-3.5" />
-            {isAr ? 'مريض جديد' : 'New Patient'}
+            {t('patients.newPatient')}
           </Button>
         </div>
       </div>
@@ -272,7 +271,7 @@ export function PatientsPage() {
           const Icon = kpi.icon
           return (
             <motion.div
-              key={kpi.label}
+              key={kpi.labelKey}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
@@ -282,7 +281,7 @@ export function PatientsPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-xs text-muted-foreground font-medium">
-                        {kpi.label}
+                        {t(kpi.labelKey)}
                       </p>
                       <p className="text-3xl font-extrabold tracking-tight mt-1">
                         {kpi.value}
@@ -306,14 +305,10 @@ export function PatientsPage() {
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder={
-                  isAr
-                    ? 'ابحث بالاسم أو رقم الهوية أو الهاتف...'
-                    : 'Search by name, ID, or phone...'
-                }
-                className="pl-9 h-9 text-sm"
+                placeholder={t('patients.searchPlaceholder')}
+                className="ps-9 h-9 text-sm"
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value)
@@ -336,16 +331,16 @@ export function PatientsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">
-                      {isAr ? 'كل الحالات' : 'All Status'}
+                      {t('patients.filter.allStatus')}
                     </SelectItem>
                     <SelectItem value="active">
-                      {isAr ? 'نشط' : 'Active'}
+                      {t('status.active')}
                     </SelectItem>
                     <SelectItem value="critical">
-                      {isAr ? 'حرج' : 'Critical'}
+                      {t('status.critical')}
                     </SelectItem>
                     <SelectItem value="inactive">
-                      {isAr ? 'غير نشط' : 'Inactive'}
+                      {t('status.inactive')}
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -362,13 +357,13 @@ export function PatientsPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">
-                    {isAr ? 'كل الجنس' : 'All Gender'}
+                    {t('patients.filter.allGender')}
                   </SelectItem>
                   <SelectItem value="male">
-                    {isAr ? 'ذكر' : 'Male'}
+                    {t('patients.gender.male')}
                   </SelectItem>
                   <SelectItem value="female">
-                    {isAr ? 'أنثى' : 'Female'}
+                    {t('patients.gender.female')}
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -383,10 +378,10 @@ export function PatientsPage() {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="text-base font-semibold">
-                {isAr ? 'سجل المرضى' : 'Patient Records'}
+                {t('patients.records')}
               </CardTitle>
               <CardDescription className="text-xs mt-0.5">
-                {filteredPatients.length} {isAr ? 'مريض' : 'patients'}
+                {t('patients.recordCount', { n: fmtNumber(filteredPatients.length, language) })}
               </CardDescription>
             </div>
           </div>
@@ -396,14 +391,14 @@ export function PatientsPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <SortHeader sortKeyVal="name" label={isAr ? 'المريض' : 'Patient'} isActive={sortKey === 'name'} sortDir={sortDir} onToggle={handleToggleSort} />
-                <SortHeader sortKeyVal="nationalId" label={isAr ? 'رقم الهوية' : 'National ID'} isActive={sortKey === 'nationalId'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden sm:table-cell" />
-                <SortHeader sortKeyVal="gender" label={isAr ? 'الجنس' : 'Gender'} isActive={sortKey === 'gender'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden md:table-cell" />
-                <SortHeader sortKeyVal="bloodType" label={isAr ? 'مجموعة الدم' : 'Blood'} isActive={sortKey === 'bloodType'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden lg:table-cell" />
-                <SortHeader sortKeyVal="insurance" label={isAr ? 'التأمين' : 'Insurance'} isActive={sortKey === 'insurance'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden lg:table-cell" />
-                <SortHeader sortKeyVal="lastVisit" label={isAr ? 'آخر زيارة' : 'Last Visit'} isActive={sortKey === 'lastVisit'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden md:table-cell" />
-                <SortHeader sortKeyVal="status" label={isAr ? 'الحالة' : 'Status'} isActive={sortKey === 'status'} sortDir={sortDir} onToggle={handleToggleSort} />
-                <SortHeader sortKeyVal="balance" label={isAr ? 'الرصيد' : 'Balance'} isActive={sortKey === 'balance'} sortDir={sortDir} onToggle={handleToggleSort} className="text-end" />
+                <SortHeader sortKeyVal="name" label={t('patients.col.patient')} isActive={sortKey === 'name'} sortDir={sortDir} onToggle={handleToggleSort} />
+                <SortHeader sortKeyVal="nationalId" label={t('patients.col.nationalId')} isActive={sortKey === 'nationalId'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden sm:table-cell" />
+                <SortHeader sortKeyVal="gender" label={t('patients.gender')} isActive={sortKey === 'gender'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden md:table-cell" />
+                <SortHeader sortKeyVal="bloodType" label={t('patients.col.blood')} isActive={sortKey === 'bloodType'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden lg:table-cell" />
+                <SortHeader sortKeyVal="insurance" label={t('patients.col.insurance')} isActive={sortKey === 'insurance'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden lg:table-cell" />
+                <SortHeader sortKeyVal="lastVisit" label={t('patients.col.lastVisit')} isActive={sortKey === 'lastVisit'} sortDir={sortDir} onToggle={handleToggleSort} className="hidden md:table-cell" />
+                <SortHeader sortKeyVal="status" label={t('common.status')} isActive={sortKey === 'status'} sortDir={sortDir} onToggle={handleToggleSort} />
+                <SortHeader sortKeyVal="balance" label={t('patients.col.balance')} isActive={sortKey === 'balance'} sortDir={sortDir} onToggle={handleToggleSort} className="text-end" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -425,7 +420,7 @@ export function PatientsPage() {
                     <TableCell className="hidden lg:table-cell"><div className="h-4 w-16 bg-muted animate-pulse rounded" /></TableCell>
                     <TableCell className="hidden md:table-cell"><div className="h-4 w-20 bg-muted animate-pulse rounded" /></TableCell>
                     <TableCell><div className="h-5 w-14 bg-muted animate-pulse rounded" /></TableCell>
-                    <TableCell className="text-end"><div className="h-4 w-12 bg-muted animate-pulse rounded ml-auto" /></TableCell>
+                    <TableCell className="text-end"><div className="h-4 w-12 bg-muted animate-pulse rounded ms-auto" /></TableCell>
                   </TableRow>
                 ))
               ) : isError ? (
@@ -433,9 +428,9 @@ export function PatientsPage() {
                   <TableCell colSpan={8} className="h-32 text-center">
                     <div className="flex flex-col items-center gap-3 text-muted-foreground">
                       <AlertTriangle className="w-8 h-8 text-rose-500" />
-                      <p className="text-sm">{isAr ? 'حدث خطأ أثناء تحميل البيانات' : 'Failed to load patient data'}</p>
+                      <p className="text-sm">{t('patients.loadError')}</p>
                       <Button variant="outline" size="sm" onClick={() => refetch()} className="h-8 text-xs gap-1.5">
-                        {isAr ? 'إعادة المحاولة' : 'Retry'}
+                        {t('patients.retry')}
                       </Button>
                     </div>
                   </TableCell>
@@ -446,7 +441,7 @@ export function PatientsPage() {
                     <div className="flex flex-col items-center gap-2 text-muted-foreground">
                       <UserCircle className="w-8 h-8" />
                       <p className="text-sm">
-                        {isAr ? 'لا توجد نتائج' : 'No patients found'}
+                        {t('patients.noResults')}
                       </p>
                     </div>
                   </TableCell>
@@ -523,7 +518,7 @@ export function PatientsPage() {
                           }`}
                         >
                           {patient.balance > 0
-                            ? `$${patient.balance.toLocaleString()}`
+                            ? fmtCurrency(patient.balance, language, 'USD')
                             : '—'}
                         </span>
                       </TableCell>
@@ -539,30 +534,28 @@ export function PatientsPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between px-4 py-3 border-t">
               <p className="text-xs text-muted-foreground">
-                {isAr
-                  ? `عرض ${(currentPage - 1) * pageSize + 1} - ${Math.min(currentPage * pageSize, sortedData.length)} من ${sortedData.length}`
-                  : `Showing ${(currentPage - 1) * pageSize + 1} - ${Math.min(currentPage * pageSize, sortedData.length)} of ${sortedData.length}`}
+                {t('patients.pagination', {
+                  from: fmtNumber((currentPage - 1) * pageSize + 1, language),
+                  to: fmtNumber(Math.min(currentPage * pageSize, sortedData.length), language),
+                  total: fmtNumber(sortedData.length, language),
+                })}
               </p>
               <div className="flex items-center gap-1">
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 w-8 p-0"
+                  className="h-11 w-11 lg:h-8 lg:w-8 p-0"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPageNum((p) => p - 1)}
                 >
-                  {isAr ? (
-                    <ChevronRight className="w-4 h-4" />
-                  ) : (
-                    <ChevronLeft className="w-4 h-4" />
-                  )}
+                  <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
                 </Button>
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
                   <Button
                     key={page}
                     variant={page === currentPage ? 'default' : 'outline'}
                     size="sm"
-                    className={`h-8 w-8 p-0 text-xs ${page === currentPage ? 'bg-[#038387] hover:bg-[#038387]/90' : ''}`}
+                    className={`h-11 w-11 lg:h-8 lg:w-8 p-0 text-xs ${page === currentPage ? 'bg-[#038387] hover:bg-[#038387]/90' : ''}`}
                     onClick={() => setCurrentPageNum(page)}
                   >
                     {page}
@@ -571,15 +564,11 @@ export function PatientsPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-8 w-8 p-0"
+                  className="h-11 w-11 lg:h-8 lg:w-8 p-0"
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPageNum((p) => p + 1)}
                 >
-                  {isAr ? (
-                    <ChevronLeft className="w-4 h-4" />
-                  ) : (
-                    <ChevronRight className="w-4 h-4" />
-                  )}
+                  <ChevronRight className="w-4 h-4 rtl:rotate-180" />
                 </Button>
               </div>
             </div>

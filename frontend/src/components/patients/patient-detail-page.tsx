@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppStore } from '@/store/app-store'
+import { useT, fmtDate, fmtNumber, fmtCurrency, type TranslationKey } from '@/lib/i18n'
 import { usePatient, useAppointments } from '@/hooks/use-api'
 import { usePrescriptions, useLabOrders } from '@/hooks/use-financial-clinical-api'
 import type { Prescription, LabOrder } from '@/lib/contracts/financial-clinical'
@@ -10,10 +11,11 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Separator } from '@/components/ui/separator'
 import {
-  ArrowLeft, ArrowRight, Phone, Mail, MapPin, Calendar, Droplets,
+  ArrowLeft, Phone, Mail, MapPin, Calendar, Droplets,
   Heart, AlertTriangle, FileText, Pill, TestTubes, Clock, Stethoscope,
   Activity, CreditCard, UserCircle, Shield, AlertCircle, CheckCircle2,
-  Timer, CircleDot, Thermometer, Radio, TrendingUp, TrendingDown,
+  Timer, CircleDot, Thermometer, Radio, TrendingDown,
+  type LucideIcon,
 } from 'lucide-react'
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -35,9 +37,37 @@ const vitalsData = [
   { date: 'Jan 15', systolic: 118, diastolic: 76, heartRate: 70, weight: 70.5, spo2: 98, temp: 36.7 },
 ]
 
+function statusKey(raw: string): TranslationKey {
+  switch (raw) {
+    case 'in-progress': return 'status.inProgress'
+    case 'no-show': return 'status.noShow'
+    case 'checked-in': return 'status.checkedIn'
+    default: return `status.${raw}` as TranslationKey
+  }
+}
+
+interface VitalKpi {
+  labelKey: TranslationKey
+  value: string
+  statusKey: TranslationKey | null
+  statusText: string | null
+  icon: LucideIcon
+  color: string
+  bg: string
+  trend: 'up' | 'down'
+}
+
+const vitalsKpis: VitalKpi[] = [
+  { labelKey: 'patientDetail.vitals.heartRate', value: '70 bpm', statusKey: 'patientDetail.vitals.normal', statusText: null, icon: Heart, color: 'text-rose-500', bg: 'bg-rose-500/10', trend: 'down' },
+  { labelKey: 'patientDetail.vitals.bloodPressure', value: '118/76', statusKey: 'patientDetail.vitals.normal', statusText: null, icon: Activity, color: 'text-[#038387]', bg: 'bg-[#038387]/10', trend: 'down' },
+  { labelKey: 'patientDetail.vitals.spo2', value: '98%', statusKey: 'patientDetail.vitals.normal', statusText: null, icon: Radio, color: 'text-emerald-500', bg: 'bg-emerald-500/10', trend: 'up' },
+  { labelKey: 'patientDetail.vitals.temperature', value: '36.7°C', statusKey: 'patientDetail.vitals.normal', statusText: null, icon: Thermometer, color: 'text-amber-500', bg: 'bg-amber-500/10', trend: 'down' },
+  { labelKey: 'patientDetail.vitals.weight', value: '70.5 kg', statusKey: null, statusText: '↓ 1.5 kg', icon: TrendingDown, color: 'text-violet-500', bg: 'bg-violet-500/10', trend: 'down' },
+]
+
 export function PatientDetailPage() {
   const { language, selectedPatientId, setCurrentPage, setSelectedPatientId } = useAppStore()
-  const isAr = language === 'ar'
+  const t = useT()
 
   const { data: patient } = usePatient(selectedPatientId)
   const { data: allAppointments = [] } = useAppointments()
@@ -49,15 +79,15 @@ export function PatientDetailPage() {
       <div className="flex flex-col items-center justify-center py-20 gap-4">
         <UserCircle className="w-16 h-16 text-muted-foreground" />
         <p className="text-lg font-medium text-muted-foreground">
-          {isAr ? 'لم يتم العثور على المريض' : 'Patient not found'}
+          {t('patientDetail.notFound')}
         </p>
         <Button
           variant="outline"
           onClick={() => setCurrentPage('patients')}
           className="gap-2"
         >
-          <ArrowLeft className="w-4 h-4" />
-          {isAr ? 'العودة للمرضى' : 'Back to Patients'}
+          <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+          {t('patientDetail.backToPatients')}
         </Button>
       </div>
     )
@@ -76,13 +106,11 @@ export function PatientDetailPage() {
   const handlePrintCard = async () => {
     try {
       await generatePatientCardPdf(patient)
-      toast.success(isAr ? 'تم إنشاء بطاقة المريض' : 'Patient card generated')
+      toast.success(t('patientDetail.cardGenerated'))
     } catch {
-      toast.error(isAr ? 'فشل إنشاء البطاقة' : 'Failed to generate card')
+      toast.error(t('patientDetail.cardFailed'))
     }
   }
-
-  const BackArrow = isAr ? ArrowRight : ArrowLeft
 
   function getStatusBadge(status: string) {
     switch (status) {
@@ -90,20 +118,20 @@ export function PatientDetailPage() {
         return (
           <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400 border-0 text-xs gap-1">
             <CheckCircle2 className="w-3 h-3" />
-            {isAr ? 'نشط' : 'Active'}
+            {t('status.active')}
           </Badge>
         )
       case 'critical':
         return (
           <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-400 border-0 text-xs gap-1">
             <Heart className="w-3 h-3" />
-            {isAr ? 'حرج' : 'Critical'}
+            {t('status.critical')}
           </Badge>
         )
       case 'inactive':
         return (
           <Badge className="bg-gray-100 text-gray-600 dark:bg-gray-800/40 dark:text-gray-400 border-0 text-xs">
-            {isAr ? 'غير نشط' : 'Inactive'}
+            {t('status.inactive')}
           </Badge>
         )
       default:
@@ -135,7 +163,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
     return (
       <Badge variant="outline" className={`text-[10px] px-2 py-0 gap-1 ${selectedConfig.color}`}>
         <Icon className="w-3 h-3" />
-        {status}
+        {t(statusKey(status))}
       </Badge>
     )
   }
@@ -150,7 +178,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
     }
     return (
       <Badge className={`border-0 text-[10px] ${colors[status] || ''}`}>
-        {status}
+        {t(statusKey(status))}
       </Badge>
     )
   }
@@ -163,7 +191,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
     }
     return (
       <Badge className={`border-0 text-[10px] ${colors[priority] || ''}`}>
-        {priority}
+        {t(statusKey(priority))}
       </Badge>
     )
   }
@@ -201,14 +229,14 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
           className="h-8 gap-1.5"
           onClick={() => setCurrentPage('patients')}
         >
-          <BackArrow className="w-4 h-4" />
-          {isAr ? 'المرضى' : 'Patients'}
+          <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+          {t('nav.patients')}
         </Button>
         <div className="flex-1" />
         <Badge variant="outline" className="text-xs font-mono">{patient.id}</Badge>
         <Button variant="outline" size="sm" className="h-8 gap-1.5" onClick={handlePrintCard}>
           <IdCard className="w-4 h-4" />
-          {isAr ? 'بطاقة المريض' : 'Patient Card'}
+          {t('patientDetail.patientCard')}
         </Button>
       </div>
 
@@ -235,11 +263,11 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                   </Badge>
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">
-                  {isAr ? 'ذكر' : patient.gender === 'male' ? 'Male' : 'Female'} · {calcAge(patient.dob)} {isAr ? 'سنة' : 'years'} · ID: {patient.nationalId}
+                  {t(patient.gender === 'male' ? 'patients.gender.male' : 'patients.gender.female')} · {t('patientDetail.ageYears', { n: fmtNumber(calcAge(patient.dob), language) })} · {t('patientDetail.idLabel', { id: patient.nationalId })}
                 </p>
               </div>
               <div className="flex flex-col gap-1 text-end shrink-0">
-                <p className="text-xs text-muted-foreground">{isAr ? 'التأمين' : 'Insurance'}</p>
+                <p className="text-xs text-muted-foreground">{t('patients.col.insurance')}</p>
                 <div className="flex items-center gap-1.5">
                   <Shield className="w-4 h-4 text-[#038387]" />
                   <span className="text-sm font-medium">{patient.insurance}</span>
@@ -257,7 +285,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center gap-2 mb-1">
               <Phone className="w-4 h-4 text-[#038387]" />
-              <p className="text-xs font-semibold">{isAr ? 'معلومات الاتصال' : 'Contact'}</p>
+              <p className="text-xs font-semibold">{t('patientDetail.section.contact')}</p>
             </div>
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-xs">
@@ -275,7 +303,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
               <Separator />
               <div className="flex items-center gap-2 text-xs">
                 <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
-                <span className="text-muted-foreground">{isAr ? 'اتصال طوارئ' : 'Emergency'}:</span>
+                <span className="text-muted-foreground">{t('patientDetail.emergencyContact')}:</span>
                 <span className="font-mono">{patient.emergencyContact}</span>
               </div>
             </div>
@@ -287,7 +315,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center gap-2 mb-1">
               <Stethoscope className="w-4 h-4 text-[#038387]" />
-              <p className="text-xs font-semibold">{isAr ? 'التاريخ المرضي' : 'Medical History'}</p>
+              <p className="text-xs font-semibold">{t('patientDetail.section.medicalHistory')}</p>
             </div>
             {patient.chronicDiseases.length > 0 ? (
               <div className="space-y-1.5">
@@ -299,7 +327,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">{isAr ? 'لا يوجد' : 'None recorded'}</p>
+              <p className="text-xs text-muted-foreground">{t('patientDetail.noneRecorded')}</p>
             )}
           </CardContent>
         </Card>
@@ -309,7 +337,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center gap-2 mb-1">
               <AlertTriangle className="w-4 h-4 text-rose-500" />
-              <p className="text-xs font-semibold">{isAr ? 'الحساسية' : 'Allergies'}</p>
+              <p className="text-xs font-semibold">{t('patientQuickView.allergies')}</p>
             </div>
             {patient.allergies.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
@@ -325,7 +353,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
             ) : (
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                <p className="text-xs text-emerald-600">{isAr ? 'لا توجد حساسية' : 'No known allergies'}</p>
+                <p className="text-xs text-emerald-600">{t('patientDetail.noAllergies')}</p>
               </div>
             )}
           </CardContent>
@@ -336,23 +364,23 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center gap-2 mb-1">
               <CreditCard className="w-4 h-4 text-[#038387]" />
-              <p className="text-xs font-semibold">{isAr ? 'الفواتير' : 'Billing'}</p>
+              <p className="text-xs font-semibold">{t('nav.billing')}</p>
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">{isAr ? 'الرصيد المستحق' : 'Outstanding'}</span>
+                <span className="text-xs text-muted-foreground">{t('patientDetail.outstanding')}</span>
                 <span className={`text-sm font-bold ${patient.balance > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                  ${patient.balance.toLocaleString()}
+                  {fmtCurrency(patient.balance, language, 'USD')}
                 </span>
               </div>
               <Separator />
               <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">{isAr ? 'آخر زيارة' : 'Last Visit'}</span>
-                <span className="text-xs font-medium">{patient.lastVisit}</span>
+                <span className="text-xs text-muted-foreground">{t('patients.col.lastVisit')}</span>
+                <span className="text-xs font-medium">{fmtDate(patient.lastVisit, language) || '—'}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">{isAr ? 'الموعد القادم' : 'Next Apt.'}</span>
-                <span className="text-xs font-medium">{patient.nextAppointment || '—'}</span>
+                <span className="text-xs text-muted-foreground">{t('patientDetail.nextAppointment')}</span>
+                <span className="text-xs font-medium">{fmtDate(patient.nextAppointment, language) || '—'}</span>
               </div>
             </div>
           </CardContent>
@@ -364,27 +392,27 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
         <TabsList className="flex-wrap">
           <TabsTrigger value="vitals" className="gap-1.5 text-xs">
             <Activity className="w-3.5 h-3.5" />
-            {isAr ? 'المؤشرات الحيوية' : 'Vitals'}
+            {t('patientDetail.tabs.vitals')}
           </TabsTrigger>
           <TabsTrigger value="visits" className="gap-1.5 text-xs">
             <Calendar className="w-3.5 h-3.5" />
-            {isAr ? 'الزيارات' : 'Visits'} ({patientAppointments.length})
+            {t('patientDetail.tabs.visits')} ({fmtNumber(patientAppointments.length, language)})
           </TabsTrigger>
           <TabsTrigger value="prescriptions" className="gap-1.5 text-xs">
             <Pill className="w-3.5 h-3.5" />
-            {isAr ? 'الوصفات' : 'Prescriptions'} ({patientPrescriptions.length})
+            {t('nav.prescriptions')} ({fmtNumber(patientPrescriptions.length, language)})
           </TabsTrigger>
           <TabsTrigger value="labs" className="gap-1.5 text-xs">
             <TestTubes className="w-3.5 h-3.5" />
-            {isAr ? 'التحاليل' : 'Lab Results'} ({patientLabTests.length})
+            {t('patientDetail.tabs.labResults')} ({fmtNumber(patientLabTests.length, language)})
           </TabsTrigger>
           <TabsTrigger value="encounters" className="gap-1.5 text-xs">
             <Stethoscope className="w-3.5 h-3.5" />
-            {isAr ? 'الزيارات الطبية' : 'Encounters'}
+            {t('patientDetail.tabs.encounters')}
           </TabsTrigger>
           <TabsTrigger value="timeline" className="gap-1.5 text-xs">
             <ScrollText className="w-3.5 h-3.5" />
-            {isAr ? 'الخط الزمني' : 'Timeline'}
+            {t('patientDetail.tabs.timeline')}
           </TabsTrigger>
         </TabsList>
 
@@ -392,13 +420,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
         <TabsContent value="vitals">
           {/* Current Vitals KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
-            {[
-              { label: isAr ? 'معدل النبض' : 'Heart Rate', value: '70 bpm', status: isAr ? 'طبيعي' : 'Normal', icon: Heart, color: 'text-rose-500', bg: 'bg-rose-500/10', trend: 'down' as const },
-              { label: isAr ? 'ضغط الدم' : 'Blood Pressure', value: '118/76', status: isAr ? 'طبيعي' : 'Normal', icon: Activity, color: 'text-[#038387]', bg: 'bg-[#038387]/10', trend: 'down' as const },
-              { label: isAr ? 'تشبع الأكسجين' : 'SpO2', value: '98%', status: isAr ? 'طبيعي' : 'Normal', icon: Radio, color: 'text-emerald-500', bg: 'bg-emerald-500/10', trend: 'up' as const },
-              { label: isAr ? 'درجة الحرارة' : 'Temperature', value: '36.7°C', status: isAr ? 'طبيعي' : 'Normal', icon: Thermometer, color: 'text-amber-500', bg: 'bg-amber-500/10', trend: 'down' as const },
-              { label: isAr ? 'الوزن' : 'Weight', value: '70.5 kg', status: '↓ 1.5 kg', icon: TrendingDown, color: 'text-violet-500', bg: 'bg-violet-500/10', trend: 'down' as const },
-            ].map((v, i) => {
+            {vitalsKpis.map((v, i) => {
               const Icon = v.icon
               return (
                 <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
@@ -408,12 +430,12 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                         <div className={`w-7 h-7 rounded-lg ${v.bg} flex items-center justify-center`}>
                           <Icon className={`w-3.5 h-3.5 ${v.color}`} />
                         </div>
-                        <span className="text-[10px] text-muted-foreground">{v.label}</span>
+                        <span className="text-[10px] text-muted-foreground">{t(v.labelKey)}</span>
                       </div>
                       <p className={`text-lg font-bold ${v.color}`}>{v.value}</p>
                       <div className="flex items-center gap-1 mt-0.5">
                         <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        <p className="text-[10px] text-emerald-600">{v.status}</p>
+                        <p className="text-[10px] text-emerald-600">{v.statusKey ? t(v.statusKey) : v.statusText}</p>
                       </div>
                     </CardContent>
                   </Card>
@@ -426,10 +448,10 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base font-semibold">
-                {isAr ? 'المؤشرات الحيوية - آخر 15 يوماً' : 'Vital Signs - Last 15 Days'}
+                {t('patientDetail.vitals.chartTitle')}
               </CardTitle>
               <CardDescription className="text-xs">
-                {isAr ? 'تتبع ضغط الدم والنبض والوزن' : 'Blood pressure, heart rate, and weight tracking'}
+                {t('patientDetail.vitals.chartSub')}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -463,7 +485,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base font-semibold">
-                {isAr ? 'سجل الزيارات والمواعيد' : 'Visits & Appointments'}
+                {t('patientDetail.section.visits')}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -471,7 +493,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                 {patientAppointments.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 gap-2 text-muted-foreground">
                     <Calendar className="w-8 h-8" />
-                    <p className="text-sm">{isAr ? 'لا توجد زيارات' : 'No visits recorded'}</p>
+                    <p className="text-sm">{t('patientDetail.noVisits')}</p>
                   </div>
                 ) : (
                   <div className="divide-y">
@@ -500,7 +522,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                         </div>
                         <div className="flex items-center gap-2 shrink-0 flex-col items-end gap-1">
                           <Badge variant="secondary" className="text-[10px] px-2 py-0 capitalize">
-                            {apt.type}
+                            {t(`apptType.${apt.type}` as TranslationKey)}
                           </Badge>
                           {getAptStatusBadge(apt.status)}
                         </div>
@@ -518,7 +540,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base font-semibold">
-                {isAr ? 'الوصفات الطبية' : 'Prescriptions'}
+                {t('patientDetail.section.prescriptions')}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -526,7 +548,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                 {patientPrescriptions.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 gap-2 text-muted-foreground">
                     <FileText className="w-8 h-8" />
-                    <p className="text-sm">{isAr ? 'لا توجد وصفات' : 'No prescriptions'}</p>
+                    <p className="text-sm">{t('patientDetail.noPrescriptions')}</p>
                   </div>
                 ) : (
                   <div className="divide-y">
@@ -540,7 +562,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                             <div>
                               <p className="text-sm font-medium">{rx.prescription_number}</p>
                               <p className="text-xs text-muted-foreground">
-                                {rx.doctor?.name || 'Doctor'} · {rx.prescribed_at}
+                                {rx.doctor?.name || t('patientDetail.doctor')} · {rx.prescribed_at}
                               </p>
                             </div>
                           </div>
@@ -553,7 +575,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                                 : 'bg-amber-100 text-amber-700'
                             }`}
                           >
-                            {rx.status}
+                            {t(statusKey(rx.status))}
                           </Badge>
                         </div>
                         <div className="ml-12 space-y-2">
@@ -568,7 +590,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                                 </span>
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className="text-xs font-medium">{med.medication?.generic_name || 'Medication'}</p>
+                                <p className="text-xs font-medium">{med.medication?.generic_name || t('patientDetail.medication')}</p>
                                 <p className="text-[11px] text-muted-foreground">
                                   {med.dosage || '500mg'} · {med.frequency || 'Daily'} · {med.duration || '7 days'}
                                 </p>
@@ -595,7 +617,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base font-semibold">
-                {isAr ? 'نتائج التحاليل المخبرية' : 'Laboratory Results'}
+                {t('patientDetail.section.labResults')}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -603,7 +625,7 @@ const defaultAppointmentStatusConfig: AppointmentStatusConfig = {
                 {patientLabTests.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 gap-2 text-muted-foreground">
                     <TestTubes className="w-8 h-8" />
-                    <p className="text-sm">{isAr ? 'لا توجد تحاليل' : 'No lab tests'}</p>
+                    <p className="text-sm">{t('patientDetail.noLabTests')}</p>
                   </div>
                 ) : (
                   <div className="divide-y">

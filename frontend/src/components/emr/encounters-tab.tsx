@@ -23,6 +23,8 @@ import type { Encounter } from '@/lib/contracts/emr'
 import { EncounterWorkflowDialog } from './encounter-workflow-dialog'
 import { toast } from 'sonner'
 
+import { useT, fmtDateTime } from '@/lib/i18n'
+
 const statusStyles: Record<string, string> = {
   draft: 'bg-gray-100 text-gray-700 dark:bg-gray-800/40 dark:text-gray-400',
   in_progress: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-400',
@@ -39,6 +41,7 @@ const severityStyles: Record<string, string> = {
 }
 
 export function EncountersTab({ patientUuid, patientName }: { patientUuid: string; patientName: string }) {
+  const t = useT()
   const { data, isLoading } = useEncounters({ patient_uuid: patientUuid })
   const { data: allergies = [] } = usePatientAllergies(patientUuid)
   const { data: conditions = [] } = usePatientConditions(patientUuid)
@@ -60,12 +63,12 @@ export function EncountersTab({ patientUuid, patientName }: { patientUuid: strin
         <Card className="medical-card">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <span className="text-rose-500">⚠</span> Allergies
+              <span className="text-rose-500">⚠</span> {t('emr.allergies')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {allergies.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No known allergies</p>
+              <p className="text-xs text-muted-foreground">{t('emr.noAllergies')}</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {allergies.map((a) => (
@@ -80,12 +83,12 @@ export function EncountersTab({ patientUuid, patientName }: { patientUuid: strin
         <Card className="medical-card">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
-              <Stethoscope className="w-4 h-4 text-[#038387]" /> Chronic Conditions
+              <Stethoscope className="w-4 h-4 text-[#038387]" /> {t('emr.conditions')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {conditions.length === 0 ? (
-              <p className="text-xs text-muted-foreground">None recorded</p>
+              <p className="text-xs text-muted-foreground">{t('emr.noneRecorded')}</p>
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {conditions.map((c) => (
@@ -103,11 +106,11 @@ export function EncountersTab({ patientUuid, patientName }: { patientUuid: strin
         <CardHeader className="pb-3 flex-row items-center justify-between">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
             <FileText className="w-4 h-4 text-[#038387]" />
-            Encounters
+            {t('patientDetail.tabs.encounters')}
           </CardTitle>
           <Button className="bg-[#038387] hover:bg-[#026e71] h-8 gap-1.5" onClick={() => setCreateOpen(true)}>
             <Plus className="w-4 h-4" />
-            New Encounter
+            {t('emr.newEncounter')}
           </Button>
         </CardHeader>
         <CardContent className="p-0">
@@ -119,7 +122,7 @@ export function EncountersTab({ patientUuid, patientName }: { patientUuid: strin
           ) : encounters.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 gap-2 text-muted-foreground">
               <FileText className="w-8 h-8" />
-              <p className="text-sm">No encounters yet — start the first one</p>
+              <p className="text-sm">{t('emr.noEncounters')}</p>
             </div>
           ) : (
             <div className="divide-y">

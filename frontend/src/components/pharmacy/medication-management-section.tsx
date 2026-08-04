@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { FileUp, History, BookOpen, Loader2 } from 'lucide-react'
+import { useAppStore } from '@/store/app-store'
+import { useT, fmtNumber, type TranslationKey } from '@/lib/i18n'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -13,7 +15,7 @@ import {
 import { MedicationImportWizard } from '@/components/pharmacy/medication-import-wizard'
 import { MedicationCatalogPanel } from '@/components/pharmacy/medication-catalog-panel'
 import { useImportJobs } from '@/hooks/use-medication-catalog-api'
-import { IMPORT_MODE_LABELS, IMPORT_STATUS_LABELS } from '@/lib/contracts/medication-catalog'
+import { IMPORT_MODE_LABELS } from '@/lib/contracts/medication-catalog'
 
 interface MedicationManagementSectionProps {
   isAr: boolean
@@ -21,9 +23,15 @@ interface MedicationManagementSectionProps {
 
 type Tab = 'catalog' | 'imports'
 
-function statusBadge(status: string, t: (en: string, ar: string) => string) {
-  const labels = IMPORT_STATUS_LABELS[status]
-  const label = labels ? t(labels.en, labels.ar) : status
+function statusKey(raw: string): TranslationKey {
+  switch (raw) {
+    case 'completed_with_errors': return 'status.completedWithErrors'
+    default: return `status.${raw}` as TranslationKey
+  }
+}
+
+function statusBadge(status: string, t: (key: TranslationKey) => string) {
+  const label = t(statusKey(status))
   switch (status) {
     case 'completed':
       return <Badge className="bg-emerald-100 text-emerald-700 border-emerald-200">{label}</Badge>
@@ -44,11 +52,11 @@ function statusBadge(status: string, t: (en: string, ar: string) => string) {
 }
 
 export function MedicationManagementSection({ isAr }: MedicationManagementSectionProps) {
+  const { language } = useAppStore()
+  const t = useT()
   const [tab, setTab] = useState<Tab>('catalog')
   const [wizardOpen, setWizardOpen] = useState(false)
   const { data: jobs, isLoading } = useImportJobs()
-
-  const t = (en: string, ar: string) => (isAr ? ar : en)
 
   return (
     <Card>
@@ -56,15 +64,15 @@ export function MedicationManagementSection({ isAr }: MedicationManagementSectio
         <div>
           <CardTitle className="flex items-center gap-2 text-lg">
             <BookOpen className="w-5 h-5 text-[#038387]" />
-            {t('Medication Catalog & Imports', 'كتالوج الأدوية والاستيراد')}
+            {t('medicationManagement.title')}
           </CardTitle>
           <CardDescription>
-            {t('Master catalog, bulk import pipeline and job history.', 'الكتالوج الرئيسي، خط استيراد الدفعات وسجل المهام.')}
+            {t('medicationManagement.subtitle')}
           </CardDescription>
         </div>
         <Button className="bg-[#038387] hover:bg-[#038387]/90 shrink-0" size="sm" onClick={() => setWizardOpen(true)}>
-          <FileUp className="w-4 h-4 mr-2" />
-          {t('New Import', 'استيراد جديد')}
+          <FileUp className="w-4 h-4 me-2" />
+          {t('medicationManagement.newImport')}
         </Button>
       </CardHeader>
 
@@ -73,9 +81,9 @@ export function MedicationManagementSection({ isAr }: MedicationManagementSectio
         <div className="flex gap-1 rounded-lg bg-muted/60 p-1 w-fit">
           {(
             [
-              { id: 'catalog', icon: <BookOpen className="w-4 h-4" />, label: t('Catalog', 'الكتالوج') },
-              { id: 'imports', icon: <History className="w-4 h-4" />, label: t('Import History', 'سجل الاستيراد') },
-            ] as Array<{ id: Tab; icon: React.ReactNode; label: string }>
+              { id: 'catalog' as Tab, icon: <BookOpen className="w-4 h-4" />, labelKey: 'medicationManagement.tab.catalog' as TranslationKey },
+              { id: 'imports' as Tab, icon: <History className="w-4 h-4" />, labelKey: 'medicationManagement.tab.importHistory' as TranslationKey },
+            ]
           ).map((item) => (
             <button
               key={item.id}
@@ -91,7 +99,7 @@ export function MedicationManagementSection({ isAr }: MedicationManagementSectio
                   transition={{ type: 'spring', bounce: 0.2, duration: 0.4 }}
                 />
               )}
-              <span className="relative z-10 flex items-center gap-2">{item.icon}{item.label}</span>
+              <span className="relative z-10 flex items-center gap-2">{item.icon}{t(item.labelKey)}</span>
             </button>
           ))}
         </div>
@@ -109,21 +117,21 @@ export function MedicationManagementSection({ isAr }: MedicationManagementSectio
             ) : jobs === undefined || jobs.length === 0 ? (
               <div className="p-10 text-center text-muted-foreground">
                 <History className="w-10 h-10 mx-auto mb-2 opacity-40" />
-                <p className="text-sm">{t('No imports yet. Start your first bulk import.', 'لا توجد استيرادات بعد. ابدأ أول استيراد دفعة.')}</p>
+                <p className="text-sm">{t('medicationManagement.noImports')}</p>
               </div>
             ) : (
               <div className="max-h-[480px] overflow-y-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t('File', 'الملف')}</TableHead>
-                      <TableHead>{t('Mode', 'الوضع')}</TableHead>
-                      <TableHead>{t('Rows', 'الصفوف')}</TableHead>
-                      <TableHead>{t('Inserted', 'مُدرج')}</TableHead>
-                      <TableHead>{t('Updated', 'مُحدَّث')}</TableHead>
-                      <TableHead>{t('Skipped', 'متخطي')}</TableHead>
-                      <TableHead>{t('Errors', 'أخطاء')}</TableHead>
-                      <TableHead>{t('Status', 'الحالة')}</TableHead>
+                      <TableHead>{t('medicationManagement.col.file')}</TableHead>
+                      <TableHead>{t('medicationManagement.col.mode')}</TableHead>
+                      <TableHead>{t('medicationManagement.col.rows')}</TableHead>
+                      <TableHead>{t('medicationManagement.col.inserted')}</TableHead>
+                      <TableHead>{t('medicationManagement.col.updated')}</TableHead>
+                      <TableHead>{t('medicationManagement.col.skipped')}</TableHead>
+                      <TableHead>{t('medicationManagement.col.errors')}</TableHead>
+                      <TableHead>{t('common.status')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -135,11 +143,11 @@ export function MedicationManagementSection({ isAr }: MedicationManagementSectio
                         <TableCell className="text-sm text-muted-foreground">
                           {job.import_mode ? (isAr ? IMPORT_MODE_LABELS[job.import_mode]?.ar ?? job.import_mode : IMPORT_MODE_LABELS[job.import_mode]?.en ?? job.import_mode) : '—'}
                         </TableCell>
-                        <TableCell className="text-sm">{job.total_rows?.toLocaleString() ?? '—'}</TableCell>
-                        <TableCell className="text-sm text-emerald-600">{job.inserted_rows.toLocaleString()}</TableCell>
-                        <TableCell className="text-sm text-sky-600">{job.updated_rows.toLocaleString()}</TableCell>
-                        <TableCell className="text-sm text-amber-600">{job.skipped_rows.toLocaleString()}</TableCell>
-                        <TableCell className="text-sm text-rose-600">{job.error_count.toLocaleString()}</TableCell>
+                        <TableCell className="text-sm">{fmtNumber(job.total_rows, language) || '—'}</TableCell>
+                        <TableCell className="text-sm text-emerald-600">{fmtNumber(job.inserted_rows, language)}</TableCell>
+                        <TableCell className="text-sm text-sky-600">{fmtNumber(job.updated_rows, language)}</TableCell>
+                        <TableCell className="text-sm text-amber-600">{fmtNumber(job.skipped_rows, language)}</TableCell>
+                        <TableCell className="text-sm text-rose-600">{fmtNumber(job.error_count, language)}</TableCell>
                         <TableCell className="flex items-center gap-1">
                           {['queued', 'processing', 'validating'].includes(job.status) && (
                             <Loader2 className="w-3.5 h-3.5 animate-spin text-[#038387]" />
