@@ -83,7 +83,10 @@ export function TelemedicinePage() {
   const signalsQuery = useConsultationSignals(activeConsultationUuid, isCallActive)
   const sendSignal = useSendConsultationSignal(activeConsultationUuid)
 
-  const call = useConsultationCall({
+  const {
+    localVideoRef, remoteVideoRef, connectionState, isMuted, isCameraOff, isScreenSharing,
+    mediaError, toggleMute, toggleCamera, toggleScreenShare, hangUp,
+  } = useConsultationCall({
     role: 'doctor',
     active: isCallActive,
     signals: signalsQuery.data ?? [],
@@ -91,16 +94,13 @@ export function TelemedicinePage() {
   })
 
   useEffect(() => {
-    if (call.mediaError) {
+    if (mediaError) {
       toast.error(isAr ? 'تعذر الوصول إلى الكاميرا أو الميكروفون' : 'Camera or microphone access was denied')
     }
-  }, [call.mediaError, isAr])
+  }, [mediaError, isAr])
 
   useEffect(() => {
-    if (!isCallActive) {
-      setCallDuration(0)
-      return
-    }
+    if (!isCallActive) return
     const interval = setInterval(() => setCallDuration((prev) => prev + 1), 1000)
     return () => clearInterval(interval)
   }, [isCallActive])
@@ -109,6 +109,7 @@ export function TelemedicinePage() {
     try {
       const consultation = await startConsultation.mutateAsync(entry.appointment_uuid)
       setActiveEntry(entry)
+      setCallDuration(0)
       setActiveConsultationUuid(consultation.uuid)
     } catch {
       toast.error(isAr ? 'تعذر بدء الاستشارة' : 'Could not start the consultation')
@@ -116,10 +117,11 @@ export function TelemedicinePage() {
   }
 
   const endCall = async () => {
-    call.hangUp()
+    hangUp()
     const uuid = activeConsultationUuid
     setActiveConsultationUuid(null)
     setActiveEntry(null)
+    setCallDuration(0)
     if (uuid) {
       try {
         await endConsultation.mutateAsync(uuid)
@@ -146,7 +148,7 @@ export function TelemedicinePage() {
 
   const patientName = activeEntry ? (isAr && activeEntry.patient.name_ar ? activeEntry.patient.name_ar : activeEntry.patient.name) : ''
   const patientAge = activeEntry ? calculateAge(activeEntry.patient.date_of_birth) : null
-  const connectionLabel = isAr ? connectionLabels[call.connectionState].ar : connectionLabels[call.connectionState].en
+  const connectionLabel = isAr ? connectionLabels[connectionState].ar : connectionLabels[connectionState].en
 
   return (
     <div className="space-y-6">
@@ -199,8 +201,8 @@ export function TelemedicinePage() {
                   </div>
                 ) : (
                   <>
-                    <video ref={call.remoteVideoRef} autoPlay playsInline className="absolute inset-0 h-full w-full object-cover bg-gray-900" />
-                    {call.connectionState !== 'connected' && (
+                    <video ref={remoteVideoRef} autoPlay playsInline className="absolute inset-0 h-full w-full object-cover bg-gray-900" />
+                    {connectionState !== 'connected' && (
                       <div className="absolute inset-0 flex items-center justify-center bg-gray-900/70">
                         <div className="flex flex-col items-center gap-2 text-white/70">
                           <Loader2 className="w-8 h-8 animate-spin" />
@@ -243,28 +245,28 @@ export function TelemedicinePage() {
                           variant="ghost"
                           size="icon"
                           className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-sm"
-                          onClick={call.toggleMute}
-                          aria-label={call.isMuted ? (isAr ? 'تشغيل الميكروفون' : 'Unmute microphone') : (isAr ? 'كتم الميكروفون' : 'Mute microphone')}
+                          onClick={toggleMute}
+                          aria-label={isMuted ? (isAr ? 'تشغيل الميكروفون' : 'Unmute microphone') : (isAr ? 'كتم الميكروفون' : 'Mute microphone')}
                         >
-                          {call.isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                          {isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-sm"
-                          onClick={call.toggleCamera}
-                          aria-label={call.isCameraOff ? (isAr ? 'تشغيل الكاميرا' : 'Turn camera on') : (isAr ? 'إيقاف الكاميرا' : 'Turn camera off')}
+                          onClick={toggleCamera}
+                          aria-label={isCameraOff ? (isAr ? 'تشغيل الكاميرا' : 'Turn camera on') : (isAr ? 'إيقاف الكاميرا' : 'Turn camera off')}
                         >
-                          {call.isCameraOff ? <VideoOff className="w-5 h-5" /> : <Video className="w-5 h-5" />}
+                          {isCameraOff ? <VideoOff className="w-5 h-5" /> : <Video className="w-5 h-5" />}
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-sm"
-                          onClick={() => void call.toggleScreenShare()}
-                          aria-label={call.isScreenSharing ? (isAr ? 'إيقاف مشاركة الشاشة' : 'Stop sharing screen') : (isAr ? 'مشاركة الشاشة' : 'Share screen')}
+                          onClick={() => void toggleScreenShare()}
+                          aria-label={isScreenSharing ? (isAr ? 'إيقاف مشاركة الشاشة' : 'Stop sharing screen') : (isAr ? 'مشاركة الشاشة' : 'Share screen')}
                         >
-                          {call.isScreenSharing ? <WifiOff className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
+                          {isScreenSharing ? <WifiOff className="w-5 h-5" /> : <Monitor className="w-5 h-5" />}
                         </Button>
                         <Button
                           variant="ghost"
@@ -279,9 +281,9 @@ export function TelemedicinePage() {
                     </div>
 
                     <div className="absolute bottom-20 right-4 w-36 h-24 rounded-xl bg-gray-800 border-2 border-white/20 overflow-hidden">
-                      <video ref={call.localVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
-                      {call.isCameraOff && !call.isScreenSharing && <div className="absolute inset-0 bg-gray-900 flex items-center justify-center"><VideoOff className="h-5 w-5 text-white/60" /></div>}
-                      <span className="absolute bottom-1 start-1 rounded bg-black/60 px-1.5 py-0.5 text-[9px] text-white">{call.isScreenSharing ? (isAr ? 'شاشتك' : 'Your screen') : (isAr ? 'كاميرتك' : 'Your camera')}</span>
+                      <video ref={localVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
+                      {isCameraOff && !isScreenSharing && <div className="absolute inset-0 bg-gray-900 flex items-center justify-center"><VideoOff className="h-5 w-5 text-white/60" /></div>}
+                      <span className="absolute bottom-1 start-1 rounded bg-black/60 px-1.5 py-0.5 text-[9px] text-white">{isScreenSharing ? (isAr ? 'شاشتك' : 'Your screen') : (isAr ? 'كاميرتك' : 'Your camera')}</span>
                     </div>
                   </>
                 )}

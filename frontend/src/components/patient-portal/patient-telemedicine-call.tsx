@@ -40,7 +40,10 @@ export function PatientTelemedicineCall({ appointmentUuid, isAr, onClose }: Pati
   const signalsQuery = usePatientConsultationSignals(consultation?.uuid ?? null, isActive)
   const sendSignal = useSendPatientConsultationSignal(consultation?.uuid ?? null)
 
-  const call = useConsultationCall({
+  const {
+    localVideoRef, remoteVideoRef, connectionState, isMuted, isCameraOff,
+    mediaError, toggleMute, toggleCamera, hangUp,
+  } = useConsultationCall({
     role: 'patient',
     active: isActive,
     signals: signalsQuery.data ?? [],
@@ -48,10 +51,10 @@ export function PatientTelemedicineCall({ appointmentUuid, isAr, onClose }: Pati
   })
 
   useEffect(() => {
-    if (call.mediaError) {
+    if (mediaError) {
       toast.error(isAr ? 'تعذر الوصول إلى الكاميرا أو الميكروفون' : 'Camera or microphone access was denied')
     }
-  }, [call.mediaError, isAr])
+  }, [mediaError, isAr])
 
   const sendChatMessage = () => {
     const body = chatInput.trim()
@@ -61,10 +64,10 @@ export function PatientTelemedicineCall({ appointmentUuid, isAr, onClose }: Pati
   }
 
   const doctorName = consultation?.doctor ? (isAr && consultation.doctor.name_ar ? consultation.doctor.name_ar : consultation.doctor.name) : ''
-  const connectionLabel = isAr ? connectionLabels[call.connectionState].ar : connectionLabels[call.connectionState].en
+  const connectionLabel = isAr ? connectionLabels[connectionState].ar : connectionLabels[connectionState].en
 
   const handleClose = () => {
-    if (isActive) call.hangUp()
+    if (isActive) hangUp()
     onClose()
   }
 
@@ -91,8 +94,8 @@ export function PatientTelemedicineCall({ appointmentUuid, isAr, onClose }: Pati
           </div>
         ) : (
           <>
-            <video ref={call.remoteVideoRef} autoPlay playsInline className="absolute inset-0 h-full w-full object-cover" />
-            {call.connectionState !== 'connected' && (
+            <video ref={remoteVideoRef} autoPlay playsInline className="absolute inset-0 h-full w-full object-cover" />
+            {connectionState !== 'connected' && (
               <div className="absolute inset-0 flex items-center justify-center bg-gray-950/70">
                 <div className="flex flex-col items-center gap-2 text-white/70">
                   <Loader2 className="size-8 animate-spin" />
@@ -101,17 +104,17 @@ export function PatientTelemedicineCall({ appointmentUuid, isAr, onClose }: Pati
               </div>
             )}
             <div className="absolute bottom-4 end-4 h-28 w-20 overflow-hidden rounded-xl border-2 border-white/20 bg-gray-800 sm:h-32 sm:w-24">
-              <video ref={call.localVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
-              {call.isCameraOff && <div className="absolute inset-0 flex items-center justify-center bg-gray-900"><VideoOff className="size-5 text-white/60" /></div>}
+              <video ref={localVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
+              {isCameraOff && <div className="absolute inset-0 flex items-center justify-center bg-gray-900"><VideoOff className="size-5 text-white/60" /></div>}
             </div>
 
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-6">
               <div className="flex items-center justify-center gap-3">
-                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-white/10 text-white hover:bg-white/20" onClick={call.toggleMute} aria-label={isAr ? 'كتم الميكروفون' : 'Mute microphone'}>
-                  {call.isMuted ? <MicOff className="size-5" /> : <Mic className="size-5" />}
+                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-white/10 text-white hover:bg-white/20" onClick={toggleMute} aria-label={isAr ? 'كتم الميكروفون' : 'Mute microphone'}>
+                  {isMuted ? <MicOff className="size-5" /> : <Mic className="size-5" />}
                 </Button>
-                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-white/10 text-white hover:bg-white/20" onClick={call.toggleCamera} aria-label={isAr ? 'إيقاف الكاميرا' : 'Turn camera off'}>
-                  {call.isCameraOff ? <VideoOff className="size-5" /> : <Video className="size-5" />}
+                <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-white/10 text-white hover:bg-white/20" onClick={toggleCamera} aria-label={isAr ? 'إيقاف الكاميرا' : 'Turn camera off'}>
+                  {isCameraOff ? <VideoOff className="size-5" /> : <Video className="size-5" />}
                 </Button>
                 <Button variant="ghost" size="icon" className="h-12 w-12 rounded-full bg-red-600 text-white hover:bg-red-700" onClick={handleClose} aria-label={isAr ? 'إنهاء المكالمة' : 'End call'}>
                   <PhoneOff className="size-5" />

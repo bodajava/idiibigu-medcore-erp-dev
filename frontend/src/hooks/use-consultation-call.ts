@@ -104,40 +104,48 @@ export function useConsultationCall({ role, active, signals, sendSignal }: UseCo
     setIsCameraOff(next)
   }, [isCameraOff])
 
+  const stopScreenShare = useCallback(async () => {
+    const pc = pcRef.current
+    screenStreamRef.current?.getTracks().forEach((track) => track.stop())
+    screenStreamRef.current = null
+    const videoSender = pc?.getSenders().find((sender) => sender.track?.kind === 'video')
+    const cameraTrack = localStreamRef.current?.getVideoTracks()[0] ?? null
+    if (videoSender && cameraTrack) await videoSender.replaceTrack(cameraTrack)
+    attachLocalPreview(localStreamRef.current)
+    setIsScreenSharing(false)
+  }, [attachLocalPreview])
+
   const toggleScreenShare = useCallback(async () => {
     const pc = pcRef.current
     if (!pc) return
-    const videoSender = pc.getSenders().find((sender) => sender.track?.kind === 'video')
 
     if (isScreenSharing) {
-      screenStreamRef.current?.getTracks().forEach((track) => track.stop())
-      screenStreamRef.current = null
-      const cameraTrack = localStreamRef.current?.getVideoTracks()[0] ?? null
-      if (videoSender && cameraTrack) await videoSender.replaceTrack(cameraTrack)
-      attachLocalPreview(localStreamRef.current)
-      setIsScreenSharing(false)
+      await stopScreenShare()
       return
     }
 
     try {
+      const videoSender = pc.getSenders().find((sender) => sender.track?.kind === 'video')
       const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
       screenStreamRef.current = screenStream
       const screenTrack = screenStream.getVideoTracks()[0]
       if (videoSender && screenTrack) await videoSender.replaceTrack(screenTrack)
       attachLocalPreview(screenStream)
       setIsScreenSharing(true)
-      screenTrack?.addEventListener('ended', () => void toggleScreenShare(), { once: true })
+      screenTrack?.addEventListener('ended', () => void stopScreenShare(), { once: true })
     } catch {
       setIsScreenSharing(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isScreenSharing, attachLocalPreview])
+  }, [isScreenSharing, attachLocalPreview, stopScreenShare])
 
   useEffect(() => {
     if (!active) return
+    // Acquiring the camera/mic and opening the peer connection is an external-system
+    // side effect; `start` only touches state inside its getUserMedia().then() callback,
+    // never synchronously, which react-hooks/set-state-in-effect cannot see through.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void start()
     return () => teardown()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active])
 
   useEffect(() => {
