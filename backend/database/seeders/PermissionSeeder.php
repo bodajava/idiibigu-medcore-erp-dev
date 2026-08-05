@@ -105,6 +105,9 @@ class PermissionSeeder extends Seeder
             ['code' => 'medication-imports.download-errors', 'name' => 'Download Import Error Reports', 'module' => 'pharmacy', 'description' => 'Download sanitized import error reports'],
             ['code' => 'medication-sectors.manage', 'name' => 'Manage Medication Sectors', 'module' => 'pharmacy', 'description' => 'Assign catalog items to pharmacy, clinic and hospital sectors'],
             ['code' => 'company-medications.manage', 'name' => 'Manage Company Medications', 'module' => 'pharmacy', 'description' => 'Activate catalog items as company medications'],
+
+            ['code' => 'telemedicine.view', 'name' => 'View Telemedicine', 'module' => 'telemedicine', 'description' => 'View the telemedicine waiting room and consultations'],
+            ['code' => 'telemedicine.manage', 'name' => 'Manage Telemedicine', 'module' => 'telemedicine', 'description' => 'Start and end video consultations, send messages and call signals'],
         ];
 
         Permission::insertOrIgnore($permissions);
