@@ -1,6 +1,6 @@
 # MedCore Project State
 
-Last verified: 2026-08-05 (Telemedicine messaging and WebRTC calling in progress)
+Last verified: 2026-08-05 (Telemedicine messaging and WebRTC calling — backend + frontend both verified and pushed)
 
 ## Baseline
 
@@ -19,11 +19,12 @@ Telemedicine: real consultation messaging and WebRTC video calling (previously t
 - Fabricated "live vitals" numbers and the fake call-recording ("REC") toggle were removed from the telemedicine page as part of this change — they violated the no-fake-data contract and are not backed by any real device/recording integration.
 - Not done in this pass: clinical note-taking in the call view (Notes tab) is still a non-functional placeholder (buttons are disabled, no false-success toast) — wiring it to the EMR encounter/notes backend is a separate, larger task.
 
+- Verified: `bun run lint` and `npx tsc --noEmit` are both clean on every telemedicine file (fixed a handful of real `react-hooks/refs`, `react-hooks/immutability`, and `react-hooks/set-state-in-effect` findings from the newer React Compiler-aware lint rules along the way). The only remaining lint findings in the repo are pre-existing, in `rooms-page.tsx` and `pharmacy-page.tsx`, neither touched by this change.
+
 ## Execution Order
 
-1. Get frontend `bun install` / `bun run lint` / `npx tsc --noEmit` green for the telemedicine change, then commit and push.
-2. Consider wiring real Laravel Reverb broadcasting for telemedicine signaling/messages instead of polling, once Reverb is actually configured for the project.
-3. Continue auditing remaining static or broken modules (Notes/SOAP tab in telemedicine, AI assistant, etc.).
+1. Consider wiring real Laravel Reverb broadcasting for telemedicine signaling/messages instead of polling, once Reverb is actually configured for the project.
+2. Continue auditing remaining static or broken modules (Notes/SOAP tab in telemedicine, AI assistant, etc.), and the pre-existing `rooms-page.tsx`/`pharmacy-page.tsx` lint findings.
 
 ## Non-Negotiable Safety
 
