@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\V1\Maintenance\MaintenanceController;
 use App\Http\Controllers\Api\V1\Nursing\NursingController;
 use App\Http\Controllers\Api\V1\PatientController;
 use App\Http\Controllers\Api\V1\PatientPortalController;
+use App\Http\Controllers\Api\V1\PatientPortalTelemedicineController;
 use App\Http\Controllers\Api\V1\Pharmacy\MedicationCatalogController;
 use App\Http\Controllers\Api\V1\Pharmacy\MedicationController;
 use App\Http\Controllers\Api\V1\Pharmacy\MedicationImportController;
@@ -52,6 +53,7 @@ use App\Http\Controllers\Api\V1\Procurement\SupplierReturnController;
 use App\Http\Controllers\Api\V1\Rooms\BedController;
 use App\Http\Controllers\Api\V1\Rooms\RoomController;
 use App\Http\Controllers\Api\V1\Rooms\WardController;
+use App\Http\Controllers\Api\V1\TelemedicineController;
 use App\Http\Controllers\Api\V1\UserManagementController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -91,6 +93,19 @@ Route::name('api.v1.')->prefix('v1')->group(function () {
     Route::get('/patient-portal/dashboard', [PatientPortalController::class, 'dashboard'])
         ->middleware('auth:sanctum')
         ->name('patient-portal.dashboard');
+
+    Route::middleware('auth:sanctum')->prefix('patient-portal/telemedicine/consultations')->name('patient-portal.telemedicine.')->group(function () {
+        Route::get('by-appointment/{appointmentUuid}', [PatientPortalTelemedicineController::class, 'show'])->name('show')
+            ->whereUuid('appointmentUuid');
+        Route::get('{uuid}/messages', [PatientPortalTelemedicineController::class, 'indexMessages'])->name('messages.index')
+            ->whereUuid('uuid');
+        Route::post('{uuid}/messages', [PatientPortalTelemedicineController::class, 'storeMessage'])->name('messages.store')
+            ->whereUuid('uuid');
+        Route::get('{uuid}/signals', [PatientPortalTelemedicineController::class, 'indexSignals'])->name('signals.index')
+            ->whereUuid('uuid');
+        Route::post('{uuid}/signals', [PatientPortalTelemedicineController::class, 'storeSignal'])->name('signals.store')
+            ->whereUuid('uuid');
+    });
 
     Route::middleware(['auth:sanctum', 'tenant.context'])->prefix('users')->name('users.')->group(function () {
         Route::get('/', [UserManagementController::class, 'index'])->middleware('permission:users.view')->name('index');
@@ -891,5 +906,29 @@ Route::name('api.v1.')->prefix('v1')->group(function () {
             ->middleware('permission:purchase-orders.view');
         Route::get('inventory/dashboard', [InventoryDashboardController::class, 'show'])->name('inventory.dashboard')
             ->middleware('permission:inventory-stock.view');
+
+        // ─── Telemedicine ────────────────────────────────────────────────────────
+        Route::prefix('telemedicine/consultations')->name('telemedicine.consultations.')->group(function () {
+            Route::get('/', [TelemedicineController::class, 'waitingRoom'])->name('index')
+                ->middleware('permission:telemedicine.view');
+            Route::post('by-appointment/{appointmentUuid}/start', [TelemedicineController::class, 'start'])->name('start')
+                ->whereUuid('appointmentUuid')
+                ->middleware('permission:telemedicine.manage');
+            Route::post('{uuid}/end', [TelemedicineController::class, 'end'])->name('end')
+                ->whereUuid('uuid')
+                ->middleware('permission:telemedicine.manage');
+            Route::get('{uuid}/messages', [TelemedicineController::class, 'indexMessages'])->name('messages.index')
+                ->whereUuid('uuid')
+                ->middleware('permission:telemedicine.view');
+            Route::post('{uuid}/messages', [TelemedicineController::class, 'storeMessage'])->name('messages.store')
+                ->whereUuid('uuid')
+                ->middleware('permission:telemedicine.manage');
+            Route::get('{uuid}/signals', [TelemedicineController::class, 'indexSignals'])->name('signals.index')
+                ->whereUuid('uuid')
+                ->middleware('permission:telemedicine.view');
+            Route::post('{uuid}/signals', [TelemedicineController::class, 'storeSignal'])->name('signals.store')
+                ->whereUuid('uuid')
+                ->middleware('permission:telemedicine.manage');
+        });
     });
 });

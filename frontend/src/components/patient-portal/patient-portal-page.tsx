@@ -1,13 +1,15 @@
 'use client'
 
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Activity, CalendarDays, CreditCard, FileText, FlaskConical, Languages, LogOut, UserRound } from 'lucide-react'
+import { Activity, CalendarDays, CreditCard, FileText, FlaskConical, Languages, LogOut, UserRound, Video } from 'lucide-react'
 import { useAppStore } from '@/store/app-store'
 import { useT } from '@/lib/i18n'
 import { patientPortalResponseSchema } from '@/lib/contracts/patient-portal'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { PatientTelemedicineCall } from './patient-telemedicine-call'
 
 async function loadPortal() {
   const response = await fetch('/api/patient-portal/dashboard', { cache: 'no-store' })
@@ -20,9 +22,14 @@ export function PatientPortalPage() {
   const { language, setLanguage, logout } = useAppStore()
   const t = useT()
   const { data, isLoading, error } = useQuery({ queryKey: ['patient-portal'], queryFn: loadPortal })
+  const [activeCallAppointment, setActiveCallAppointment] = useState<string | null>(null)
 
   if (isLoading) return <div className="min-h-screen grid place-items-center text-muted-foreground">{t('common.loading')}</div>
   if (error || !data) return <div className="min-h-screen grid place-items-center text-destructive">{t('patientPortal.loadError')}</div>
+
+  if (activeCallAppointment) {
+    return <PatientTelemedicineCall appointmentUuid={activeCallAppointment} isAr={language === 'ar'} onClose={() => setActiveCallAppointment(null)} />
+  }
 
   const patientName = language === 'ar' && data.patient.name_ar ? data.patient.name_ar : data.patient.name
   const summaries = [
@@ -50,7 +57,14 @@ export function PatientPortalPage() {
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">{summaries.map(([Icon, key, count]) => <Card key={key}><CardContent className="flex items-center gap-3 p-4"><div className="grid size-10 place-items-center rounded-xl bg-[#038387]/10 text-[#038387]"><Icon className="size-5" /></div><div><p className="text-2xl font-bold">{count}</p><p className="text-xs text-muted-foreground">{t(key)}</p></div></CardContent></Card>)}</section>
 
         <section className="grid gap-4 lg:grid-cols-2">
-          <PortalList title={t('patientPortal.upcomingAppointments')} icon={CalendarDays} empty={t('patientPortal.noAppointments')} rows={data.appointments.map((item) => ({ title: `${item.date} · ${item.start_at}`, subtitle: item.doctor ?? item.specialty ?? '—', badge: item.status }))} />
+          <PortalList title={t('patientPortal.upcomingAppointments')} icon={CalendarDays} empty={t('patientPortal.noAppointments')} rows={data.appointments.map((item) => ({
+            title: `${item.date} · ${item.start_at}`,
+            subtitle: item.doctor ?? item.specialty ?? '—',
+            badge: item.status,
+            action: item.type === 'telemedicine' && item.status !== 'completed' && item.status !== 'cancelled'
+              ? { label: language === 'ar' ? 'انضمام' : 'Join', icon: Video, onClick: () => setActiveCallAppointment(item.uuid) }
+              : undefined,
+          }))} />
           <PortalList title={t('patientPortal.prescriptions')} icon={FileText} empty={t('patientPortal.noPrescriptions')} rows={data.prescriptions.map((item) => ({ title: item.number, subtitle: item.medications.map((medicine) => medicine.name).filter(Boolean).join(', ') || '—', badge: item.status }))} />
           <PortalList title={t('patientPortal.labResults')} icon={FlaskConical} empty={t('patientPortal.noLabResults')} rows={data.lab_orders.map((item) => ({ title: item.number, subtitle: item.tests.join(', ') || '—', badge: item.status }))} />
           <PortalList title={t('patientPortal.invoices')} icon={CreditCard} empty={t('patientPortal.noInvoices')} rows={data.invoices.map((item) => ({ title: item.number, subtitle: `${item.balance_amount} ${item.currency}`, badge: item.status }))} />
@@ -62,6 +76,13 @@ export function PatientPortalPage() {
   )
 }
 
-function PortalList({ title, icon: Icon, empty, rows }: { title: string; icon: typeof CalendarDays; empty: string; rows: Array<{ title: string; subtitle: string; badge: string }> }) {
-  return <Card className="min-w-0"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Icon className="size-5 text-[#038387]" />{title}</CardTitle></CardHeader><CardContent className="space-y-2">{rows.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">{empty}</p> : rows.slice(0, 5).map((row, index) => <div key={`${row.title}-${index}`} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{row.title}</p><p className="truncate text-xs text-muted-foreground">{row.subtitle}</p></div><Badge variant="outline" className="shrink-0">{row.badge}</Badge></div>)}</CardContent></Card>
+interface PortalRow {
+  title: string
+  subtitle: string
+  badge: string
+  action?: { label: string; icon: typeof Video; onClick: () => void }
+}
+
+function PortalList({ title, icon: Icon, empty, rows }: { title: string; icon: typeof CalendarDays; empty: string; rows: PortalRow[] }) {
+  return <Card className="min-w-0"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Icon className="size-5 text-[#038387]" />{title}</CardTitle></CardHeader><CardContent className="space-y-2">{rows.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">{empty}</p> : rows.slice(0, 5).map((row, index) => <div key={`${row.title}-${index}`} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{row.title}</p><p className="truncate text-xs text-muted-foreground">{row.subtitle}</p></div><div className="flex shrink-0 items-center gap-2">{row.action && <Button size="sm" className="h-7 btn-brand text-xs text-white" onClick={row.action.onClick}><row.action.icon className="me-1 size-3.5" />{row.action.label}</Button>}<Badge variant="outline">{row.badge}</Badge></div></div>)}</CardContent></Card>
 }
