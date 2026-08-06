@@ -23,8 +23,10 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
         gd \
         sockets
 
-RUN pecl install redis \
-    && docker-php-ext-enable redis
+RUN curl -fsSL -o /tmp/redis.tgz https://pecl.php.net/get/redis-6.3.0.tgz \
+    && pecl install /tmp/redis.tgz \
+    && docker-php-ext-enable redis \
+    && rm /tmp/redis.tgz
 
 COPY docker/php/conf.d/*.ini /usr/local/etc/php/conf.d/
 
