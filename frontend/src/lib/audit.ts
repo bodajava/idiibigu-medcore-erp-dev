@@ -1,5 +1,3 @@
-import { db } from '@/lib/db'
-
 interface LogAuditParams {
   userId?: string | null
   action: string
@@ -11,6 +9,8 @@ interface LogAuditParams {
 
 export async function logAudit({ userId, action, entity, entityId, details, ip }: LogAuditParams) {
   try {
+    const mod = await import('@/lib/db')
+    const db = mod.db
     await db.auditLog.create({
       data: {
         userId: userId || null,
@@ -22,7 +22,7 @@ export async function logAudit({ userId, action, entity, entityId, details, ip }
       },
     })
   } catch (error) {
-    console.error('Failed to write audit log:', error)
+    console.warn('Audit logging skipped:', error)
   }
 }
 

@@ -80,6 +80,34 @@ export function mapAuthUser(data: AuthEnvelope): CurrentUser {
   return user
 }
 
+export function getDemoUser(): CurrentUser {
+  return {
+    id: 'demo-user',
+    email: 'demo@medcore.local',
+    name: 'Demo Administrator',
+    nameAr: 'مدير تجريبي',
+    role: 'admin',
+    permissions: ['dashboard.view', 'patients.view', 'appointments.view', 'settings.view'],
+  }
+}
+
+export function shouldUseDemoMode(error?: unknown): boolean {
+  const demoFlag = process.env.NEXT_PUBLIC_DEMO_MODE === 'true'
+  const isLocalDev = process.env.NODE_ENV === 'development'
+
+  if (!demoFlag && !isLocalDev) {
+    return false
+  }
+
+  if (error === undefined) {
+    return true
+  }
+
+  const message = error instanceof Error ? error.message : String(error ?? '')
+
+  return /fetch failed|ECONNREFUSED|EHOSTUNREACH|ENOTFOUND|ERR_NETWORK|Failed to fetch/i.test(message)
+}
+
 export interface AppState {
   currentPage: PageKey
   selectedPatientId: string | null
@@ -162,15 +190,33 @@ export const useAppStore = create<AppState>()(
   setLanguage: (lang) => set({ language: lang, dir: lang === 'ar' ? 'rtl' : 'ltr' }),
   // Auth actions
   resolveSession: async () => {
+    const applyDemoSession = () => {
+      set({
+        sessionState: 'authenticated',
+        currentUser: getDemoUser(),
+        loginPage: false,
+        activeBranchUuid: 'demo-branch',
+        branches: [{ uuid: 'demo-branch', name: 'Demo Branch' }],
+      })
+    }
+
     try {
       const res = await fetch('/api/auth/me', { credentials: 'include' })
       if (!res.ok) {
+        if (shouldUseDemoMode()) {
+          applyDemoSession()
+          return
+        }
         set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
 
         return
       }
       const json = (await res.json()) as { success?: boolean; data?: AuthEnvelope }
       if (!json?.success || json.data === undefined) {
+        if (shouldUseDemoMode()) {
+          applyDemoSession()
+          return
+        }
         set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
 
         return
@@ -210,7 +256,11 @@ export const useAppStore = create<AppState>()(
         activeBranchUuid: envelope.active_branch?.uuid ?? null,
         branches: (envelope.branches ?? []).map((b) => ({ uuid: b.uuid, name: b.name })),
       })
-    } catch {
+    } catch (error) {
+      if (shouldUseDemoMode(error)) {
+        applyDemoSession()
+        return
+      }
       set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
     }
   },
