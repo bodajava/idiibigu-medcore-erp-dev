@@ -16,7 +16,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return attachLaravelCookies(NextResponse.json(result.data, { status: result.status }), result.setCookies)
   }
 
-  const base = process.env.LARAVEL_API_URL ?? 'http://localhost:8000/api/v1'
+  const base = process.env.LARAVEL_API_URL ?? process.env.LARAVEL_INTERNAL_URL ?? 'http://laravel:8000/api/v1'
   const blob = await fetch(`${base}/pharmacy/medication-imports/${uuid}/errors/download`, {
     headers: { Cookie: auth.cookies, Accept: 'text/csv' },
   })
