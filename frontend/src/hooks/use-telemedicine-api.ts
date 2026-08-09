@@ -4,11 +4,13 @@ import { extractApiError } from '@/lib/api-error'
 import { ApiContractError, LaravelEnvelopeSchema } from '@/lib/contracts/shared'
 import {
   consultationMessageSchema,
+  consultationNotesSchema,
   consultationSchema,
   consultationSignalSchema,
   waitingRoomEntrySchema,
   type Consultation,
   type ConsultationMessage,
+  type ConsultationNotes,
   type ConsultationSignal,
 } from '@/lib/contracts/telemedicine'
 
@@ -30,12 +32,22 @@ async function postEnvelope<T>(url: string, schema: z.ZodType<T>, body?: unknown
   return parsed.data.data
 }
 
+async function putEnvelope<T>(url: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+  const response = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) })
+  const json: unknown = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(extractApiError(json) ?? 'Request failed')
+  const parsed = LaravelEnvelopeSchema(schema).safeParse(json)
+  if (!parsed.success) throw new ApiContractError(`Invalid API response: ${url}`, parsed.error.issues)
+  return parsed.data.data
+}
+
 const telemedicineKeys = {
   waitingRoom: ['telemedicine', 'waiting-room'] as const,
   consultation: (uuid: string) => ['telemedicine', 'consultation', uuid] as const,
   patientConsultation: (appointmentUuid: string) => ['telemedicine', 'patient-consultation', appointmentUuid] as const,
   messages: (uuid: string) => ['telemedicine', 'messages', uuid] as const,
   signals: (uuid: string) => ['telemedicine', 'signals', uuid] as const,
+  notes: (uuid: string) => ['telemedicine', 'notes', uuid] as const,
 }
 
 // ─── Doctor / staff side ────────────────────────────────────────────────────
@@ -105,6 +117,28 @@ export const useSendConsultationMessage = (uuid: string | null) => useSendMessag
 export const useConsultationSignals = (uuid: string | null, enabled: boolean) => useSignals('/api/telemedicine/consultations', uuid, enabled)
 export const useSendConsultationSignal = (uuid: string | null) => useSendSignal('/api/telemedicine/consultations', uuid)
 
+// ─── Clinical notes (SOAP) ──────────────────────────────────────────────────
+
+export function useConsultationNotes(uuid: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: telemedicineKeys.notes(uuid ?? 'none'),
+    queryFn: () => readEnvelope(`/api/telemedicine/consultations/${uuid}/notes`, consultationNotesSchema),
+    enabled: enabled && uuid !== null,
+  })
+}
+
+export function useSaveConsultationNotes(uuid: string | null) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (notes: Partial<ConsultationNotes>) =>
+      putEnvelope(`/api/telemedicine/consultations/${uuid}/notes`, consultationNotesSchema, notes),
+    onSuccess: async (saved) => {
+      client.setQueryData<ConsultationNotes>(telemedicineKeys.notes(uuid ?? 'none'), saved)
+      await client.invalidateQueries({ queryKey: telemedicineKeys.notes(uuid ?? 'none') })
+    },
+  })
+}
+
 // ─── Patient portal side ────────────────────────────────────────────────────
 
 export const usePatientConsultation = (appointmentUuid: string | null, enabled: boolean) => useQuery({
@@ -120,4 +154,4 @@ export const useSendPatientConsultationMessage = (uuid: string | null) => useSen
 export const usePatientConsultationSignals = (uuid: string | null, enabled: boolean) => useSignals('/api/patient-portal/telemedicine', uuid, enabled)
 export const useSendPatientConsultationSignal = (uuid: string | null) => useSendSignal('/api/patient-portal/telemedicine', uuid)
 
-export type { Consultation, ConsultationMessage, ConsultationSignal }
+export type { Consultation, ConsultationMessage, ConsultationNotes, ConsultationSignal }

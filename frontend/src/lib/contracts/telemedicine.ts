@@ -63,7 +63,20 @@ export const consultationSignalSchema = z.object({
   created_at: nullableString,
 })
 
+export const consultationNotesSchema = z.object({
+  encounter_uuid: z.string().uuid().nullable(),
+  encounter_number: nullableString,
+  encounter_status: nullableString,
+  chief_complaint: nullableString,
+  history_of_present_illness: nullableString,
+  examination_summary: nullableString,
+  assessment: nullableString,
+  plan: nullableString,
+  updated_at: nullableString,
+})
+
 export type WaitingRoomEntry = z.infer<typeof waitingRoomEntrySchema>
 export type Consultation = z.infer<typeof consultationSchema>
 export type ConsultationMessage = z.infer<typeof consultationMessageSchema>
 export type ConsultationSignal = z.infer<typeof consultationSignalSchema>
+export type ConsultationNotes = z.infer<typeof consultationNotesSchema>

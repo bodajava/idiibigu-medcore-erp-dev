@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\EMR\PatientAllergyController;
 use App\Http\Controllers\Api\V1\EMR\PatientChronicConditionController;
 use App\Http\Controllers\Api\V1\EMR\PatientTimelineController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\HomeDashboardController;
 use App\Http\Controllers\Api\V1\Insurance\ClaimController;
 use App\Http\Controllers\Api\V1\Insurance\DashboardController;
 use App\Http\Controllers\Api\V1\Insurance\PatientPolicyController;
@@ -112,6 +113,11 @@ Route::name('api.v1.')->prefix('v1')->group(function () {
         Route::post('/', [UserManagementController::class, 'store'])->middleware('permission:users.create')->name('store');
         Route::put('{uuid}', [UserManagementController::class, 'update'])->whereUuid('uuid')->middleware('permission:users.update')->name('update');
         Route::delete('{uuid}', [UserManagementController::class, 'destroy'])->whereUuid('uuid')->middleware('permission:users.delete')->name('destroy');
+    });
+
+    // Home dashboard aggregates
+    Route::middleware(['auth:sanctum', 'tenant.context'])->prefix('home')->name('home.')->group(function () {
+        Route::get('dashboard', [HomeDashboardController::class, 'show'])->name('dashboard');
     });
 
     // Clinical - Patients, Doctors, Appointments
@@ -927,6 +933,12 @@ Route::name('api.v1.')->prefix('v1')->group(function () {
                 ->whereUuid('uuid')
                 ->middleware('permission:telemedicine.view');
             Route::post('{uuid}/signals', [TelemedicineController::class, 'storeSignal'])->name('signals.store')
+                ->whereUuid('uuid')
+                ->middleware('permission:telemedicine.manage');
+            Route::get('{uuid}/notes', [TelemedicineController::class, 'showNotes'])->name('notes.show')
+                ->whereUuid('uuid')
+                ->middleware('permission:telemedicine.view');
+            Route::put('{uuid}/notes', [TelemedicineController::class, 'storeNotes'])->name('notes.update')
                 ->whereUuid('uuid')
                 ->middleware('permission:telemedicine.manage');
         });

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore, type PageKey } from '@/store/app-store'
 import { useT, translate } from '@/lib/i18n'
-import { mockPatients, mockDoctors, mockAppointments } from '@/lib/mock-data'
+import { usePatients, useDoctors, useAppointments } from '@/hooks/use-api'
 import {
   Dialog,
   DialogContent,
@@ -59,14 +59,15 @@ interface SearchResult {
   action: () => void
 }
 
+type RecentCategory = 'patient' | 'doctor' | 'appointment' | 'module'
+
 interface RecentItem {
   id: string
   title: string
   subtitle: string
-  category: string
+  category: RecentCategory
   timestamp: number
-  action: () => void
-  icon: LucideIcon
+  payload: { patientId?: string; doctorId?: string; page?: string }
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -162,6 +163,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
+  const { data: patients = [] } = usePatients(open)
+  const { data: doctors = [] } = useDoctors(open)
+  const { data: appointments = [] } = useAppointments(open)
+
   // ── Reset on open ───────────────────────────────────────────────────────
   const prevOpenRef = useRef(open)
   useEffect(() => {
@@ -209,7 +214,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     const out: SearchResult[] = []
 
     // Patients
-    for (const p of mockPatients) {
+    for (const p of patients) {
       const haystack = `${p.name} ${p.nameAr || ''} ${p.nationalId} ${p.phone} ${p.email}`.toLowerCase()
       if (fuzzyMatch(haystack, q)) {
         out.push({
@@ -226,8 +231,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               title: isAr && p.nameAr ? p.nameAr : p.name,
               subtitle: t('palette.idLabel', { id: p.nationalId }),
               category: 'patient',
-              action: () => {},
-              icon: Users,
+              payload: { patientId: p.id },
             })
           },
         })
@@ -235,7 +239,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     }
 
     // Doctors
-    for (const d of mockDoctors) {
+    for (const d of doctors) {
       const haystack = `${d.name} ${d.nameAr || ''} ${d.specialty} ${d.department} ${d.phone}`.toLowerCase()
       if (fuzzyMatch(haystack, q)) {
         out.push({
@@ -252,8 +256,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               title: isAr && d.nameAr ? d.nameAr : d.name,
               subtitle: d.specialty,
               category: 'doctor',
-              action: () => {},
-              icon: Stethoscope,
+              payload: { doctorId: d.id },
             })
           },
         })
@@ -261,7 +264,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     }
 
     // Appointments
-    for (const a of mockAppointments) {
+    for (const a of appointments) {
       const haystack = `${a.patientName} ${a.doctorName} ${a.date} ${a.time} ${a.type} ${a.status}`.toLowerCase()
       if (fuzzyMatch(haystack, q)) {
         out.push({
@@ -280,8 +283,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               title: a.patientName,
               subtitle: a.doctorName,
               category: 'appointment',
-              action: () => {},
-              icon: CalendarDays,
+              payload: { patientId: a.patientId },
             })
           },
         })
@@ -307,8 +309,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               title: label,
               subtitle: t('palette.module'),
               category: 'module',
-              action: () => {},
-              icon: m.icon,
+              payload: { page: m.id },
             })
           },
         })
@@ -316,7 +317,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     }
 
     return out.slice(0, 20)
-  }, [query, isAr, setSelectedPatientId, setSelectedDoctorId, setCurrentPage, t])
+  }, [query, isAr, setSelectedPatientId, setSelectedDoctorId, setCurrentPage, t, patients, doctors, appointments])
 
   // ── Quick Actions ─────────────────────────────────────────────────────────
   const quickActions = useMemo(
@@ -357,19 +358,64 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     [t, openPatientDialog, openAppointmentDialog, openPrescriptionDialog, openLabOrderDialog]
   )
 
-  // ── Recent items (resolved with actions) ─────────────────────────────────
+  // ── Recent items (rebuilt from serializable payload) ─────────────────────
   const recentItems = useMemo<SearchResult[]>(() => {
     if (typeof window === 'undefined') return []
-    const stored = getRecentItems()
-    return stored.map((r) => ({
-      id: r.id,
-      category: r.category as SearchResult['category'],
-      title: r.title,
-      subtitle: r.subtitle,
-      icon: r.icon,
-      action: r.action || (() => {}),
-    }))
-  }, [open])
+    const stored = getRecentItems().filter(
+      (r) => r.payload && Object.keys(r.payload).length > 0
+    )
+    return stored.map((r) => {
+      const base = {
+        id: r.id,
+        category: r.category,
+        title: r.title,
+        subtitle: r.subtitle,
+      }
+      switch (r.category) {
+        case 'patient':
+          return {
+            ...base,
+            icon: Users,
+            action: r.payload.patientId
+              ? () => {
+                  setSelectedPatientId(r.payload.patientId as string)
+                  setCurrentPage('patient-detail')
+                }
+              : () => {},
+          }
+        case 'doctor':
+          return {
+            ...base,
+            icon: Stethoscope,
+            action: r.payload.doctorId
+              ? () => {
+                  setSelectedDoctorId(r.payload.doctorId as string)
+                  setCurrentPage('doctor-detail')
+                }
+              : () => {},
+          }
+        case 'appointment':
+          return {
+            ...base,
+            icon: CalendarDays,
+            action: r.payload.patientId
+              ? () => {
+                  setSelectedPatientId(r.payload.patientId as string)
+                  setCurrentPage('patient-detail')
+                }
+              : () => {},
+          }
+        default:
+          return {
+            ...base,
+            icon: LayoutDashboard,
+            action: r.payload.page
+              ? () => setCurrentPage(r.payload.page as PageKey)
+              : () => {},
+          }
+      }
+    })
+  }, [open, setSelectedPatientId, setSelectedDoctorId, setCurrentPage])
 
   // ── Keyboard navigation inside dialog ─────────────────────────────────────
   const handleKeyDown = useCallback(

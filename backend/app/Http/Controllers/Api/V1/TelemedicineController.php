@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Telemedicine\EndConsultationAction;
 use App\Actions\Telemedicine\RelayConsultationSignalAction;
+use App\Actions\Telemedicine\SaveConsultationNotesAction;
 use App\Actions\Telemedicine\SendConsultationMessageAction;
 use App\Actions\Telemedicine\StartConsultationAction;
 use App\Enums\AppointmentStatus;
@@ -14,8 +15,10 @@ use App\Enums\ConsultationSenderRole;
 use App\Enums\ConsultationSignalType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Telemedicine\StoreConsultationMessageRequest;
+use App\Http\Requests\Telemedicine\StoreConsultationNotesRequest;
 use App\Http\Requests\Telemedicine\StoreConsultationSignalRequest;
 use App\Http\Resources\Telemedicine\ConsultationMessageResource;
+use App\Http\Resources\Telemedicine\ConsultationNoteResource;
 use App\Http\Resources\Telemedicine\ConsultationResource;
 use App\Http\Resources\Telemedicine\ConsultationSignalResource;
 use App\Http\Responses\ApiResponse;
@@ -144,6 +147,30 @@ class TelemedicineController extends Controller
             ->get();
 
         return ApiResponse::success(ConsultationSignalResource::collection($signals));
+    }
+
+    public function showNotes(Request $request, string $uuid): JsonResponse
+    {
+        $this->authorize('view', Consultation::class);
+
+        $consultation = $this->findConsultation($uuid);
+        $encounter = app(SaveConsultationNotesAction::class)->show($consultation);
+
+        return ApiResponse::success(new ConsultationNoteResource($encounter));
+    }
+
+    public function storeNotes(StoreConsultationNotesRequest $request, string $uuid): JsonResponse
+    {
+        $this->authorize('manage', Consultation::class);
+
+        $consultation = $this->findConsultation($uuid);
+        $encounter = app(SaveConsultationNotesAction::class)->save(
+            $consultation,
+            $request->validated(),
+            $request->user(),
+        );
+
+        return ApiResponse::success(new ConsultationNoteResource($encounter));
     }
 
     public function storeSignal(StoreConsultationSignalRequest $request, string $uuid): JsonResponse

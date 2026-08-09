@@ -21,15 +21,10 @@ class HealthController extends Controller
         $deps = $service->dependencies();
         $allUp = collect($deps)->every(fn (string $s): bool => $s === 'up');
 
-        if (! $allUp) {
-            return ApiResponse::error(
-                'SERVICE_DOWN',
-                'One or more dependencies are unavailable',
-                503,
-                ['dependencies' => $deps]
-            );
-        }
-
-        return ApiResponse::success(['dependencies' => $deps]);
+        return ApiResponse::success(
+            ['dependencies' => $deps],
+            null,
+            $allUp ? 200 : 503,
+        );
     }
 }

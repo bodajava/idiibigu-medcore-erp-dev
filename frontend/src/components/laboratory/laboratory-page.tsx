@@ -15,7 +15,6 @@ import {
   Search, Filter, ChevronRight, ArrowUpDown, TrendingUp,
   Download, Eye, CheckCheck, Send, Timer, Printer, FileDown, type LucideIcon
 } from 'lucide-react'
-import { dashboardKPIs } from '@/lib/mock-data'
 import { useLabOrders } from '@/hooks/use-financial-clinical-api'
 import type { LabOrder as LabOrderDTO } from '@/lib/contracts/financial-clinical'
 import { exportToCSV } from '@/lib/csv-export'

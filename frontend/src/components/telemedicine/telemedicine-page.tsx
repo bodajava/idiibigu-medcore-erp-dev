@@ -13,22 +13,18 @@ import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import {
   Video, VideoOff, Mic, MicOff, Monitor, PhoneOff, Send,
-  MessageSquare, FileText, Heart, Users, Clock, Star, WifiOff, Signal, Loader2,
+  MessageSquare, FileText, Heart, Users, Clock, WifiOff, Signal, Loader2,
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import {
   useWaitingRoom, useStartConsultation, useEndConsultation,
   useConsultationMessages, useSendConsultationMessage,
   useConsultationSignals, useSendConsultationSignal,
+  useConsultationNotes, useSaveConsultationNotes,
 } from '@/hooks/use-telemedicine-api'
 import { useConsultationCall } from '@/hooks/use-consultation-call'
-import type { WaitingRoomEntry } from '@/lib/contracts/telemedicine'
-
-const noteTemplates = [
-  { id: 'soap', label: 'SOAP Note', labelAr: 'ملاحظة SOAP' },
-  { id: 'progress', label: 'Progress Note', labelAr: 'ملاحظة تقدم' },
-  { id: 'consult', label: 'Consultation Summary', labelAr: 'ملخص الاستشارة' },
-]
+import { Label } from '@/components/ui/label'
+import type { ConsultationNotes, WaitingRoomEntry } from '@/lib/contracts/telemedicine'
 
 const quickMessages = [
   { label: 'Send prescription', labelAr: 'إرسال وصفة' },
@@ -71,6 +67,7 @@ export function TelemedicinePage() {
   const [activeConsultationUuid, setActiveConsultationUuid] = useState<string | null>(null)
   const [chatInput, setChatInput] = useState('')
   const [callDuration, setCallDuration] = useState(0)
+  const [notesDraft, setNotesDraft] = useState<Partial<ConsultationNotes>>({})
 
   const waitingRoomQuery = useWaitingRoom()
   const startConsultation = useStartConsultation()
@@ -82,6 +79,8 @@ export function TelemedicinePage() {
   const sendMessage = useSendConsultationMessage(activeConsultationUuid)
   const signalsQuery = useConsultationSignals(activeConsultationUuid, isCallActive)
   const sendSignal = useSendConsultationSignal(activeConsultationUuid)
+  const notesQuery = useConsultationNotes(activeConsultationUuid, isCallActive)
+  const saveNotes = useSaveConsultationNotes(activeConsultationUuid)
 
   const {
     localVideoRef, remoteVideoRef, connectionState, isMuted, isCameraOff, isScreenSharing,
@@ -110,6 +109,7 @@ export function TelemedicinePage() {
       const consultation = await startConsultation.mutateAsync(entry.appointment_uuid)
       setActiveEntry(entry)
       setCallDuration(0)
+      setNotesDraft({})
       setActiveConsultationUuid(consultation.uuid)
     } catch {
       toast.error(isAr ? 'تعذر بدء الاستشارة' : 'Could not start the consultation')
@@ -122,6 +122,7 @@ export function TelemedicinePage() {
     setActiveConsultationUuid(null)
     setActiveEntry(null)
     setCallDuration(0)
+    setNotesDraft({})
     if (uuid) {
       try {
         await endConsultation.mutateAsync(uuid)
@@ -137,6 +138,26 @@ export function TelemedicinePage() {
     if (!body || !activeConsultationUuid) return
     sendMessage.mutate(body)
     setChatInput('')
+  }
+
+  const serverNotes = notesQuery.data
+  const encounterSigned = serverNotes?.encounter_status === 'signed' || serverNotes?.encounter_status === 'amended'
+  const noteValue = (key: keyof ConsultationNotes): string => notesDraft[key] ?? serverNotes?.[key] ?? ''
+  const setNoteValue = (key: keyof ConsultationNotes, value: string) => setNotesDraft((prev) => ({ ...prev, [key]: value }))
+
+  const persistNotes = async () => {
+    if (!activeConsultationUuid || encounterSigned || saveNotes.isPending) return
+    try {
+      await saveNotes.mutateAsync(notesDraft)
+      toast.success(isAr ? 'تم حفظ الملاحظة في سجل EMR' : 'Note saved to the EMR record')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : ''
+      if (msg.includes('409') || /immutable/i.test(msg)) {
+        toast.error(isAr ? 'سجل EMR موقّع ولا يمكن تعديله بعد الآن' : 'The EMR record is signed and can no longer be edited')
+      } else {
+        toast.error(isAr ? 'تعذر حفظ الملاحظة' : 'Could not save the note')
+      }
+    }
   }
 
   const entries = waitingRoomQuery.data ?? []
@@ -392,35 +413,99 @@ export function TelemedicinePage() {
               </TabsContent>
 
               {/* Notes Tab */}
-              <TabsContent value="notes" className="flex-1 flex flex-col m-0 p-0">
-                <div className="p-3 space-y-3 flex-1">
-                  <div className="flex gap-2">
-                    {noteTemplates.map((t) => (
-                      <Badge key={t.id} variant="outline" className="cursor-pointer hover:bg-[#038387]/10 hover:border-[#038387]/30 text-xs py-1">
-                        {isAr ? t.labelAr : t.label}
-                      </Badge>
-                    ))}
+              <TabsContent value="notes" className="flex-1 flex flex-col m-0 p-0 min-h-[400px]">
+                {!isCallActive ? (
+                  <div className="flex-1 flex items-center justify-center p-6 text-center text-sm text-muted-foreground">
+                    {isAr ? 'ابدأ استشارة لتحرير الملاحظات السريرية' : 'Start a consultation to write clinical notes'}
                   </div>
-
-                  <Textarea
-                    placeholder={isAr ? 'ابدأ كتابة ملاحظاتك السريرية...' : 'Start writing your clinical notes...'}
-                    className="min-h-[200px] resize-none text-sm input-glow"
-                  />
-
-                  <div className="flex gap-2">
-                    <Button size="sm" className="btn-brand text-white flex-1" disabled>
-                      <FileText className="w-3.5 h-3.5 mr-1.5" />
-                      {isAr ? 'حفظ الملاحظة' : 'Save Note'}
-                    </Button>
-                    <Button size="sm" variant="outline" className="flex-1" disabled>
-                      <Star className="w-3.5 h-3.5 mr-1.5" />
-                      {isAr ? 'إضافة وصفة' : 'Add Rx'}
-                    </Button>
+                ) : notesQuery.isLoading ? (
+                  <div className="flex-1 flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    {isAr ? 'جاري تحميل الملاحظات...' : 'Loading notes...'}
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
-                    {isAr ? 'ربط الملاحظات بسجل EMR غير متاح بعد في هذه الاستشارة.' : 'Linking notes to the EMR record is not available yet from this consultation.'}
-                  </p>
-                </div>
+                ) : notesQuery.isError ? (
+                  <div className="flex-1 flex items-center justify-center p-6 text-center text-sm text-destructive">
+                    {isAr ? 'تعذر تحميل الملاحظات' : 'Could not load the notes'}
+                  </div>
+                ) : (
+                  <>
+                    <ScrollArea className="flex-1">
+                      <div className="p-4 space-y-4">
+                        {encounterSigned && (
+                          <Badge variant="secondary" className="text-xs">
+                            {isAr ? 'سجل EMR موقّع — للقراءة فقط' : 'Signed EMR record — read only'}
+                          </Badge>
+                        )}
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium text-muted-foreground">{isAr ? 'الشكوى الرئيسية (S)' : 'Chief Complaint (S)'}</Label>
+                          <Textarea
+                            value={noteValue('chief_complaint')}
+                            onChange={(e) => setNoteValue('chief_complaint', e.target.value)}
+                            disabled={encounterSigned}
+                            placeholder={isAr ? 'الشكوى الرئيسية للمريض...' : 'The patient’s main complaint...'}
+                            className="min-h-[56px] resize-none text-sm input-glow"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium text-muted-foreground">{isAr ? 'سيرة المرض الحالية (S)' : 'History of Present Illness (S)'}</Label>
+                          <Textarea
+                            value={noteValue('history_of_present_illness')}
+                            onChange={(e) => setNoteValue('history_of_present_illness', e.target.value)}
+                            disabled={encounterSigned}
+                            placeholder={isAr ? 'تسلسل الأعراض وتطورها...' : 'Onset, progression and associated symptoms...'}
+                            className="min-h-[72px] resize-none text-sm input-glow"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium text-muted-foreground">{isAr ? 'الفحص السريري (O)' : 'Examination (O)'}</Label>
+                          <Textarea
+                            value={noteValue('examination_summary')}
+                            onChange={(e) => setNoteValue('examination_summary', e.target.value)}
+                            disabled={encounterSigned}
+                            placeholder={isAr ? 'نتائج الفحص والمعاينة...' : 'Physical and general examination findings...'}
+                            className="min-h-[72px] resize-none text-sm input-glow"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium text-muted-foreground">{isAr ? 'التقييم والتشخيص (A)' : 'Assessment (A)'}</Label>
+                          <Textarea
+                            value={noteValue('assessment')}
+                            onChange={(e) => setNoteValue('assessment', e.target.value)}
+                            disabled={encounterSigned}
+                            placeholder={isAr ? 'التشخيص والتقييم السريري...' : 'Diagnosis and clinical assessment...'}
+                            className="min-h-[72px] resize-none text-sm input-glow"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium text-muted-foreground">{isAr ? 'الخطة العلاجية (P)' : 'Plan (P)'}</Label>
+                          <Textarea
+                            value={noteValue('plan')}
+                            onChange={(e) => setNoteValue('plan', e.target.value)}
+                            disabled={encounterSigned}
+                            placeholder={isAr ? 'العلاج والمتابعة والإحالات...' : 'Treatment, follow-up and referrals...'}
+                            className="min-h-[72px] resize-none text-sm input-glow"
+                          />
+                        </div>
+                      </div>
+                    </ScrollArea>
+                    <div className="p-3 border-t border-border/50">
+                      <Button
+                        size="sm"
+                        className="btn-brand text-white w-full"
+                        onClick={() => void persistNotes()}
+                        disabled={encounterSigned || saveNotes.isPending}
+                      >
+                        {saveNotes.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
+                        {isAr ? 'حفظ الملاحظة' : 'Save Note'}
+                      </Button>
+                      {serverNotes?.encounter_number && (
+                        <p className="mt-2 text-[11px] text-muted-foreground text-center">
+                          {isAr ? `تُحفظ الملاحظة على سجل EMR ${serverNotes.encounter_number}` : `Saved to EMR encounter ${serverNotes.encounter_number}`}
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
               </TabsContent>
 
               {/* Vitals Tab */}

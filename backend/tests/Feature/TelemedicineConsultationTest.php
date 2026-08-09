@@ -15,6 +15,7 @@ use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\Consultation;
 use App\Models\Doctor;
+use App\Models\Encounter;
 use App\Models\Patient;
 use App\Models\Permission;
 use App\Models\Role;
@@ -288,5 +289,99 @@ class TelemedicineConsultationTest extends TestCase
         $response = $this->getJson("/api/v1/patient-portal/telemedicine/consultations/{$uuid}/messages");
 
         $response->assertStatus(404);
+    }
+
+    public function test_doctor_can_read_empty_notes_before_any_encounter(): void
+    {
+        $this->actingAs($this->staffUser);
+        $start = $this->postJson("/api/v1/telemedicine/consultations/by-appointment/{$this->appointment->uuid}/start");
+        $uuid = $start->json('data.uuid');
+
+        $response = $this->getJson("/api/v1/telemedicine/consultations/{$uuid}/notes");
+
+        $response->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertNull($response->json('data.encounter_uuid'));
+        $this->assertNull($response->json('data.chief_complaint'));
+    }
+
+    public function test_doctor_can_save_notes_creating_a_telemedicine_encounter(): void
+    {
+        $this->actingAs($this->staffUser);
+        $start = $this->postJson("/api/v1/telemedicine/consultations/by-appointment/{$this->appointment->uuid}/start");
+        $uuid = $start->json('data.uuid');
+
+        $response = $this->putJson("/api/v1/telemedicine/consultations/{$uuid}/notes", [
+            'chief_complaint' => 'Chest pain',
+            'history_of_present_illness' => 'Onset 2 hours ago',
+            'examination_summary' => 'Stable vitals',
+            'assessment' => 'Suspected angina',
+            'plan' => 'Admit for monitoring',
+        ]);
+
+        $response->assertStatus(200)->assertJson(['success' => true]);
+        $this->assertNotNull($response->json('data.encounter_uuid'));
+        $this->assertSame('Chest pain', $response->json('data.chief_complaint'));
+
+        $this->assertDatabaseHas('encounters', [
+            'appointment_id' => $this->appointment->id,
+            'company_id' => $this->company->id,
+            'patient_id' => $this->patient->id,
+            'type' => 'telemedicine',
+            'chief_complaint' => 'Chest pain',
+            'plan' => 'Admit for monitoring',
+        ]);
+    }
+
+    public function test_saving_notes_twice_updates_the_same_encounter(): void
+    {
+        $this->actingAs($this->staffUser);
+        $start = $this->postJson("/api/v1/telemedicine/consultations/by-appointment/{$this->appointment->uuid}/start");
+        $uuid = $start->json('data.uuid');
+
+        $first = $this->putJson("/api/v1/telemedicine/consultations/{$uuid}/notes", [
+            'chief_complaint' => 'Headache',
+            'plan' => 'Rest',
+        ]);
+        $second = $this->putJson("/api/v1/telemedicine/consultations/{$uuid}/notes", [
+            'chief_complaint' => 'Severe headache',
+            'assessment' => 'Migraine',
+        ]);
+
+        $this->assertSame($first->json('data.encounter_uuid'), $second->json('data.encounter_uuid'));
+        $this->assertSame('Severe headache', $second->json('data.chief_complaint'));
+        $this->assertSame('Rest', $second->json('data.plan'));
+        $this->assertSame('Migraine', $second->json('data.assessment'));
+        $this->assertSame(1, Encounter::query()->count());
+    }
+
+    public function test_notes_are_rejected_after_encounter_is_signed(): void
+    {
+        $this->actingAs($this->staffUser);
+        $start = $this->postJson("/api/v1/telemedicine/consultations/by-appointment/{$this->appointment->uuid}/start");
+        $uuid = $start->json('data.uuid');
+
+        $saved = $this->putJson("/api/v1/telemedicine/consultations/{$uuid}/notes", ['plan' => 'Follow-up']);
+        $encounter = Encounter::query()->where('uuid', $saved->json('data.encounter_uuid'))->firstOrFail();
+        $encounter->update(['status' => 'signed', 'signed_at' => now(), 'signed_by' => $this->staffUser->id]);
+
+        $response = $this->putJson("/api/v1/telemedicine/consultations/{$uuid}/notes", ['plan' => 'Changed']);
+
+        $response->assertStatus(409);
+    }
+
+    public function test_patient_cannot_modify_notes(): void
+    {
+        $this->actingAs($this->staffUser);
+        $start = $this->postJson("/api/v1/telemedicine/consultations/by-appointment/{$this->appointment->uuid}/start");
+        $uuid = $start->json('data.uuid');
+        $saved = $this->putJson("/api/v1/telemedicine/consultations/{$uuid}/notes", ['plan' => 'Original plan']);
+        $encounterUuid = $saved->json('data.encounter_uuid');
+
+        $this->actingAs($this->patientUser);
+        $response = $this->putJson("/api/v1/telemedicine/consultations/{$uuid}/notes", ['plan' => 'Modified by patient']);
+
+        $this->assertNotSame(200, $response->status());
+        $this->assertNotSame(201, $response->status());
+        $this->assertDatabaseHas('encounters', ['uuid' => $encounterUuid, 'plan' => 'Original plan']);
     }
 }

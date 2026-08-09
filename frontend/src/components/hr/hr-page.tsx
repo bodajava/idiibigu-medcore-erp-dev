@@ -20,7 +20,6 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
   PieChart, Pie, Cell as PieCell
 } from 'recharts'
-import { mockEmployees } from '@/lib/mock-data'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useState, useMemo } from 'react'
 

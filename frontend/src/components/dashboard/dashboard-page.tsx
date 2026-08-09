@@ -11,37 +11,132 @@ import {
   Activity, BedDouble, TestTubes, FileText, ArrowUpRight, ArrowDownRight,
   Clock, Stethoscope, Pill, CreditCard, Shield, Heart, Zap, FlaskConical, CalendarCheck,
   CheckCircle2, Circle, Receipt, Package, ClipboardCheck, UserCheck, HeartPulse, ChevronRight, BarChart3, PieChart as PieChartIcon,
-  Server, Database, Gauge, UserPlus, AlertCircle, CalendarPlus, 
+  UserPlus, AlertCircle, CalendarPlus, Wrench, Loader2, RefreshCw,
 } from 'lucide-react'
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell, Legend, LineChart, Line
+  ResponsiveContainer, PieChart, Pie, Cell, Legend, LineChart, Line,
 } from 'recharts'
-import { dashboardKPIs, revenueData, departmentData, liveActivities, mockAppointments, mockPatients, mockDoctors, mockEmployees, type LiveActivity } from '@/lib/mock-data'
+import type { DashboardActivity } from '@/lib/contracts/dashboard'
+import { useHomeDashboard } from '@/hooks/use-dashboard-api'
 import { motion } from 'framer-motion'
-import { useT, fmtNumber, fmtClock, fmtMonthShort, type TranslationKey } from '@/lib/i18n'
+import { useT, fmtNumber, fmtClock, fmtMonthShort, toDate, type TranslationKey, type Language } from '@/lib/i18n'
 
-const kpiSparklineData: Record<string, number[]> = {
-  'dashboard.kpi.todayPatients': [38, 42, 35, 47, 40, 44, 47],
-  'dashboard.kpi.appointments': [44, 48, 40, 52, 45, 49, 52],
-  'dashboard.kpi.todayRevenue': [15200, 16800, 14500, 17100, 16200, 17900, 18450],
-  'dashboard.kpi.outstandingBills': [128000, 126500, 127200, 125800, 126100, 125500, 125800],
-  'dashboard.kpi.bedOccupancy': [72, 75, 71, 78, 76, 80, 78.5],
-  'dashboard.kpi.labTests': [18, 22, 20, 24, 21, 26, 24],
-  'dashboard.kpi.insuranceClaims': [28, 30, 27, 32, 29, 31, 34],
-  'dashboard.kpi.avgWaitTime': [16, 15, 17, 14, 15, 13, 14],
+interface LiveActivity {
+  id: number
+  type: 'appointment' | 'lab' | 'billing' | 'emergency' | 'prescription' | 'room'
+  messageKey: TranslationKey
+  name?: string
+  test?: string
+  amount?: string
+  reason?: string
+  rxId?: string
+  room?: string
+  departmentKey?: TranslationKey
+  timeKey: TranslationKey
+  timeMinutes?: number
+  timeHours?: number
+  icon: string
 }
 
-const kpiCards = [
-  { labelKey: 'dashboard.kpi.todayPatients', value: dashboardKPIs.todayPatients, icon: Users, color: 'text-[#038387]', bg: 'bg-[#038387]/10', change: '+8%', up: true, live: true },
-  { labelKey: 'dashboard.kpi.appointments', value: dashboardKPIs.todayAppointments, icon: CalendarDays, color: 'text-emerald-600', bg: 'bg-emerald-500/10', change: '+5%', up: true, live: true },
-  { labelKey: 'dashboard.kpi.todayRevenue', value: `$${dashboardKPIs.todayRevenue.toLocaleString()}`, icon: DollarSign, color: 'text-amber-600', bg: 'bg-amber-500/10', change: '+12.5%', up: true, live: true },
-  { labelKey: 'dashboard.kpi.outstandingBills', value: `$${dashboardKPIs.outstandingBills.toLocaleString()}`, icon: CreditCard, color: 'text-rose-600', bg: 'bg-rose-500/10', change: '-3%', up: false, live: false },
-  { labelKey: 'dashboard.kpi.bedOccupancy', value: `${dashboardKPIs.bedOccupancy}%`, icon: BedDouble, color: 'text-violet-600', bg: 'bg-violet-500/10', change: '+2.1%', up: true, live: true },
-  { labelKey: 'dashboard.kpi.labTests', value: 24, icon: TestTubes, color: 'text-cyan-600', bg: 'bg-cyan-500/10', change: '+15%', up: true, live: false },
-  { labelKey: 'dashboard.kpi.insuranceClaims', value: dashboardKPIs.insuranceClaims, icon: Shield, color: 'text-teal-600', bg: 'bg-teal-500/10', change: '+7%', up: true, live: false },
-  { labelKey: 'dashboard.kpi.avgWaitTime', value: `${dashboardKPIs.avgWaitTime} min`, icon: Clock, color: 'text-orange-600', bg: 'bg-orange-500/10', change: '-5%', up: false, live: true },
-] as const
+const EMPTY_DASH = {
+  kpis: {
+    today_patients: 0, today_appointments: 0, today_revenue: 0, outstanding_bills: 0,
+    bed_occupancy: 0, avg_wait_time: 0, insurance_claims: 0, lab_tests_today: 0, monthly_growth: 0,
+  },
+  kpi_trends: {
+    today_patients: [], today_appointments: [], today_revenue: [], outstanding_bills: [],
+    bed_occupancy: [], lab_tests: [], insurance_claims: [], avg_wait_time: [],
+  },
+  appointments: [],
+  critical_patients: [],
+  staff_on_duty: { list: [], counts: { available: 0, busy: 0, offline: 0 } },
+  weekly_revenue_expenses: [],
+  monthly_revenue: [],
+  department_distribution: [],
+  bed_grid: [],
+  alerts: [],
+  live_activities: [],
+  weekly_visits: [],
+  demographics: { male: 0, female: 0, pediatric: 0, senior: 0, total: 0 },
+  patient_flow: { checkin: 0, triage: 0, consultation: 0, lab: 0, treatment: 0, discharge: 0 },
+  pending_tasks: { review_results: 0, pending_prescriptions: 0, today_pending: 0, maintenance: 0 },
+  quick_stats: { active_users: 0, open_invoices: 0, pending_lab_orders: 0, maintenance_requests: 0 },
+}
+
+const deptKnown: Record<string, TranslationKey> = {
+  cardiology: 'dashboard.dept.cardiology',
+  orthopedics: 'dashboard.dept.orthopedics',
+  pediatrics: 'dashboard.dept.pediatrics',
+  dermatology: 'dashboard.dept.dermatology',
+  'ob-gyn': 'dashboard.dept.obgyn',
+  obstetrics: 'dashboard.dept.obgyn',
+  gynecology: 'dashboard.dept.obgyn',
+  neurology: 'dashboard.dept.neurology',
+  emergency: 'dashboard.dept.emergency',
+}
+
+function deptName(dept: string): { key?: TranslationKey; raw: string } {
+  const key = deptKnown[dept.trim().toLowerCase()]
+  return key ? { key, raw: dept } : { raw: dept }
+}
+
+const specialtyRoleMap: Record<string, TranslationKey> = {
+  cardiology: 'dashboard.role.cardiologist',
+  orthopedics: 'dashboard.role.orthopedist',
+  pediatrics: 'dashboard.role.pediatrician',
+  dermatology: 'dashboard.role.dermatologist',
+  neurology: 'dashboard.role.neurologist',
+}
+
+function roleKeyFor(specialty: string): TranslationKey | null {
+  return specialtyRoleMap[specialty.trim().toLowerCase()] ?? null
+}
+
+const staffColors = ['#038387', '#f97316', '#8b5cf6', '#059669', '#e11d48', '#0ea5e9', '#d97706', '#6b7280']
+
+function staffColorFor(specialty: string): string {
+  let hash = 0
+  for (let i = 0; i < specialty.length; i++) {
+    hash = (hash * 31 + specialty.charCodeAt(i)) >>> 0
+  }
+  return staffColors[hash % staffColors.length]
+}
+
+function kpiChange(trend: number[]): { pct: number; up: boolean } | null {
+  if (!trend || trend.length < 2) return null
+  const first = trend[0] ?? 0
+  const last = trend[trend.length - 1] ?? 0
+  if (first === 0) return null
+  const pct = Math.round(((last - first) / first) * 1000) / 10
+  return { pct, up: pct >= 0 }
+}
+
+function formatChange(c: { pct: number; up: boolean } | null, downIsGood = false): { change: string; up: boolean } | null {
+  if (!c) return null
+  const up = downIsGood ? !c.up : c.up
+  return { change: `${c.up ? '+' : '-'}${Math.abs(c.pct)}%`, up }
+}
+
+function relativeTime(timestamp: string): { key: TranslationKey; params: Record<string, number> } {
+  const dt = toDate(timestamp)
+  if (!dt) return { key: 'time.agoHours', params: { n: 1 } }
+  const mins = Math.max(Math.round((Date.now() - dt.getTime()) / 60000), 0)
+  if (mins < 60) return { key: 'time.agoMinutes', params: { n: mins } }
+  if (mins < 1440) return { key: 'time.agoHours', params: { n: Math.round(mins / 60) } }
+  return { key: 'time.agoDays', params: { n: Math.round(mins / 1440) } }
+}
+
+function activityTime(timestamp: string): { timeKey: TranslationKey; timeMinutes?: number; timeHours?: number } {
+  const rel = relativeTime(timestamp)
+  if (rel.key === 'time.agoMinutes') return { timeKey: rel.key, timeMinutes: rel.params.n }
+  const hours = rel.key === 'time.agoHours' ? rel.params.n : rel.params.n * 24
+  return { timeKey: 'time.agoHours', timeHours: hours }
+}
+
+function fmtCurrency(value: number, lang: Language): string {
+  return fmtNumber(value, lang, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+}
 
 type CriticalAlertSeverity = 'critical' | 'warning'
 
@@ -55,105 +150,41 @@ interface CriticalAlert {
   actionKey: TranslationKey
 }
 
-const criticalAlerts: CriticalAlert[] = [
-  { id: 'ca1', severity: 'critical', messageKey: 'dashboard.alert.outOfStock', messageParams: { item: 'Paracetamol 500mg' }, timeKey: 'time.agoMinutes', timeParams: { n: 5 }, actionKey: 'dashboard.action.reorder' },
-  { id: 'ca2', severity: 'critical', messageKey: 'dashboard.alert.criticalResult', messageParams: { name: 'James Wilson', test: 'BNP' }, timeKey: 'time.agoMinutes', timeParams: { n: 12 }, actionKey: 'dashboard.action.review' },
-  { id: 'ca3', severity: 'warning', messageKey: 'dashboard.alert.belowMin', messageParams: { item: 'Ciprofloxacin 500mg', units: 15 }, timeKey: 'time.agoHour', actionKey: 'dashboard.action.reorder' },
-  { id: 'ca4', severity: 'warning', messageKey: 'dashboard.alert.expiring', messageParams: { item: 'Amoxicillin 250mg', months: 6, date: 'Aug 2025' }, timeKey: 'time.agoHours', timeParams: { n: 2 }, actionKey: 'dashboard.action.details' },
-]
-
-const staffOnDuty = [
-  { name: 'Dr. Emily Carter', nameAr: 'د. إيميلي كارتر', roleKey: 'dashboard.role.cardiologist', status: 'available' as const, color: '#038387' },
-  { name: 'Dr. Khalid Mansour', nameAr: 'د. خالد منصور', roleKey: 'dashboard.role.orthopedist', status: 'busy' as const, color: '#f97316' },
-  { name: 'Dr. Lisa Park', nameAr: 'د. ليزا بارك', roleKey: 'dashboard.role.pediatrician', status: 'available' as const, color: '#038387' },
-  { name: 'Dr. Omar Abdel Nasser', nameAr: 'د. عمر عبد الناصر', roleKey: 'dashboard.role.dermatologist', status: 'available' as const, color: '#038387' },
-  { name: 'Nurse Rachel Kim', nameAr: 'الممرضة راشيل كيم', roleKey: 'dashboard.role.headNurse', status: 'busy' as const, color: '#f97316' },
-  { name: 'Dr. Raj Patel', nameAr: 'د. راج باتل', roleKey: 'dashboard.role.neurologist', status: 'available' as const, color: '#038387' },
-  { name: 'Ahmed Ibrahim', nameAr: 'أحمد إبراهيم', roleKey: 'dashboard.role.labTech', status: 'busy' as const, color: '#f97316' },
-  { name: 'Sara Li', nameAr: 'سارة لي', roleKey: 'dashboard.role.receptionist', status: 'offline' as const, color: '#6b7280' },
-] as const
-
-const weeklyRevenueExpenseData = [
-  { dayKey: 'time.day.mon', revenue: 4200, expenses: 2100 },
-  { dayKey: 'time.day.tue', revenue: 3800, expenses: 1950 },
-  { dayKey: 'time.day.wed', revenue: 5100, expenses: 2400 },
-  { dayKey: 'time.day.thu', revenue: 4500, expenses: 2200 },
-  { dayKey: 'time.day.fri', revenue: 3300, expenses: 1800 },
-  { dayKey: 'time.day.sat', revenue: 2200, expenses: 1200 },
-  { dayKey: 'time.day.sun', revenue: 2800, expenses: 1500 },
-] as const
-
-const liveActivityIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-  CalendarDays, FlaskConical: TestTubes, CreditCard, AlertTriangle, FileText, BedDouble, Activity, ClipboardCheck,
+function mapAlert(alert: DashboardActivity & { kind: string; severity: string; item?: string; units?: number | null; months?: number | null; date?: string | null }, idx: number): CriticalAlert {
+  const time = relativeTime(alert.created_at)
+  switch (alert.kind) {
+    case 'out_of_stock':
+      return { id: `ca${idx}`, severity: 'critical', messageKey: 'dashboard.alert.outOfStock', messageParams: { item: alert.item ?? '' }, timeKey: time.key, timeParams: time.params, actionKey: 'dashboard.action.reorder' }
+    case 'critical_result':
+      return { id: `ca${idx}`, severity: 'critical', messageKey: 'dashboard.alert.criticalResult', messageParams: { name: alert.name ?? '', test: alert.test ?? '' }, timeKey: time.key, timeParams: time.params, actionKey: 'dashboard.action.review' }
+    case 'below_min':
+      return { id: `ca${idx}`, severity: 'warning', messageKey: 'dashboard.alert.belowMin', messageParams: { item: alert.item ?? '', units: alert.units ?? 0 }, timeKey: time.key, timeParams: time.params, actionKey: 'dashboard.action.reorder' }
+    case 'expiring':
+      return { id: `ca${idx}`, severity: 'warning', messageKey: 'dashboard.alert.expiring', messageParams: { item: alert.item ?? '', months: alert.months ?? 0, date: alert.date ?? '' }, timeKey: time.key, timeParams: time.params, actionKey: 'dashboard.action.details' }
+    default:
+      return { id: `ca${idx}`, severity: alert.severity === 'critical' ? 'critical' : 'warning', messageKey: 'dashboard.alert.belowMin', messageParams: { item: alert.item ?? '' }, timeKey: time.key, timeParams: time.params, actionKey: 'dashboard.action.details' }
+  }
 }
 
-const patientFlowStages: Array<{ key: string; labelKey: TranslationKey; count: number; icon: React.ComponentType<{ className?: string }>; threshold: number }> = [
-  { key: 'checkin', labelKey: 'dashboard.stage.checkin', count: 5, icon: ClipboardCheck, threshold: 3 },
-  { key: 'triage', labelKey: 'dashboard.stage.triage', count: 3, icon: HeartPulse, threshold: 3 },
-  { key: 'consultation', labelKey: 'dashboard.stage.consultation', count: 8, icon: Stethoscope, threshold: 3 },
-  { key: 'lab', labelKey: 'dashboard.stage.lab', count: 4, icon: TestTubes, threshold: 3 },
-  { key: 'treatment', labelKey: 'dashboard.stage.treatment', count: 2, icon: Pill, threshold: 3 },
-  { key: 'discharge', labelKey: 'dashboard.stage.discharge', count: 6, icon: UserCheck, threshold: 3 },
-]
-
-interface PendingTask {
-  id: string
-  labelKey: TranslationKey
-  params?: Record<string, string | number>
-  priority: 'high' | 'medium' | 'low'
-  time: string
-  timeAr: string
+function mapActivity(activity: DashboardActivity, idx: number): LiveActivity {
+  const time = activityTime(activity.created_at)
+  switch (activity.kind) {
+    case 'appointment':
+      return { id: idx, type: 'appointment', messageKey: 'dashboard.activity.checkin', name: activity.name, departmentKey: activity.department ? deptName(activity.department).key : undefined, ...time, icon: 'Calendar' }
+    case 'lab':
+      return { id: idx, type: 'lab', messageKey: 'dashboard.activity.labOrdered', test: activity.test ?? activity.name ?? '', name: activity.name, ...time, icon: 'FlaskConical' }
+    case 'billing':
+      return { id: idx, type: 'billing', messageKey: 'dashboard.activity.payment', amount: fmtCurrency(activity.amount ?? 0, 'en'), name: activity.name, ...time, icon: 'CreditCard' }
+    case 'emergency':
+      return { id: idx, type: 'emergency', messageKey: 'dashboard.activity.emergency', name: activity.name, reason: activity.reason ?? '', ...time, icon: 'AlertTriangle' }
+    case 'prescription':
+      return { id: idx, type: 'prescription', messageKey: 'dashboard.activity.prescription', rxId: activity.rx_id ?? '', name: activity.name, ...time, icon: 'FileText' }
+    case 'room':
+      return { id: idx, type: 'room', messageKey: 'dashboard.activity.roomReady', room: activity.room ?? '', ...time, icon: 'BedDouble' }
+    default:
+      return { id: idx, type: 'appointment', messageKey: 'dashboard.activity.checkin', name: activity.name, ...time, icon: 'Activity' }
+  }
 }
-
-const pendingTasks: PendingTask[] = [
-  { id: 't1', labelKey: 'dashboard.task.reviewResults', params: { n: 3 }, priority: 'high', time: '10:30 AM', timeAr: '١٠:٣٠ ص' },
-  { id: 't2', labelKey: 'dashboard.task.approveRx', params: { n: 5 }, priority: 'high', time: '11:00 AM', timeAr: '١١:٠٠ ص' },
-  { id: 't3', labelKey: 'dashboard.task.followUp', params: { n: 2 }, priority: 'medium', time: '02:00 PM', timeAr: '٢:٠٠ م' },
-  { id: 't4', labelKey: 'dashboard.task.staffMeeting', priority: 'low', time: '04:30 PM', timeAr: '٤:٣٠ م' },
-]
-
-const bedGrid = [
-  { id: 'B01', room: '101', status: 'occupied' as const, patient: 'S. Johnson' },
-  { id: 'B02', room: '102', status: 'occupied' as const, patient: 'A. Al-Rashid' },
-  { id: 'B03', room: 'A-1', status: 'occupied' as const, patient: 'J. Wilson' },
-  { id: 'B04', room: 'A-2', status: 'occupied' as const, patient: 'F. Hassan' },
-  { id: 'B05', room: 'A-3', status: 'occupied' as const, patient: 'M. Garcia' },
-  { id: 'B06', room: 'A-4', status: 'available' as const, patient: null },
-  { id: 'B07', room: 'B-1', status: 'occupied' as const, patient: 'C. Wei' },
-  { id: 'B08', room: 'B-2', status: 'available' as const, patient: null },
-  { id: 'B09', room: 'B-3', status: 'occupied' as const, patient: 'M. Al-Farsi' },
-  { id: 'B10', room: 'B-4', status: 'occupied' as const, patient: 'O. Brown' },
-  { id: 'B11', room: 'ICU1', status: 'occupied' as const, patient: 'J. Wilson' },
-  { id: 'B12', room: 'ICU2', status: 'available' as const, patient: null },
-  { id: 'B13', room: 'OR-1', status: 'maintenance' as const, patient: null },
-  { id: 'B14', room: 'OR-2', status: 'occupied' as const, patient: 'S. Johnson' },
-  { id: 'B15', room: 'R-1', status: 'available' as const, patient: null },
-  { id: 'B16', room: 'R-2', status: 'available' as const, patient: null },
-  { id: 'B17', room: 'ER-1', status: 'occupied' as const, patient: 'J. Wilson' },
-  { id: 'B18', room: 'ER-2', status: 'reserved' as const, patient: null },
-  { id: 'B19', room: '201', status: 'available' as const, patient: null },
-  { id: 'B20', room: '202', status: 'available' as const, patient: null },
-]
-
-const deptUtilization = [
-  { nameKey: 'dashboard.dept.cardiology', value: 85 },
-  { nameKey: 'dashboard.dept.orthopedics', value: 72 },
-  { nameKey: 'dashboard.dept.pediatrics', value: 91 },
-  { nameKey: 'dashboard.dept.dermatology', value: 58 },
-  { nameKey: 'dashboard.dept.obgyn', value: 67 },
-  { nameKey: 'dashboard.dept.neurology', value: 45 },
-  { nameKey: 'dashboard.dept.emergency', value: 78 },
-] as const
-
-const weeklyVisitsData = [
-  { dayKey: 'time.day.mon', patients: 42, emergency: 8 },
-  { dayKey: 'time.day.tue', patients: 38, emergency: 6 },
-  { dayKey: 'time.day.wed', patients: 51, emergency: 12 },
-  { dayKey: 'time.day.thu', patients: 45, emergency: 9 },
-  { dayKey: 'time.day.fri', patients: 33, emergency: 5 },
-  { dayKey: 'time.day.sat', patients: 22, emergency: 3 },
-  { dayKey: 'time.day.sun', patients: 28, emergency: 4 },
-] as const
 
 function getStatusColor(status: string) {
   switch (status) {
@@ -292,15 +323,47 @@ const fadeInUp = {
   animate: { opacity: 1, y: 0 },
 }
 
+interface PendingTask {
+  id: string
+  labelKey: TranslationKey
+  params?: Record<string, string | number>
+  priority: 'high' | 'medium' | 'low'
+  time: string
+  timeAr: string
+}
+
 export function DashboardPage() {
-  const { language, currentUser, setCurrentPage, setSelectedPatientId, setSelectedDoctorId, openPatientDialog, openAppointmentDialog, openLabOrderDialog, openPrescriptionDialog, openInvoiceDialog, openReorderDialog } = useAppStore()
+  const { language, currentUser, setCurrentPage, setSelectedPatientId, openPatientDialog, openAppointmentDialog, openLabOrderDialog, openPrescriptionDialog, openInvoiceDialog, openReorderDialog } = useAppStore()
   const isAr = language === 'ar'
   const t = useT()
   const [completedTasks, setCompletedTasks] = useState<Set<string>>(new Set())
   const [timeRange, setTimeRange] = useState<'7days' | '30days' | '12months'>('12months')
 
-  const todayAppointments = mockAppointments.filter(a => a.date === '2025-01-15' && a.status !== 'cancelled' && a.status !== 'no-show')
-  const criticalPatients = mockPatients.filter(p => p.status === 'critical')
+  const { data, isLoading, isError, refetch } = useHomeDashboard()
+  const dash = data ?? EMPTY_DASH
+
+  const todayAppointments = dash.appointments.map((a) => ({
+    id: a.uuid,
+    patientId: a.patient_uuid ?? a.uuid,
+    patientName: a.patient_name,
+    patientNameAr: a.patient_name_ar,
+    doctorName: a.doctor_name,
+    doctorSpecialty: a.doctor_specialty,
+    date: '',
+    time: a.start_at,
+    duration: a.duration_minutes,
+    status: a.status,
+    type: a.type,
+  }))
+
+  const criticalPatients = dash.critical_patients.map((p) => ({
+    id: p.uuid ?? '',
+    uuid: p.uuid ?? '',
+    name: p.name,
+    nameAr: p.name_ar ?? undefined,
+    room: p.room_label,
+    status: 'critical' as const,
+  }))
 
   const hour = new Date().getHours()
   const greeting = hour < 12 ? t('dashboard.greeting.morning') : hour < 17 ? t('dashboard.greeting.afternoon') : t('dashboard.greeting.evening')
@@ -308,8 +371,106 @@ export function DashboardPage() {
   const today = fmtClock(new Date(), language, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 
   const nextAppointments = todayAppointments.filter(a => a.status !== 'completed').slice(0, 3)
+
+  const weeklyRevenueExpenseData = dash.weekly_revenue_expenses.map((p) => ({
+    dayKey: `time.day.${p.day_key}` as TranslationKey,
+    revenue: p.revenue,
+    expenses: p.expenses,
+  }))
   const totalWeeklyRevenue = weeklyRevenueExpenseData.reduce((s, d) => s + d.revenue, 0)
   const totalWeeklyExpenses = weeklyRevenueExpenseData.reduce((s, d) => s + d.expenses, 0)
+
+  const monthlyRevenueData = dash.monthly_revenue.map((p) => ({
+    month: p.month,
+    revenue: p.revenue,
+    expenses: p.expenses,
+    profit: p.revenue - p.expenses,
+  }))
+  const revenueChartData = timeRange === '7days'
+    ? weeklyRevenueExpenseData.map((d) => ({ month: d.dayKey, revenue: d.revenue, expenses: d.expenses }))
+    : monthlyRevenueData
+
+  const deptPalette = ['#038387', '#0a5e61', '#05a3a8', '#14b8a6', '#2dd4bf', '#5eead4', '#0d9488']
+  const deptTotal = dash.department_distribution.reduce((s, d) => s + d.value, 0) || 1
+  const deptItems = dash.department_distribution.map((d, i) => ({
+    nameKey: deptName(d.department).key,
+    raw: d.department,
+    value: d.value,
+    color: deptPalette[i % deptPalette.length],
+  }))
+  const deptUtilization = dash.department_distribution.map((d, i) => ({
+    nameKey: deptName(d.department).key,
+    raw: d.department,
+    value: Math.round((d.value / deptTotal) * 100),
+    color: deptPalette[i % deptPalette.length],
+  }))
+
+  const bedGrid = dash.bed_grid.map((b) => ({ id: b.uuid, room: b.room_label, status: b.status, patient: b.patient_name ?? null }))
+  const occupiedBeds = bedGrid.filter(b => b.status === 'occupied').length
+  const totalBeds = bedGrid.length
+  const occupancyPct = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0
+
+  const alerts = dash.alerts.map(mapAlert)
+  const liveActivities = dash.live_activities.map(mapActivity)
+
+  const weeklyVisitsData = dash.weekly_visits.map((p) => ({
+    dayKey: `time.day.${p.day_key}` as TranslationKey,
+    patients: p.patients,
+    emergency: p.emergency,
+  }))
+
+  const flow = dash.patient_flow
+  const patientFlowStages: Array<{ key: string; labelKey: TranslationKey; count: number; icon: React.ComponentType<{ className?: string }>; threshold: number }> = [
+    { key: 'checkin', labelKey: 'dashboard.stage.checkin', count: flow.checkin, icon: ClipboardCheck, threshold: 3 },
+    { key: 'triage', labelKey: 'dashboard.stage.triage', count: flow.triage, icon: HeartPulse, threshold: 3 },
+    { key: 'consultation', labelKey: 'dashboard.stage.consultation', count: flow.consultation, icon: Stethoscope, threshold: 3 },
+    { key: 'lab', labelKey: 'dashboard.stage.lab', count: flow.lab, icon: TestTubes, threshold: 3 },
+    { key: 'treatment', labelKey: 'dashboard.stage.treatment', count: flow.treatment, icon: Pill, threshold: 3 },
+    { key: 'discharge', labelKey: 'dashboard.stage.discharge', count: flow.discharge, icon: UserCheck, threshold: 3 },
+  ]
+
+  const pendingTasks: PendingTask[] = [
+    ...(dash.pending_tasks.review_results > 0 ? [{ id: 't-review', labelKey: 'dashboard.task.reviewResults' as TranslationKey, params: { n: dash.pending_tasks.review_results }, priority: 'high' as const, time: '', timeAr: '' }] : []),
+    ...(dash.pending_tasks.pending_prescriptions > 0 ? [{ id: 't-rx', labelKey: 'dashboard.task.approveRx' as TranslationKey, params: { n: dash.pending_tasks.pending_prescriptions }, priority: 'high' as const, time: '', timeAr: '' }] : []),
+    ...(dash.pending_tasks.today_pending > 0 ? [{ id: 't-upcoming', labelKey: 'dashboard.task.upcomingAppointments' as TranslationKey, params: { n: dash.pending_tasks.today_pending }, priority: 'medium' as const, time: '', timeAr: '' }] : []),
+    ...(dash.pending_tasks.maintenance > 0 ? [{ id: 't-main', labelKey: 'dashboard.task.maintenanceRequests' as TranslationKey, params: { n: dash.pending_tasks.maintenance }, priority: 'medium' as const, time: '', timeAr: '' }] : []),
+  ]
+
+  const staffOnDuty = dash.staff_on_duty.list.map((s) => ({
+    name: s.name,
+    nameAr: s.name_ar ?? undefined,
+    roleKey: roleKeyFor(s.specialty),
+    specialty: s.specialty,
+    status: (s.status === 'available' || s.status === 'busy' ? s.status : 'offline') as 'available' | 'busy' | 'offline',
+    color: staffColorFor(s.specialty),
+  }))
+
+  const kpiTrends = dash.kpi_trends
+  const kpiCards: Array<{
+    labelKey: TranslationKey
+    value: string
+    icon: React.ComponentType<{ className?: string }>
+    color: string
+    bg: string
+    change: string | null
+    up: boolean
+    live: boolean
+    spark: number[]
+  }> = [
+    { labelKey: 'dashboard.kpi.todayPatients', value: fmtNumber(dash.kpis.today_patients, language), icon: Users, color: 'text-[#038387]', bg: 'bg-[#038387]/10', ...formatChange(kpiChange(kpiTrends.today_patients), false) ?? { change: null, up: true }, live: true, spark: kpiTrends.today_patients },
+    { labelKey: 'dashboard.kpi.appointments', value: fmtNumber(dash.kpis.today_appointments, language), icon: CalendarDays, color: 'text-emerald-600', bg: 'bg-emerald-500/10', ...formatChange(kpiChange(kpiTrends.today_appointments), false) ?? { change: null, up: true }, live: true, spark: kpiTrends.today_appointments },
+    { labelKey: 'dashboard.kpi.todayRevenue', value: fmtCurrency(dash.kpis.today_revenue, language), icon: DollarSign, color: 'text-amber-600', bg: 'bg-amber-500/10', ...formatChange(kpiChange(kpiTrends.today_revenue), false) ?? { change: null, up: true }, live: true, spark: kpiTrends.today_revenue },
+    { labelKey: 'dashboard.kpi.outstandingBills', value: fmtCurrency(dash.kpis.outstanding_bills, language), icon: CreditCard, color: 'text-rose-600', bg: 'bg-rose-500/10', ...formatChange(kpiChange(kpiTrends.outstanding_bills), true) ?? { change: null, up: false }, live: false, spark: kpiTrends.outstanding_bills },
+    { labelKey: 'dashboard.kpi.bedOccupancy', value: `${dash.kpis.bed_occupancy}%`, icon: BedDouble, color: 'text-violet-600', bg: 'bg-violet-500/10', ...formatChange(kpiChange(kpiTrends.bed_occupancy), false) ?? { change: null, up: true }, live: true, spark: kpiTrends.bed_occupancy },
+    { labelKey: 'dashboard.kpi.labTests', value: fmtNumber(dash.kpis.lab_tests_today, language), icon: TestTubes, color: 'text-cyan-600', bg: 'bg-cyan-500/10', ...formatChange(kpiChange(kpiTrends.lab_tests), false) ?? { change: null, up: true }, live: false, spark: kpiTrends.lab_tests },
+    { labelKey: 'dashboard.kpi.insuranceClaims', value: fmtNumber(dash.kpis.insurance_claims, language), icon: Shield, color: 'text-teal-600', bg: 'bg-teal-500/10', ...formatChange(kpiChange(kpiTrends.insurance_claims), false) ?? { change: null, up: true }, live: false, spark: kpiTrends.insurance_claims },
+    { labelKey: 'dashboard.kpi.avgWaitTime', value: `${dash.kpis.avg_wait_time} ${t('dashboard.minutesShort')}`, icon: Clock, color: 'text-orange-600', bg: 'bg-orange-500/10', ...formatChange(kpiChange(kpiTrends.avg_wait_time), true) ?? { change: null, up: false }, live: true, spark: kpiTrends.avg_wait_time },
+  ]
+
+  const quickStats = dash.quick_stats
+  const criticalAlertCount = alerts.filter(a => a.severity === 'critical').length
+  const lowStockCount = dash.alerts.filter(a => a.kind === 'below_min' || a.kind === 'out_of_stock').length
+  const followUpCount = dash.pending_tasks.today_pending
 
   const toggleTask = (taskId: string) => {
     setCompletedTasks(prev => {
@@ -320,15 +481,33 @@ export function DashboardPage() {
     })
   }
 
-  const occupiedBeds = bedGrid.filter(b => b.status === 'occupied').length
-  const totalBeds = bedGrid.length
-  const occupancyPct = Math.round((occupiedBeds / totalBeds) * 100)
-
   const timeRangeOptions = [
     { key: '7days' as const, labelKey: 'dashboard.range.7days' },
     { key: '30days' as const, labelKey: 'dashboard.range.30days' },
     { key: '12months' as const, labelKey: 'dashboard.range.12months' },
   ] as const
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-32 gap-4">
+        <Loader2 className="w-8 h-8 animate-spin text-[#038387]" />
+        <p className="text-sm text-muted-foreground">{t('dashboard.loading')}</p>
+      </div>
+    )
+  }
+
+  if (isError && !data) {
+    return (
+      <div className="flex flex-col items-center justify-center py-32 gap-4">
+        <AlertCircle className="w-10 h-10 text-rose-500" />
+        <p className="text-sm font-medium text-muted-foreground">{t('dashboard.loadError')}</p>
+        <Button variant="outline" size="sm" onClick={() => refetch()}>
+          <RefreshCw className="w-4 h-4 mr-1.5" />
+          {t('common.retry')}
+        </Button>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -347,7 +526,7 @@ export function DashboardPage() {
           <div className="flex flex-col items-start md:items-end gap-1">
             <p className="text-white/90 text-sm">
               {t('dashboard.welcomeSummary', {
-                appointments: fmtNumber(todayAppointments.length, language),
+                appointments: fmtNumber(dash.kpis.today_appointments, language),
                 tasks: fmtNumber(pendingTasks.length - completedTasks.size, language),
               })}
             </p>
@@ -372,11 +551,11 @@ export function DashboardPage() {
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-rose-800 dark:text-rose-200">{t('dashboard.criticalAlertTitle')}</p>
             <p className="text-xs text-rose-600 dark:text-rose-300 truncate">
-              {t('dashboard.criticalAlertMsg', { name: 'James Wilson', room: 'ER Room 1' })}
+              {t('dashboard.criticalAlertMsg', { name: criticalPatients[0].name, room: criticalPatients[0].room || '—' })}
             </p>
           </div>
           <Button size="sm" className="shrink-0 bg-rose-600 hover:bg-rose-700 text-white shadow-lg shadow-rose-600/20 h-8 text-xs font-medium"
-            onClick={() => { setSelectedPatientId('P004'); setCurrentPage('patient-detail') }}>
+            onClick={() => { setSelectedPatientId(criticalPatients[0].uuid); setCurrentPage('patient-detail') }}>
             {t('dashboard.viewDetails')}
           </Button>
         </motion.div>
@@ -386,11 +565,10 @@ export function DashboardPage() {
       <motion.div {...fadeInUp} transition={{ delay: 0.05 }}>
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
           {([
-            { icon: Server, labelKey: 'dashboard.stat.systemStatus', value: t('dashboard.stat.online'), color: 'text-emerald-500' },
-            { icon: Users, labelKey: 'dashboard.stat.activeUsers', value: '24', color: 'text-[#038387]' },
-            { icon: Gauge, labelKey: 'dashboard.stat.serverLoad', value: '34%', color: 'text-amber-500' },
-            { icon: Database, labelKey: 'dashboard.stat.dbSize', value: '2.4 GB', color: 'text-violet-500' },
-            { icon: Activity, labelKey: 'dashboard.stat.uptime', value: '99.9%', color: 'text-emerald-500' },
+            { icon: Users, labelKey: 'dashboard.stat.activeUsers', value: fmtNumber(quickStats.active_users, language), color: 'text-[#038387]' },
+            { icon: Receipt, labelKey: 'dashboard.stat.openInvoices', value: fmtNumber(quickStats.open_invoices, language), color: 'text-amber-500' },
+            { icon: TestTubes, labelKey: 'dashboard.stat.pendingLabOrders', value: fmtNumber(quickStats.pending_lab_orders, language), color: 'text-cyan-500' },
+            { icon: Wrench, labelKey: 'dashboard.stat.maintenanceRequests', value: fmtNumber(quickStats.maintenance_requests, language), color: 'text-violet-500' },
           ] as const).map((stat) => {
             const Icon = stat.icon
             return (
@@ -408,7 +586,7 @@ export function DashboardPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kpiCards.map((kpi, index) => {
           const Icon = kpi.icon
-          const sparkData = kpiSparklineData[kpi.labelKey]?.map((v, i) => ({ v, i })) || []
+          const sparkData = kpi.spark?.map((v, i) => ({ v, i })) || []
           return (
             <motion.div
               key={kpi.labelKey}
@@ -427,19 +605,21 @@ export function DashboardPage() {
                     <div className="space-y-1.5">
                       <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">{t(kpi.labelKey)}</p>
                       <p className="text-3xl font-extrabold tracking-tight font-mono tabular-nums">{kpi.value}</p>
-                      <div className="flex items-center gap-1 pt-0.5">
-                        {kpi.up ? (
-                          <div className="flex items-center gap-0.5 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded-full">
-                            <ArrowUpRight className="w-3 h-3 text-emerald-500" />
-                            <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">{kpi.change}</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-0.5 bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 rounded-full">
-                            <ArrowDownRight className="w-3 h-3 text-rose-500" />
-                            <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">{kpi.change}</span>
-                          </div>
-                        )}
-                      </div>
+                      {kpi.change && (
+                        <div className="flex items-center gap-1 pt-0.5">
+                          {kpi.up ? (
+                            <div className="flex items-center gap-0.5 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded-full">
+                              <ArrowUpRight className="w-3 h-3 text-emerald-500" />
+                              <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">{kpi.change}</span>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-0.5 bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 rounded-full">
+                              <ArrowDownRight className="w-3 h-3 text-rose-500" />
+                              <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400">{kpi.change}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <div className="flex flex-col items-end gap-2">
                       <div className={`w-12 h-12 rounded-2xl ${kpi.bg} flex items-center justify-center shadow-sm`}>
@@ -482,6 +662,9 @@ export function DashboardPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
+              {nextAppointments.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-4">{t('dashboard.noAppointments')}</p>
+              )}
               {nextAppointments.map((apt) => (
                 <div
                   key={apt.id}
@@ -493,7 +676,7 @@ export function DashboardPage() {
                   </div>
                   <div className="w-px h-8 bg-border" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium truncate">{apt.patientName}</p>
+                    <p className="text-xs font-medium truncate">{isAr && apt.patientNameAr ? apt.patientNameAr : apt.patientName}</p>
                     <p className="text-[10px] text-muted-foreground truncate">{apt.doctorName}</p>
                   </div>
                   <Badge variant="secondary" className={`text-[9px] px-1.5 py-0 ${getStatusBadgeClass(apt.status)}`}>
@@ -501,14 +684,16 @@ export function DashboardPage() {
                   </Badge>
                 </div>
               ))}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full text-xs text-[#038387] hover:text-[#038387]/80 mt-1"
-                onClick={() => setCurrentPage('appointments')}
-              >
-                {t('dashboard.viewAllAppointments')} →
-              </Button>
+              {nextAppointments.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full text-xs text-[#038387] hover:text-[#038387]/80 mt-1"
+                  onClick={() => setCurrentPage('appointments')}
+                >
+                  {t('dashboard.viewAllAppointments')} →
+                </Button>
+              )}
             </CardContent>
           </Card>
         </motion.div>
@@ -577,12 +762,15 @@ export function DashboardPage() {
                   </div>
                 </div>
                 <Badge variant="destructive" className="text-[10px] px-2">
-                  {criticalAlerts.filter(a => a.severity === 'critical').length} {t('dashboard.severity.critical')}
+                  {alerts.filter(a => a.severity === 'critical').length} {t('dashboard.severity.critical')}
                 </Badge>
               </div>
             </CardHeader>
             <CardContent className="space-y-2">
-              {criticalAlerts.map((alert) => (
+              {alerts.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-4">{t('dashboard.noAlerts')}</p>
+              )}
+              {alerts.map((alert) => (
                 <div
                   key={alert.id}
                   className={`flex items-start gap-2.5 p-2.5 rounded-lg ${
@@ -639,202 +827,216 @@ export function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
-              {staffOnDuty.map((staff, idx) => (
-                <motion.div
-                  key={staff.name}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.2 + idx * 0.05 }}
-                  className="flex flex-col items-center gap-2 group cursor-default"
-                >
-                  <div className="relative">
-                    <div
-                      className="w-12 h-12 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-md transition-transform group-hover:scale-110"
-                      style={{ backgroundColor: staff.color }}
-                    >
-                      {staff.name.split(' ').filter(n => n.length > 1).map(n => n[0]).join('').slice(0, 2)}
+            {staffOnDuty.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-6">{t('dashboard.noStaff')}</p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4">
+                {staffOnDuty.map((staff, idx) => (
+                  <motion.div
+                    key={staff.name}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.2 + idx * 0.05 }}
+                    className="flex flex-col items-center gap-2 group cursor-default"
+                  >
+                    <div className="relative">
+                      <div
+                        className="w-12 h-12 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-md transition-transform group-hover:scale-110"
+                        style={{ backgroundColor: staff.color }}
+                      >
+                        {staff.name.split(' ').filter(n => n.length > 1).map(n => n[0]).join('').slice(0, 2)}
+                      </div>
+                      <span className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-background ${
+                        staff.status === 'available' ? 'bg-emerald-500' : staff.status === 'busy' ? 'bg-amber-500' : 'bg-gray-400'
+                      }`} />
                     </div>
-                    <span className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-background ${
-                      staff.status === 'available' ? 'bg-emerald-500' : staff.status === 'busy' ? 'bg-amber-500' : 'bg-gray-400'
-                    }`} />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-[11px] font-medium truncate max-w-[80px]">{isAr ? staff.nameAr : staff.name.replace('Dr. ', '')}</p>
-                    <p className="text-[9px] text-muted-foreground">{t(staff.roleKey)}</p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
+                    <div className="text-center">
+                      <p className="text-[11px] font-medium truncate max-w-[80px]">{isAr && staff.nameAr ? staff.nameAr : staff.name.replace('Dr. ', '')}</p>
+                      <p className="text-[9px] text-muted-foreground">{staff.roleKey ? t(staff.roleKey) : staff.specialty}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </motion.div>
 
       {/* ===== Department Utilization Quick Row ===== */}
-      <Card className="medical-card">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-sm font-semibold">{t('dashboard.deptUtilization')}</CardTitle>
-              <CardDescription className="text-xs mt-0.5">{t('dashboard.deptUtilizationSub')}</CardDescription>
-            </div>
-            <Activity className="w-4 h-4 text-muted-foreground" />
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
-            {deptUtilization.map((dept) => (
-              <div key={dept.nameKey} className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground truncate">{t(dept.nameKey)}</span>
-                  <span className={`text-xs font-bold ${getUtilTextColor(dept.value)}`}>{dept.value}%</span>
-                </div>
-                <div className="h-2 rounded-full bg-muted overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${dept.value}%` }}
-                    transition={{ duration: 0.8, ease: 'easeOut' }}
-                    className={`h-full rounded-full ${getUtilBarColor(dept.value)}`}
-                  />
-                </div>
+      {deptUtilization.length > 0 && (
+        <Card className="medical-card">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-sm font-semibold">{t('dashboard.deptUtilization')}</CardTitle>
+                <CardDescription className="text-xs mt-0.5">{t('dashboard.deptUtilizationSub')}</CardDescription>
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              <Activity className="w-4 h-4 text-muted-foreground" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+              {deptUtilization.map((dept) => (
+                <div key={dept.raw} className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-muted-foreground truncate">{dept.nameKey ? t(dept.nameKey) : dept.raw}</span>
+                    <span className={`text-xs font-bold ${getUtilTextColor(dept.value)}`}>{dept.value}%</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-muted overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${dept.value}%` }}
+                      transition={{ duration: 0.8, ease: 'easeOut' }}
+                      className={`h-full rounded-full ${getUtilBarColor(dept.value)}`}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* ===== Weekly Patient Visits Bar Chart ===== */}
-      <Card className="medical-card">
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-sm font-semibold">{t('dashboard.weeklyVisits')}</CardTitle>
-              <CardDescription className="text-xs mt-0.5">{t('dashboard.weeklyVisitsSub')}</CardDescription>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#038387]" />
-                <span className="text-[10px] text-muted-foreground">{t('dashboard.scheduled')}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" />
-                <span className="text-[10px] text-muted-foreground">{t('dashboard.emergency')}</span>
-              </div>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="pt-2 chart-container">
-          <div className="h-[140px] chart-container rounded-xl">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weeklyVisitsData.map(d => ({ ...d, day: t(d.dayKey) }))} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted/30" vertical={false} />
-                <XAxis dataKey="day" tick={{ fontSize: 10 }} className="text-muted-foreground" />
-                <YAxis tick={{ fontSize: 10 }} className="text-muted-foreground" />
-                <Tooltip content={<RevenueTooltip />} />
-                <Bar dataKey="patients" fill="#038387" radius={[4, 4, 0, 0]} name={t('dashboard.scheduled')} />
-                <Bar dataKey="emergency" fill="#f43f5e" radius={[4, 4, 0, 0]} name={t('dashboard.emergency')} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* ===== Charts Row ===== */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Revenue Chart - Enhanced */}
-        <Card className="lg:col-span-2 medical-card" style={{
-          backgroundImage: 'radial-gradient(circle, hsl(var(--muted-foreground) / 0.05) 1px, transparent 1px)',
-          backgroundSize: '20px 20px',
-        }}>
+      {weeklyVisitsData.length > 0 && (
+        <Card className="medical-card">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-base font-semibold">{t('dashboard.revenueExpenses')}</CardTitle>
-                <CardDescription className="text-xs mt-0.5">{t('dashboard.monthlyOverview')}</CardDescription>
+                <CardTitle className="text-sm font-semibold">{t('dashboard.weeklyVisits')}</CardTitle>
+                <CardDescription className="text-xs mt-0.5">{t('dashboard.weeklyVisitsSub')}</CardDescription>
               </div>
-              <Badge variant="secondary" className="text-xs">
-                <TrendingUp className="w-3 h-3 mr-1" />
-                +{dashboardKPIs.monthlyGrowth}%
-              </Badge>
-            </div>
-            <div className="flex items-center gap-1 mt-2">
-              {timeRangeOptions.map((opt) => (
-                <Button
-                  key={opt.key}
-                  variant={timeRange === opt.key ? 'default' : 'ghost'}
-                  size="sm"
-                  className={`h-7 text-[10px] px-2.5 ${timeRange === opt.key ? 'bg-[#038387] hover:bg-[#038387]/90 text-white' : 'text-muted-foreground'}`}
-                  onClick={() => setTimeRange(opt.key)}
-                >
-                  {t(opt.labelKey)}
-                </Button>
-              ))}
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#038387]" />
+                  <span className="text-[10px] text-muted-foreground">{t('dashboard.scheduled')}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-rose-500" />
+                  <span className="text-[10px] text-muted-foreground">{t('dashboard.emergency')}</span>
+                </div>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="pt-2 chart-container">
-            <div className="h-[280px]">
+            <div className="h-[140px] chart-container rounded-xl">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={revenueData.map(d => ({ ...d, month: fmtMonthShort(d.month, language) }))} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#038387" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#038387" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#f97316" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted/50" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                  <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" />
+                <BarChart data={weeklyVisitsData.map(d => ({ ...d, day: t(d.dayKey) }))} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted/30" vertical={false} />
+                  <XAxis dataKey="day" tick={{ fontSize: 10 }} className="text-muted-foreground" />
+                  <YAxis tick={{ fontSize: 10 }} className="text-muted-foreground" />
                   <Tooltip content={<RevenueTooltip />} />
-                  <Area type="monotone" dataKey="revenue" stroke="#038387" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={2} name={t('dashboard.revenue')} />
-                  <Area type="monotone" dataKey="expenses" stroke="#f97316" fillOpacity={1} fill="url(#colorExpenses)" strokeWidth={2} name={t('dashboard.expenses')} />
-                </AreaChart>
+                  <Bar dataKey="patients" fill="#038387" radius={[4, 4, 0, 0]} name={t('dashboard.scheduled')} />
+                  <Bar dataKey="emergency" fill="#f43f5e" radius={[4, 4, 0, 0]} name={t('dashboard.emergency')} />
+                </BarChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
+      )}
 
-        {/* Department Distribution - Enhanced */}
-        <Card className="medical-card" style={{
-          backgroundImage: 'radial-gradient(circle, hsl(var(--muted-foreground) / 0.05) 1px, transparent 1px)',
-          backgroundSize: '20px 20px',
-        }}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-semibold">{t('dashboard.deptDistribution')}</CardTitle>
-            <CardDescription className="text-xs mt-0.5">{t('dashboard.deptDistributionSub')}</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-2 chart-container">
-            <div className="h-[280px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={departmentData.map(d => ({ ...d, name: t(d.nameKey) }))}
-                    cx="50%"
-                    cy="45%"
-                    innerRadius={55}
-                    outerRadius={85}
-                    paddingAngle={2}
-                    dataKey="value"
+      {/* ===== Charts Row ===== */}
+      {revenueChartData.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Revenue Chart - Enhanced */}
+          <Card className="lg:col-span-2 medical-card" style={{
+            backgroundImage: 'radial-gradient(circle, hsl(var(--muted-foreground) / 0.05) 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
+          }}>
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-base font-semibold">{t('dashboard.revenueExpenses')}</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">{t('dashboard.monthlyOverview')}</CardDescription>
+                </div>
+                <Badge variant="secondary" className="text-xs">
+                  <TrendingUp className="w-3 h-3 mr-1" />
+                  +{dash.kpis.monthly_growth}%
+                </Badge>
+              </div>
+              <div className="flex items-center gap-1 mt-2">
+                {timeRangeOptions.map((opt) => (
+                  <Button
+                    key={opt.key}
+                    variant={timeRange === opt.key ? 'default' : 'ghost'}
+                    size="sm"
+                    className={`h-7 text-[10px] px-2.5 ${timeRange === opt.key ? 'bg-[#038387] hover:bg-[#038387]/90 text-white' : 'text-muted-foreground'}`}
+                    onClick={() => setTimeRange(opt.key)}
                   >
-                    {departmentData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip content={<PieTooltip />} />
-                  <Legend
-                    iconSize={8}
-                    iconType="circle"
-                    wrapperStyle={{ fontSize: '11px' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+                    {t(opt.labelKey)}
+                  </Button>
+                ))}
+              </div>
+            </CardHeader>
+            <CardContent className="pt-2 chart-container">
+              <div className="h-[280px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={revenueChartData.map(d => ({ ...d, month: timeRange === '7days' ? t(d.month as TranslationKey) : fmtMonthShort(d.month, language) }))} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#038387" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#038387" stopOpacity={0} />
+                      </linearGradient>
+                      <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#f97316" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="#f97316" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted/50" />
+                    <XAxis dataKey="month" tick={{ fontSize: 11 }} className="text-muted-foreground" />
+                    <YAxis tick={{ fontSize: 11 }} className="text-muted-foreground" />
+                    <Tooltip content={<RevenueTooltip />} />
+                    <Area type="monotone" dataKey="revenue" stroke="#038387" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={2} name={t('dashboard.revenue')} />
+                    <Area type="monotone" dataKey="expenses" stroke="#f97316" fillOpacity={1} fill="url(#colorExpenses)" strokeWidth={2} name={t('dashboard.expenses')} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Department Distribution - Enhanced */}
+          <Card className="medical-card" style={{
+            backgroundImage: 'radial-gradient(circle, hsl(var(--muted-foreground) / 0.05) 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
+          }}>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base font-semibold">{t('dashboard.deptDistribution')}</CardTitle>
+              <CardDescription className="text-xs mt-0.5">{t('dashboard.deptDistributionSub')}</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-2 chart-container">
+              {deptItems.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-24">{t('dashboard.noData')}</p>
+              ) : (
+                <div className="h-[280px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={deptItems.map(d => ({ ...d, name: d.nameKey ? t(d.nameKey) : d.raw }))}
+                        cx="50%"
+                        cy="45%"
+                        innerRadius={55}
+                        outerRadius={85}
+                        paddingAngle={2}
+                        dataKey="value"
+                      >
+                        {deptItems.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip content={<PieTooltip />} />
+                      <Legend
+                        iconSize={8}
+                        iconType="circle"
+                        wrapperStyle={{ fontSize: '11px' }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* ===== Patient Flow Tracker ===== */}
       <Card className="medical-card stat-card-gradient overflow-visible">
@@ -909,34 +1111,40 @@ export function DashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4">
-            <div className="flex items-center justify-center mb-4">
-              <ResponsiveContainer width="100%" height={180}>
-                <PieChart>
-                  <Pie data={[
-                    { name: t('dashboard.gender.male'), value: 45, fill: 'oklch(0.495 0.09 195)' },
-                    { name: t('dashboard.gender.female'), value: 55, fill: 'oklch(0.65 0.15 310)' },
-                    { name: t('dashboard.age.pediatric'), value: 20, fill: 'oklch(0.75 0.12 85)' },
-                    { name: t('dashboard.age.senior'), value: 15, fill: 'oklch(0.65 0.15 140)' },
-                  ]} innerRadius={50} outerRadius={70} paddingAngle={3} dataKey="value" cx="50%" cy="50%">
-                  </Pie>
-                  <Tooltip contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              {([
-                { labelKey: 'dashboard.gender.male', value: '45%', color: 'oklch(0.495 0.09 195)' },
-                { labelKey: 'dashboard.gender.female', value: '55%', color: 'oklch(0.65 0.15 310)' },
-                { labelKey: 'dashboard.age.pediatric', value: '20%', color: 'oklch(0.75 0.12 85)' },
-                { labelKey: 'dashboard.age.senior', value: '15%', color: 'oklch(0.65 0.15 140)' },
-              ] as const).map(item => (
-                <div key={item.labelKey} className="flex items-center gap-2 p-1.5 rounded-md bg-muted/50">
-                  <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                  <span className="text-muted-foreground">{t(item.labelKey)}</span>
-                  <span className="ml-auto font-semibold">{item.value}</span>
+            {dash.demographics.total === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-16">{t('dashboard.noData')}</p>
+            ) : (
+              <>
+                <div className="flex items-center justify-center mb-4">
+                  <ResponsiveContainer width="100%" height={180}>
+                    <PieChart>
+                      <Pie data={[
+                        { name: t('dashboard.gender.male'), value: dash.demographics.male, fill: 'oklch(0.495 0.09 195)' },
+                        { name: t('dashboard.gender.female'), value: dash.demographics.female, fill: 'oklch(0.65 0.15 310)' },
+                        { name: t('dashboard.age.pediatric'), value: dash.demographics.pediatric, fill: 'oklch(0.75 0.12 85)' },
+                        { name: t('dashboard.age.senior'), value: dash.demographics.senior, fill: 'oklch(0.65 0.15 140)' },
+                      ]} innerRadius={50} outerRadius={70} paddingAngle={3} dataKey="value" cx="50%" cy="50%">
+                      </Pie>
+                      <Tooltip contentStyle={{ fontSize: '12px', borderRadius: '8px' }} />
+                    </PieChart>
+                  </ResponsiveContainer>
                 </div>
-              ))}
-            </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {([
+                    { labelKey: 'dashboard.gender.male', value: fmtNumber(dash.demographics.male, language), color: 'oklch(0.495 0.09 195)' },
+                    { labelKey: 'dashboard.gender.female', value: fmtNumber(dash.demographics.female, language), color: 'oklch(0.65 0.15 310)' },
+                    { labelKey: 'dashboard.age.pediatric', value: fmtNumber(dash.demographics.pediatric, language), color: 'oklch(0.75 0.12 85)' },
+                    { labelKey: 'dashboard.age.senior', value: fmtNumber(dash.demographics.senior, language), color: 'oklch(0.65 0.15 140)' },
+                  ] as const).map(item => (
+                    <div key={item.labelKey} className="flex items-center gap-2 p-1.5 rounded-md bg-muted/50">
+                      <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                      <span className="text-muted-foreground">{t(item.labelKey)}</span>
+                      <span className="ml-auto font-semibold">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
 
@@ -948,25 +1156,29 @@ export function DashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4">
-            <div className="space-y-3">
-              {deptUtilization.map(dept => (
-                <div key={dept.nameKey} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span>{t(dept.nameKey)}</span>
-                    <span className="font-semibold tabular-nums">{dept.value}%</span>
+            {deptUtilization.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-16">{t('dashboard.noData')}</p>
+            ) : (
+              <div className="space-y-3">
+                {deptUtilization.map(dept => (
+                  <div key={dept.raw} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span>{dept.nameKey ? t(dept.nameKey) : dept.raw}</span>
+                      <span className="font-semibold tabular-nums">{dept.value}%</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-700 ease-out"
+                        style={{
+                          width: `${dept.value}%`,
+                          backgroundColor: dept.value > 80 ? 'oklch(0.577 0.245 27.325)' : dept.value > 60 ? 'oklch(0.75 0.12 85)' : 'oklch(0.495 0.09 195)',
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2 rounded-full bg-muted overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-700 ease-out"
-                      style={{
-                        width: `${dept.value}%`,
-                        backgroundColor: dept.value > 80 ? 'oklch(0.577 0.245 27.325)' : dept.value > 60 ? 'oklch(0.75 0.12 85)' : 'oklch(0.495 0.09 195)',
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -987,34 +1199,38 @@ export function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="divide-y">
-              {todayAppointments.slice(0, 6).map((apt) => (
-                <div
-                  key={apt.id}
-                  className="flex items-center gap-4 px-4 py-3 hover:bg-muted/30 transition-colors cursor-pointer"
-                  onClick={() => { setSelectedPatientId(apt.patientId); setCurrentPage('patient-detail') }}
-                >
-                  <div className="text-center min-w-[50px]">
-                    <p className="text-sm font-bold">{apt.time}</p>
-                    <p className="text-[10px] text-muted-foreground">{apt.duration} {t('dashboard.minutesShort')}</p>
+            {todayAppointments.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-10">{t('dashboard.noAppointments')}</p>
+            ) : (
+              <div className="divide-y">
+                {todayAppointments.slice(0, 6).map((apt) => (
+                  <div
+                    key={apt.id}
+                    className="flex items-center gap-4 px-4 py-3 hover:bg-muted/30 transition-colors cursor-pointer"
+                    onClick={() => { setSelectedPatientId(apt.patientId); setCurrentPage('patient-detail') }}
+                  >
+                    <div className="text-center min-w-[50px]">
+                      <p className="text-sm font-bold">{apt.time}</p>
+                      <p className="text-[10px] text-muted-foreground">{apt.duration} {t('dashboard.minutesShort')}</p>
+                    </div>
+                    <div className="w-px h-10 bg-border" />
+                    <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <span className="text-xs font-bold text-primary">{apt.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{isAr && apt.patientNameAr ? apt.patientNameAr : apt.patientName}</p>
+                      <p className="text-xs text-muted-foreground truncate">{apt.doctorName} · {apt.doctorSpecialty}</p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge variant="secondary" className="text-[10px] px-2 py-0.5 capitalize">
+                        {t(apptTypeKey(apt.type))}
+                      </Badge>
+                      <span className={`w-2.5 h-2.5 rounded-full ${getStatusColor(apt.status)}`} />
+                    </div>
                   </div>
-                  <div className="w-px h-10 bg-border" />
-                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <span className="text-xs font-bold text-primary">{apt.patientName.split(' ').map(n => n[0]).join('').slice(0, 2)}</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{apt.patientName}</p>
-                    <p className="text-xs text-muted-foreground truncate">{apt.doctorName} · {apt.doctorSpecialty}</p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Badge variant="secondary" className="text-[10px] px-2 py-0.5 capitalize">
-                      {t(apptTypeKey(apt.type))}
-                    </Badge>
-                    <span className={`w-2.5 h-2.5 rounded-full ${getStatusColor(apt.status)}`} />
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -1031,33 +1247,37 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent className="p-0">
             <ScrollArea className="h-[340px]">
-              <div className="px-4 space-y-1">
-                {liveActivities.map((activity) => {
-                  const actTypeColors: Record<string, string> = {
-                    appointment: 'bg-[#038387]/10 text-[#038387]',
-                    lab: 'bg-cyan-500/10 text-cyan-600',
-                    billing: 'bg-emerald-500/10 text-emerald-600',
-                    emergency: 'bg-rose-500/10 text-rose-600',
-                    prescription: 'bg-violet-500/10 text-violet-600',
-                    room: 'bg-amber-500/10 text-amber-600',
-                  }
-                  const actIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-                    CalendarDays, FlaskConical, CreditCard, AlertTriangle, FileText, BedDouble, CalendarCheck, TestTubes,
-                  }
-                  const Icon = actIcons[activity.icon] || Activity
-                  return (
-                    <div key={activity.id} className="flex items-start gap-3 py-2.5 border-b border-border/50 last:border-0">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${actTypeColors[activity.type] || 'bg-gray-100'}`}>
-                        <Icon className="w-3.5 h-3.5" />
+              {liveActivities.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-16">{t('dashboard.noActivity')}</p>
+              ) : (
+                <div className="px-4 space-y-1">
+                  {liveActivities.map((activity) => {
+                    const actTypeColors: Record<string, string> = {
+                      appointment: 'bg-[#038387]/10 text-[#038387]',
+                      lab: 'bg-cyan-500/10 text-cyan-600',
+                      billing: 'bg-emerald-500/10 text-emerald-600',
+                      emergency: 'bg-rose-500/10 text-rose-600',
+                      prescription: 'bg-violet-500/10 text-violet-600',
+                      room: 'bg-amber-500/10 text-amber-600',
+                    }
+                    const actIcons: Record<string, React.ComponentType<{ className?: string }>> = {
+                      CalendarDays, FlaskConical, CreditCard, AlertTriangle, FileText, BedDouble, CalendarCheck, TestTubes,
+                    }
+                    const Icon = actIcons[activity.icon] || Activity
+                    return (
+                      <div key={activity.id} className="flex items-start gap-3 py-2.5 border-b border-border/50 last:border-0">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${actTypeColors[activity.type] || 'bg-gray-100'}`}>
+                          <Icon className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs leading-relaxed">{buildActivityMessage(activity, t)}</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">{buildActivityTime(activity, t)}</p>
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs leading-relaxed">{buildActivityMessage(activity, t)}</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">{buildActivityTime(activity, t)}</p>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
+                    )
+                  })}
+                </div>
+              )}
             </ScrollArea>
           </CardContent>
         </Card>
@@ -1076,34 +1296,40 @@ export function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-4 gap-1.5">
-              {bedGrid.map((bed) => (
-                <div
-                  key={bed.id}
-                  className={`rounded-md border px-1 py-1.5 text-center transition-colors ${getBedStatusStyle(bed.status)}`}
-                  title={bed.patient || t('dashboard.bedStatus.available')}
-                >
-                  <p className="text-[9px] font-semibold leading-tight">{bed.room}</p>
-                  <p className={`w-1.5 h-1.5 rounded-full mx-auto mt-1 ${getBedDotColor(bed.status)}`} />
-                  {bed.patient && (
-                    <p className="text-[7px] mt-0.5 truncate leading-tight opacity-70">{bed.patient}</p>
-                  )}
+            {bedGrid.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-16">{t('dashboard.noBeds')}</p>
+            ) : (
+              <>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {bedGrid.map((bed) => (
+                    <div
+                      key={bed.id}
+                      className={`rounded-md border px-1 py-1.5 text-center transition-colors ${getBedStatusStyle(bed.status)}`}
+                      title={bed.patient || t('dashboard.bedStatus.available')}
+                    >
+                      <p className="text-[9px] font-semibold leading-tight">{bed.room}</p>
+                      <p className={`w-1.5 h-1.5 rounded-full mx-auto mt-1 ${getBedDotColor(bed.status)}`} />
+                      {bed.patient && (
+                        <p className="text-[7px] mt-0.5 truncate leading-tight opacity-70">{bed.patient}</p>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-3 pt-2 border-t border-border/50">
-              {([
-                { color: 'bg-teal-500', labelKey: 'dashboard.bedStatus.occupied' },
-                { color: 'bg-emerald-500', labelKey: 'dashboard.bedStatus.available' },
-                { color: 'bg-amber-500', labelKey: 'dashboard.bedStatus.maintenance' },
-                { color: 'bg-violet-500', labelKey: 'dashboard.bedStatus.reserved' },
-              ] as const).map((item) => (
-                <div key={item.labelKey} className="flex items-center gap-1">
-                  <span className={`w-2 h-2 rounded-full ${item.color}`} />
-                  <span className="text-[9px] text-muted-foreground">{t(item.labelKey)}</span>
+                <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-3 pt-2 border-t border-border/50">
+                  {([
+                    { color: 'bg-teal-500', labelKey: 'dashboard.bedStatus.occupied' },
+                    { color: 'bg-emerald-500', labelKey: 'dashboard.bedStatus.available' },
+                    { color: 'bg-amber-500', labelKey: 'dashboard.bedStatus.maintenance' },
+                    { color: 'bg-violet-500', labelKey: 'dashboard.bedStatus.reserved' },
+                  ] as const).map((item) => (
+                    <div key={item.labelKey} className="flex items-center gap-1">
+                      <span className={`w-2 h-2 rounded-full ${item.color}`} />
+                      <span className="text-[9px] text-muted-foreground">{t(item.labelKey)}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -1151,24 +1377,24 @@ export function DashboardPage() {
               {
                 titleKey: 'dashboard.insight.critical',
                 descKey: 'dashboard.insight.criticalDesc',
-                count: 3, color: 'text-rose-600',
+                count: criticalAlertCount, color: 'text-rose-600',
               },
               {
                 titleKey: 'dashboard.insight.followUp',
                 descKey: 'dashboard.insight.followUpDesc',
-                count: 5, color: 'text-amber-600',
+                count: followUpCount, color: 'text-amber-600',
               },
               {
                 titleKey: 'dashboard.insight.lowStock',
                 descKey: 'dashboard.insight.lowStockDesc',
-                count: 2, color: 'text-orange-600',
+                count: lowStockCount, color: 'text-orange-600',
               },
             ] as const).map((insight) => (
               <div key={insight.titleKey} className="flex items-start gap-3 p-3 rounded-lg bg-card/50">
                 <span className={`text-2xl font-bold ${insight.color}`}>{insight.count}</span>
                 <div>
                   <p className="text-sm font-medium">{t(insight.titleKey)}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{t(insight.descKey)}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{t(insight.descKey, { n: insight.count })}</p>
                 </div>
               </div>
             ))}
@@ -1199,36 +1425,42 @@ export function DashboardPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            {pendingTasks.map((task) => {
-              const isCompleted = completedTasks.has(task.id)
-              return (
-                <div
-                  key={task.id}
-                  className={`flex items-center gap-3 p-3 rounded-lg transition-all cursor-pointer ${isCompleted ? 'bg-muted/30 opacity-60' : 'hover:bg-muted/50'}`}
-                  onClick={() => toggleTask(task.id)}
-                >
-                  <button className="shrink-0 focus:outline-none" onClick={(e) => { e.stopPropagation(); toggleTask(task.id) }}>
-                    {isCompleted ? (
-                      <CheckCircle2 className="w-5 h-5 text-[#038387]" />
-                    ) : (
-                      <Circle className="w-5 h-5 text-muted-foreground/40 hover:text-[#038387]/60 transition-colors" />
+          {pendingTasks.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-6">{t('dashboard.noTasks')}</p>
+          ) : (
+            <div className="space-y-2">
+              {pendingTasks.map((task) => {
+                const isCompleted = completedTasks.has(task.id)
+                return (
+                  <div
+                    key={task.id}
+                    className={`flex items-center gap-3 p-3 rounded-lg transition-all cursor-pointer ${isCompleted ? 'bg-muted/30 opacity-60' : 'hover:bg-muted/50'}`}
+                    onClick={() => toggleTask(task.id)}
+                  >
+                    <button className="shrink-0 focus:outline-none" onClick={(e) => { e.stopPropagation(); toggleTask(task.id) }}>
+                      {isCompleted ? (
+                        <CheckCircle2 className="w-5 h-5 text-[#038387]" />
+                      ) : (
+                        <Circle className="w-5 h-5 text-muted-foreground/40 hover:text-[#038387]/60 transition-colors" />
+                      )}
+                    </button>
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${getPriorityColor(task.priority)}`} />
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm ${isCompleted ? 'line-through text-muted-foreground' : 'font-medium'}`}>
+                        {t(task.labelKey, task.params)}
+                      </p>
+                    </div>
+                    {task.time !== '' && (
+                      <div className="flex items-center gap-1 shrink-0 text-muted-foreground">
+                        <Clock className="w-3 h-3" />
+                        <span className="text-[10px]">{isAr ? task.timeAr : task.time}</span>
+                      </div>
                     )}
-                  </button>
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${getPriorityColor(task.priority)}`} />
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-sm ${isCompleted ? 'line-through text-muted-foreground' : 'font-medium'}`}>
-                      {t(task.labelKey, task.params)}
-                    </p>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0 text-muted-foreground">
-                    <Clock className="w-3 h-3" />
-                    <span className="text-[10px]">{isAr ? task.timeAr : task.time}</span>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+                )
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
 

@@ -93,7 +93,7 @@ export function useAppointment(uuid: string | null) {
 // ─── List hooks ──────────────────────────────────────────────────────────────
 
 // Patients
-export function usePatients() {
+export function usePatients(enabled = true) {
   return useQuery<PatientReadDto[]>({
     queryKey: ['patients'],
     queryFn: async () => {
@@ -108,6 +108,7 @@ export function usePatients() {
       return parsed.data.data.map(mapRawPatientToDto)
     },
     staleTime: 30 * 1000,
+    enabled,
   })
 }
 
@@ -156,7 +157,7 @@ export function useUpdatePatient() {
 }
 
 // Appointments
-export function useAppointments() {
+export function useAppointments(enabled = true) {
   return useQuery<AppointmentReadDto[]>({
     queryKey: ['appointments'],
     queryFn: async () => {
@@ -171,6 +172,7 @@ export function useAppointments() {
       return parsed.data.data.map(mapRawAppointmentToDto)
     },
     staleTime: 30 * 1000,
+    enabled,
   })
 }
 
@@ -228,7 +230,7 @@ export function useUpdateAppointment() {
 }
 
 // Doctors
-export function useDoctors() {
+export function useDoctors(enabled = true) {
   return useQuery<DoctorReadDto[]>({
     queryKey: ['doctors'],
     queryFn: async () => {
@@ -243,6 +245,7 @@ export function useDoctors() {
       return parsed.data.data.map(mapRawDoctorToDto)
     },
     staleTime: 30 * 1000,
+    enabled,
   })
 }
 
