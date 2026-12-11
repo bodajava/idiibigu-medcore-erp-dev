@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAppStore, type PageKey } from '@/store/app-store'
+import { useHomeDashboard } from '@/hooks/use-dashboard-api'
+import type { HomeDashboard } from '@/lib/contracts/dashboard'
 import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -18,22 +20,23 @@ import {
 interface NavItem {
   id: PageKey
   icon: React.ComponentType<{ className?: string }>
-  badge?: number
+  /** Live count shown next to the item, read from the home dashboard aggregate. */
+  badge?: (dashboard: HomeDashboard) => number
   group: string
 }
 
 const navItems: NavItem[] = [
   { id: 'dashboard', icon: LayoutDashboard, group: 'main' },
-  { id: 'patients', icon: Users, badge: 47, group: 'clinical' },
-  { id: 'appointments', icon: CalendarDays, badge: 8, group: 'clinical' },
+  { id: 'patients', icon: Users, badge: (d) => d.kpis.today_patients, group: 'clinical' },
+  { id: 'appointments', icon: CalendarDays, badge: (d) => d.kpis.today_appointments, group: 'clinical' },
   { id: 'doctors', icon: Stethoscope, group: 'clinical' },
   { id: 'prescriptions', icon: FileText, group: 'clinical' },
   { id: 'telemedicine', icon: Video, group: 'clinical' },
-  { id: 'laboratory', icon: FlaskConical, badge: 3, group: 'diagnostics' },
-  { id: 'pharmacy', icon: Pill, badge: 2, group: 'diagnostics' },
+  { id: 'laboratory', icon: FlaskConical, badge: (d) => d.quick_stats.pending_lab_orders, group: 'diagnostics' },
+  { id: 'pharmacy', icon: Pill, badge: (d) => d.pending_tasks.pending_prescriptions, group: 'diagnostics' },
   { id: 'procurement', icon: Warehouse, group: 'operations' },
-  { id: 'billing', icon: Receipt, badge: 5, group: 'finance' },
-  { id: 'insurance', icon: ShieldCheck, badge: 3, group: 'finance' },
+  { id: 'billing', icon: Receipt, badge: (d) => d.quick_stats.open_invoices, group: 'finance' },
+  { id: 'insurance', icon: ShieldCheck, badge: (d) => d.kpis.insurance_claims, group: 'finance' },
   { id: 'rooms', icon: BedDouble, group: 'operations' },
   { id: 'nursing', icon: HeartPulse, group: 'operations' },
   { id: 'hr', icon: UserCog, group: 'admin' },
@@ -41,7 +44,7 @@ const navItems: NavItem[] = [
   { id: 'accounting', icon: Calculator, group: 'finance' },
   { id: 'reports', icon: BarChart3, group: 'admin' },
   { id: 'ai-assistant', icon: Brain, group: 'tools' },
-  { id: 'notifications', icon: Bell, badge: 12, group: 'tools' },
+  { id: 'notifications', icon: Bell, group: 'tools' },
   { id: 'settings', icon: Settings, group: 'tools' },
 ]
 
@@ -56,8 +59,11 @@ const groups: { key: 'overview' | 'clinical' | 'diagnostics' | 'finance' | 'oper
 ]
 
 export function AppSidebar() {
-  const { currentPage, setCurrentPage, sidebarOpen, toggleSidebar, setSidebarOpen, language } = useAppStore()
+  const { currentPage, setCurrentPage, sidebarOpen, toggleSidebar, setSidebarOpen, language, activeCompanyName, activeCompanyNameAr } = useAppStore()
   const t = useT()
+  const { data: dashboard } = useHomeDashboard()
+  const orgName = language === 'ar' ? (activeCompanyNameAr ?? activeCompanyName) : activeCompanyName
+  const badgeFor = (item: NavItem): number => (item.badge && dashboard ? item.badge(dashboard) : 0)
   const isRTL = language === 'ar'
   const scrollRef = useRef<HTMLElement>(null)
   const [showScrollTop, setShowScrollTop] = useState(false)
@@ -153,14 +159,14 @@ export function AppSidebar() {
         </div>
 
         {/* Organization Badge */}
-        {sidebarOpen && (
+        {sidebarOpen && orgName && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className="mx-3 mt-3 mb-1 px-3 py-2 rounded-lg bg-sidebar-accent/50 flex items-center gap-2 shrink-0"
           >
             <Building2 className="w-3.5 h-3.5 text-sidebar-accent-foreground/70 shrink-0" />
-            <span className="text-xs text-sidebar-accent-foreground/70 truncate">{t('app.org')}</span>
+            <span className="text-xs text-sidebar-accent-foreground/70 truncate">{orgName}</span>
           </motion.div>
         )}
 
@@ -225,7 +231,7 @@ export function AppSidebar() {
                                 </motion.span>
                               )}
                             </AnimatePresence>
-                            {sidebarOpen && item.badge && item.badge > 0 && (
+                            {sidebarOpen && badgeFor(item) > 0 && (
                               <motion.span
                                 initial={{ scale: 0 }}
                                 animate={{ scale: 1 }}
@@ -236,7 +242,7 @@ export function AppSidebar() {
                                     : "bg-[#038387]/20 text-[#038387] dark:bg-[#038387]/30 dark:text-[#14b8a6]"
                                 )}
                               >
-                                {item.badge}
+                                {badgeFor(item)}
                               </motion.span>
                             )}
                           </Button>
@@ -249,7 +255,7 @@ export function AppSidebar() {
                               </TooltipTrigger>
                               <TooltipContent side={isRTL ? "left" : "right"} sideOffset={8}>
                                 <p>{label}</p>
-                                {item.badge ? <p className="text-xs opacity-70">{t('nav.newItems', { count: item.badge })}</p> : null}
+                                {badgeFor(item) > 0 ? <p className="text-xs opacity-70">{t('nav.newItems', { count: badgeFor(item) })}</p> : null}
                               </TooltipContent>
                             </Tooltip>
                           )

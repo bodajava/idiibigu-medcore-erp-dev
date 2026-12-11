@@ -121,6 +121,8 @@ export interface AppState {
   loginPage: boolean
   activeBranchUuid: string | null
   branches: Array<{ uuid: string; name: string }>
+  activeCompanyName: string | null
+  activeCompanyNameAr: string | null
   // Dialogs
   patientDialogOpen: boolean
   appointmentDialogOpen: boolean
@@ -174,6 +176,8 @@ export const useAppStore = create<AppState>()(
   loginPage: false,
   activeBranchUuid: null,
   branches: [],
+  activeCompanyName: null,
+  activeCompanyNameAr: null,
   // Dialogs
   patientDialogOpen: false,
   appointmentDialogOpen: false,
@@ -197,6 +201,8 @@ export const useAppStore = create<AppState>()(
         loginPage: false,
         activeBranchUuid: 'demo-branch',
         branches: [{ uuid: 'demo-branch', name: 'Demo Branch' }],
+        activeCompanyName: 'Demo Clinic',
+        activeCompanyNameAr: null,
       })
     }
 
@@ -207,7 +213,7 @@ export const useAppStore = create<AppState>()(
           applyDemoSession()
           return
         }
-        set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
+        set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true, activeCompanyName: null, activeCompanyNameAr: null })
 
         return
       }
@@ -217,7 +223,7 @@ export const useAppStore = create<AppState>()(
           applyDemoSession()
           return
         }
-        set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
+        set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true, activeCompanyName: null, activeCompanyNameAr: null })
 
         return
       }
@@ -255,13 +261,15 @@ export const useAppStore = create<AppState>()(
         loginPage: false,
         activeBranchUuid: envelope.active_branch?.uuid ?? null,
         branches: (envelope.branches ?? []).map((b) => ({ uuid: b.uuid, name: b.name })),
+        activeCompanyName: envelope.active_company?.name ?? null,
+        activeCompanyNameAr: envelope.active_company?.name_ar ?? null,
       })
     } catch (error) {
       if (shouldUseDemoMode(error)) {
         applyDemoSession()
         return
       }
-      set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
+      set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true, activeCompanyName: null, activeCompanyNameAr: null })
     }
   },
   login: (user) => set({ sessionState: 'authenticated', currentUser: user, loginPage: false }),
@@ -275,7 +283,7 @@ export const useAppStore = create<AppState>()(
     } catch {
       // local state is cleared regardless of network errors
     } finally {
-      set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true })
+      set({ sessionState: 'unauthenticated', currentUser: null, loginPage: true, activeCompanyName: null, activeCompanyNameAr: null })
     }
   },
   setLoginPage: (v) => set({ loginPage: v }),
